@@ -128,6 +128,30 @@
   <% include ../../template-backoffice/copyright.ejs %>
 </div>
 <!-- END PAGE CONTENT -->
+<!-- Upload SK yang sudah di TTE -> SK terbit, notifikasi email ke pemohon -->
+<div class="modal fade" id="modalUploadSkTte" tabindex="-1" role="dialog">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+        <h4 class="modal-title">Upload SK yang telah di TTE</h4>
+      </div>
+      <div class="modal-body">
+        <form action="/manajemen_perijinan/uploadSKTTEPerpanjangan" method="post" enctype="multipart/form-data" onsubmit="return confirm('SK akan terbit dan notifikasi email dikirim ke pemohon. Lanjutkan?')">
+          <div class="form-group">
+            <label>File SK TTE (PDF)</label>
+            <input type="file" class="form-control" name="sk_tte" accept=".pdf" required>
+            <input type="text" name="id" id="perpanjangan_id_tte" hidden>
+            <input type="text" name="jns_permohonan" value="0" hidden>
+            <input type="text" name="khusus" value="1" hidden>
+          </div>
+          <button type="submit" class="btn btn-info btn-embossed">Simpan</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="modal fade" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
   <div class="modal-dialog">
     <div class="modal-content">
@@ -139,7 +163,7 @@
         <form action="/manajemen_pemakaman_special/uploadSKPerpanjangan" method="post" enctype="multipart/form-data">
           <div class="form-group">
             <label>File Draft SK</label>
-            <input type="file" class="form-control" name="sk_perpanjangan" id=""  accept="image/*,.pdf">
+            <input type="file" class="form-control" name="sk_perpanjangan" id=""  accept=".pdf" required><!-- draft SK untuk TTE wajib PDF -->
             <input type="text" name="id" id="perpanjangan_id" hidden>
             <input type="text" class="" name="jns_permohonan" id="" value="0" hidden>
 
@@ -208,6 +232,9 @@
     //   console.log(x);
     //   $('#dokument_id').val(x)
     // })
+$(document).on("click", ".upload_sk_tte", function () {
+  $('#perpanjangan_id_tte').val($(this).data('perpanjangan_id'))
+});
 $(document).on("click", ".upload_sk", function () {
             let id = $(this).data('perpanjangan_id');
             console.log(id);
@@ -381,6 +408,8 @@ console.log('cetak_sk');
     let a = !hsl2.user.master_makam_id?`<li><button style="margin-right: 0;" class="btn btn-warning btn-embossed btn-sm cetak_sk" onclick="cetak_sk(${hsl2.data[i].perpanjangan_id},${hsl2.data[i].jenazah_id},${hsl2.data[i].dokument_id})" data-jenazah_id="${hsl2.data[i].jenazah_id}" data-dokument_id="${hsl2.data[i].dokument_id}"   data-id="${hsl2.data[i].perpanjangan_id}" data-toggle="modal" data-target=".modal-cetak-sk">Buat Draft SK</button></li>`:``
     let b = hsl2.data[i].cek=='true' && hsl2.data[i].status_pembayaran == 'Sudah Dibayar' && !hsl2.user.master_makam_id?` <li><a class="btn btn-success btn-embossed btn-sm" target="_blank" href="/manajemen_pemakaman_special/pemakaman/cetak_perpanjangan/${hsl2.data[i].juuid}" role="button">Cetak Draft SK</a></li>`:''
     let c =   hsl2.data[i].sk_perpanjangan!= null&&hsl2.data[i].status_tte==2?`<li><a href="/foto/${hsl2.data[i].sk_perpanjangan}" class="btn btn-dark btn-sm btn-embossed" download>Download SK (TTE)</a></li>`:''
+    // Upload SK TTE: muncul setelah draft SK disetujui Ka. UPTD (status_tte = 2), untuk pengelola TPU / superadmin -> kirim email "SK terbit"
+    let upload_tte = hsl2.data[i].sk_perpanjangan && hsl2.data[i].status_tte==2 && (hsl2.user.is_admin==0 || hsl2.user.is_admin==1) ?`<li><button class="btn btn-success btn-embossed btn-sm upload_sk_tte" role="button" style="margin-right: 0;" data-perpanjangan_id="${ hsl2.data[i].perpanjangan_id}" data-toggle="modal" data-target="#modalUploadSkTte">Upload SK TTE</button></li>`:''
     let d =  `<li><button class="btn btn-info btn-embossed btn-sm upload_sk" role="button" style="margin-right: 0;" data-perpanjangan_id="${hsl2.data[i].perpanjangan_id}" data-toggle="modal"  data-target="#exampleModal">Upload Draft SK (TTE)</button></li>`
     let e = `<li><a class="btn btn-danger btn-embossed btn-sm" target="_blank" href="/manajemen_master/data_jenazah_khusus/edit/${hsl2.data[i].jenazah_id}/3" role="button" >Edit Jenazah</a></li>`
     let f1 = hsl2.data[i].foto_ktp_pemohon?`<li><a href="/foto/${hsl2.data[i].foto_ktp_pemohon}" target="_blank">KTP Ahli Waris</a></li>`:''
@@ -422,6 +451,7 @@ console.log('cetak_sk');
                       ${b}
                       ${d}
                       ${c}
+                      ${upload_tte}
                     </ul>
                     <ul class="list-inline" style="text-align: center;">
                       ${f}

@@ -129,7 +129,12 @@ router.get('/khusus/pj',  cek_login, async function(req, res) {
 
   }
   // console.log(req.user[0]);
-  const data = await sql_enak.raw(`SELECT *,
+  // Draft SK diupload setelah permohonan disetujui (perpanjangan.status = 2), jadi yang ditampilkan:
+  // permohonan disetujui + draft SK (dokument.sk) sudah ada. Dulu filternya p2.status != 2 -> draft tidak pernah muncul.
+  // status_tte PJ ada di dokument (SELECT * membuat p2.status_tte menimpa), jadi ambil eksplisit.
+  // SELECT * dulu ikut mengambil poligon peta (kecamatan/kelurahan.the_geom, makam.SHAPE) untuk tiap baris -> halaman
+  // butuh beberapa menit. Ambil kolom tabel yang dipakai saja, urutan sama dengan join (kolom bernama sama tetap dari tabel yang sama).
+  const data = await sql_enak.raw(`SELECT j.*, p.*, d.*, mm.*, p2.*, d.status_tte AS status_tte, d.sk AS sk,
   k.kecamatan AS kecamatan_pemohon,
   k3.desa AS kelurahan_pemohon,
   k2.kecamatan AS kecamatan_jenazah,
@@ -154,14 +159,14 @@ router.get('/khusus/pj',  cek_login, async function(req, res) {
   AND mm.deleted = 0
     LEFT JOIN kecamatan k5 ON k5.id_kecamatan = mm.id_kec 
       left join  (SELECT *  from (SELECT  MAX(x.id) as idx    FROM 
-  perpanjangan x  GROUP BY x.dokument_id ) as y left join perpanjangan x2 on x2.id = y.idx and x2.deleted = 0 and x2.status !=2 ) as  p2 on p2.dokument_id =d.id  
+  perpanjangan x  GROUP BY x.dokument_id ) as y left join perpanjangan x2 on x2.id = y.idx and x2.deleted = 0 ) as  p2 on p2.dokument_id =d.id  
    left join kecamatan k on k.id_kecamatan = p.kec_id 
 left join kecamatan k2 on k2.id_kecamatan = j.kec_id 
 left join kelurahan k3 on k3.id_kelurahan = p.kel_id 
 left join kelurahan k4 on k4.id_kelurahan = j. kel_id 
-WHERE  d.sk is not null and d.sk !='' and p.jns_pemakaman =  0 and j.deleted = 0 and p.deleted = 0 and j.kategori_tpu = 1 ${t} and j.verifikasi_perpanjangan = 0 and p.deleted = 0 ${o}  and p2.status !=2  and p.id = p2.permohonan_id  order by p.id desc`)
+WHERE  d.sk is not null and d.sk !='' and p.jns_pemakaman =  0 and j.deleted = 0 and p.deleted = 0 and j.kategori_tpu = 1 and j.verifikasi_perpanjangan = 0 and p.deleted = 0 ${o}  and p2.status = 2  and p.id = p2.permohonan_id  order by d.status_tte = 0 desc, p.id desc`)
 
-  res.render('content-backoffice/manajemen_penandatanganan_ijin/pemakaman_special',{data:data[0],user:req.user[0],status:req.query.status||''}); 
+  res.render('content-backoffice/manajemen_penandatanganan_ijin/pemakaman_special',{data:data[0],user:await userDenganNik(req),status:req.query.status||''}); 
 });
 router.get('/khusus/pt',  cek_login, async function(req, res) {
   let o = ''
@@ -175,7 +180,11 @@ router.get('/khusus/pt',  cek_login, async function(req, res) {
     t = ` AND p2.status != 2 `
 
   }
- const data = await sql_enak.raw(`SELECT *,j.makam_id as makam_jenazah,
+  // Draft SK diupload setelah permohonan disetujui (perpanjangan.status = 2). Dulu filternya status != 2
+  // (dan verifikasi_perpanjangan = 1) sehingga draft tidak pernah muncul. status_tte diambil dari dokument
+  // SELECT * dulu ikut mengambil poligon peta (kecamatan/kelurahan.the_geom, makam.SHAPE) untuk tiap baris -> halaman
+  // butuh beberapa menit. Ambil kolom tabel yang dipakai saja, urutan sama dengan join (kolom bernama sama tetap dari tabel yang sama).
+ const data = await sql_enak.raw(`SELECT j.*, p.*, d.*, mm.*, p2.*, d.status_tte AS status_tte, d.sk AS sk, j.makam_id as makam_jenazah,
   k.kecamatan AS kecamatan_pemohon,
   k3.desa AS kelurahan_pemohon,
   k2.kecamatan AS kecamatan_jenazah,
@@ -200,14 +209,16 @@ router.get('/khusus/pt',  cek_login, async function(req, res) {
   AND mm.deleted = 0
     LEFT JOIN kecamatan k5 ON k5.id_kecamatan = mm.id_kec 
   left join  (SELECT *  from (SELECT  MAX(x.id) as idx    FROM 
-  perpanjangan x  GROUP BY x.dokument_id ) as y left join perpanjangan x2 on x2.id = y.idx and x2.deleted = 0 and x2.status !=2 ) as  p2 on p2.dokument_id =d.id  
+  perpanjangan x  GROUP BY x.dokument_id ) as y left join perpanjangan x2 on x2.id = y.idx and x2.deleted = 0 ) as  p2 on p2.dokument_id =d.id  
    left join kecamatan k on k.id_kecamatan = p.kec_id 
 left join kecamatan k2 on k2.id_kecamatan = j.kec_id 
 left join kelurahan k3 on k3.id_kelurahan = p.kel_id 
 left join kelurahan k4 on k4.id_kelurahan = j. kel_id 
-WHERE  d.sk is not null and d.sk !='' and p.jns_pemakaman =  4 and j.deleted = 0 and p.deleted = 0 and j.kategori_tpu = 1 ${t} and j.verifikasi_perpanjangan = 0 and p.deleted = 0 ${o}  and p2.status !=2  and p.id = p2.permohonan_id  order by p.id desc`)
+WHERE  d.sk is not null and d.sk !='' and p.jns_pemakaman =  4 and j.deleted = 0 and p.deleted = 0 and j.kategori_tpu = 1 and j.verifikasi_perpanjangan = 0 and p.deleted = 0 ${o}  and p2.status = 2  and p.id = p2.permohonan_id  order by d.status_tte = 0 desc, p.id desc`)
   
-  res.render('content-backoffice/manajemen_penandatanganan_ijin/pemakaman_tumpang_special',{data:data[0],user:req.user[0],status:req.query.status||''})
+  // template lama (belum ada tombol TTE):
+  // res.render('content-backoffice/manajemen_penandatanganan_ijin/pemakaman_tumpang_special',{data:data[0],user:req.user[0],status:req.query.status||''})
+  res.render('content-backoffice/manajemen_penandatanganan_ijin/pemakaman_special',{data:data[0],user:await userDenganNik(req),status:req.query.status||'',judul:'Data Permohonan Ijin Pemakaman Tumpang',tambah_url:'/manajemen_permohonan/makam_tumpang/insert'})
 });
 
 router.get('/khusus/ppt',  cek_login, async function(req, res) {
@@ -224,8 +235,12 @@ router.get('/khusus/ppt',  cek_login, async function(req, res) {
     t = ` AND p2.status != 2 `
 
   }
+  // Draft SK diupload setelah permohonan disetujui (perpanjangan.status = 2). Dulu filternya status != 2
+  // (dan verifikasi_perpanjangan = 1) sehingga draft tidak pernah muncul. status_tte diambil dari perpanjangan
+  // SELECT * dulu ikut mengambil poligon peta (kecamatan/kelurahan.the_geom, makam.SHAPE) untuk tiap baris -> halaman
+  // butuh beberapa menit. Ambil kolom tabel yang dipakai saja, urutan sama dengan join (kolom bernama sama tetap dari tabel yang sama).
   let q = `SELECT
-    *,DATE_FORMAT(inserted_perpanjangan  , '%d-%m-%Y') inserted_perpanjangan,
+    j.*, p.*, d.*, mm.*, p2.*, p2.status_tte AS status_tte, p2.sk_perpanjangan AS sk_perpanjangan,DATE_FORMAT(inserted_perpanjangan  , '%d-%m-%Y') inserted_perpanjangan,
     j.makam_id AS makam_jenazah,
     k3.desa AS kelurahan_pemohon,
     k2.kecamatan AS kecamatan_jenazah,
@@ -267,15 +282,16 @@ LEFT JOIN
     kelurahan k3 ON k3.id_kelurahan = p.kel_id
 LEFT JOIN
     kelurahan k4 ON k4.id_kelurahan = j.kel_id
-     left join  (SELECT *  from (SELECT  MAX(x.id) as idx    FROM 
-  perpanjangan x  GROUP BY x.dokument_id ) as y left join perpanjangan x2 on x2.id = y.idx and x2.deleted = 0 and x2.status !=2  ) as  p2 on p2.dokument_id =d.id  
-WHERE  d.sk is not null and d.sk !='' and p2.sk_perpanjangan is not null and p2.sk_perpanjangan !='' and
-  p.jns_pemakaman =  4 ${o} and j.deleted = 0 and p.deleted = 0 and j.kategori_tpu = 1   and j.verifikasi_perpanjangan = 1 and p.deleted = 0   and p2.status !=2  and p.id = p2.permohonan_id  order by p.id desc`
+     -- perpanjangan terakhir per dokumen; join langsung via primary key (subquery SELECT * lama tidak terindeks -> sangat lambat)
+  left join (SELECT x.dokument_id AS dok_id, MAX(x.id) AS idx FROM perpanjangan x GROUP BY x.dokument_id) y on y.dok_id = d.id
+  left join perpanjangan p2 on p2.id = y.idx and p2.deleted = 0  
+WHERE  p2.sk_perpanjangan is not null and p2.sk_perpanjangan !='' and
+  p.jns_pemakaman =  4 ${o} and j.deleted = 0 and p.deleted = 0 and j.kategori_tpu = 1   and p.deleted = 0   and p2.status = 2  and p.id = p2.permohonan_id  order by p2.status_tte = 0 desc, p2.id desc`
  const data = await sql_enak.raw(q)
- console.log(q,'asdfghj');
+ // console.log(q,'asdfghj');
  
   
-  res.render('content-backoffice/manajemen_penandatanganan_ijin/perpanjangan_pemakaman_tumpang_special',{cetak:req.query.cetak ,data:data[0],user:req.user[0],status:req.query.status||''}); 
+  res.render('content-backoffice/manajemen_penandatanganan_ijin/perpanjangan_pemakaman_tumpang_special',{cetak:req.query.cetak ,data:data[0],user:await userDenganNik(req),status:req.query.status||''}); 
 });
 router.get('/khusus/ppj',  cek_login, async function(req, res) {
    let o = ''
@@ -287,7 +303,11 @@ router.get('/khusus/ppj',  cek_login, async function(req, res) {
     t = ` AND p2.status = ${req.query.status} `
 
   }
-  let sql = `SELECT *,
+  // Draft SK diupload setelah permohonan disetujui (perpanjangan.status = 2). Dulu filternya status != 2
+  // (dan verifikasi_perpanjangan = 1) sehingga draft tidak pernah muncul. status_tte diambil dari perpanjangan
+  // SELECT * dulu ikut mengambil poligon peta (kecamatan/kelurahan.the_geom, makam.SHAPE) untuk tiap baris -> halaman
+  // butuh beberapa menit. Ambil kolom tabel yang dipakai saja, urutan sama dengan join (kolom bernama sama tetap dari tabel yang sama).
+  let sql = `SELECT j.*, p.*, d.*, mt.*, m.nama_tpu, m.blok, m.sub_blok, m.no_liang, m.master_makam_id, mm.*, p2.*, p2.status_tte AS status_tte, p2.sk_perpanjangan AS sk_perpanjangan,
   k.kecamatan AS kecamatan_pemohon,
   k3.desa AS kelurahan_pemohon,
   k2.kecamatan AS kecamatan_jenazah,
@@ -313,16 +333,17 @@ router.get('/khusus/ppj',  cek_login, async function(req, res) {
   left join makam m  on m.id = mt.makam_id   AND m.deleted = 0
   LEFT JOIN master_makam mm ON mm.id = m.master_makam_id AND mm.deleted = 0
     LEFT JOIN kecamatan k5 ON k5.id_kecamatan = mm.id_kec 
-      left join  (SELECT *  from (SELECT  MAX(x.id) as idx    FROM 
-  perpanjangan x  GROUP BY x.dokument_id ) as y left join perpanjangan x2 on x2.id = y.idx and x2.deleted = 0 and x2.status !=2  ) as  p2 on p2.dokument_id =d.id  
+      -- perpanjangan terakhir per dokumen; join langsung via primary key (subquery SELECT * lama tidak terindeks -> sangat lambat)
+  left join (SELECT x.dokument_id AS dok_id, MAX(x.id) AS idx FROM perpanjangan x GROUP BY x.dokument_id) y on y.dok_id = d.id
+  left join perpanjangan p2 on p2.id = y.idx and p2.deleted = 0  
    left join kecamatan k on k.id_kecamatan = p.kec_id 
 left join kecamatan k2 on k2.id_kecamatan = j.kec_id 
 left join kelurahan k3 on k3.id_kelurahan = p.kel_id 
 left join kelurahan k4 on k4.id_kelurahan = j. kel_id 
-WHERE  d.sk is not null and d.sk !='' and p.jns_pemakaman =  0 and p2.sk_perpanjangan is not null and p2.sk_perpanjangan !='' and j.deleted = 0 and p.deleted = 0 and j.kategori_tpu = 1 ${t} and j.verifikasi_perpanjangan = 1 and p.deleted = 0 ${o}  and p2.status !=2   and p.id = p2.permohonan_id  order by p.id desc`
+WHERE  p.jns_pemakaman =  0 and p2.sk_perpanjangan is not null and p2.sk_perpanjangan !='' and j.deleted = 0 and p.deleted = 0 and j.kategori_tpu = 1 and p.deleted = 0 ${o}  and p2.status = 2   and p.id = p2.permohonan_id  order by p2.status_tte = 0 desc, p2.id desc`
   const data = await sql_enak.raw(sql)
-console.log(sql);
-  res.render('content-backoffice/manajemen_penandatanganan_ijin/perpanjangan_pemakaman_special',{cetak:req.query.cetak ,data:data[0],user:req.user[0],status:req.query.status||''}); 
+console.log(sql,data[0].length);
+  res.render('content-backoffice/manajemen_penandatanganan_ijin/perpanjangan_pemakaman_special',{cetak:req.query.cetak ,data:data[0],user:await userDenganNik(req),status:req.query.status||''}); 
 });
 router.post(`/umum/pt/list`,async function (req,res) {
   let {limit,offset,cari,count,mulai,akhir,sk}=req.body

@@ -1243,7 +1243,7 @@ value.push(`%${cari}%`)
     o += ` and j.inserted <=?`
     value.push(akhir)
   }
-  let sql = ` j.juuid AS juuid, p.pin,d.periode,d.sk, p2.status,foto_ktp_pemohon,foto_ktp_jenazah,surat_kematian,surat_lurah, nama_ahli_waris ,nama_jenazah,k.kecamatan, m.kecamatan as kecamatan_tpu,nama_tpu ,m.blok ,m.sub_blok,m.no_liang,p2.kode_billing,(SELECT CASE when isnull(p.tanggal_surat) or isnull(p.tanggal_berlaku_surat)   then 'false' ELSE 'true' END as x FROM perpanjangan p WHERE p.id  = p2.id) as cek,NOW()>p2.tanggal_berlaku_surat  as kadaluarsa,CASE when p2.status_pembayaran = 0  then 'Belum Dibayar' when p2.status_pembayaran = 1  then 'Sudah Dibayar' END as status_pembayaran,DATE_FORMAT(p2.tanggal_surat , '%d-%m-%Y') as tanggal_surat,DATE_FORMAT(p2.tanggal_berlaku_surat , '%d-%m-%Y') as tanggal_berlaku_surat  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,k.kecamatan , p2.id as perpanjangan_id`
+  let sql = ` j.juuid AS juuid, d.status_tte AS status_tte, p.pin,d.periode,d.sk, p2.status,foto_ktp_pemohon,foto_ktp_jenazah,surat_kematian,surat_lurah, nama_ahli_waris ,nama_jenazah,k.kecamatan, m.kecamatan as kecamatan_tpu,nama_tpu ,m.blok ,m.sub_blok,m.no_liang,p2.kode_billing,(SELECT CASE when isnull(p.tanggal_surat) or isnull(p.tanggal_berlaku_surat)   then 'false' ELSE 'true' END as x FROM perpanjangan p WHERE p.id  = p2.id) as cek,NOW()>p2.tanggal_berlaku_surat  as kadaluarsa,CASE when p2.status_pembayaran = 0  then 'Belum Dibayar' when p2.status_pembayaran = 1  then 'Sudah Dibayar' END as status_pembayaran,DATE_FORMAT(p2.tanggal_surat , '%d-%m-%Y') as tanggal_surat,DATE_FORMAT(p2.tanggal_berlaku_surat , '%d-%m-%Y') as tanggal_berlaku_surat  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,k.kecamatan , p2.id as perpanjangan_id`
   if (count) {
     sql = ' count(*) as jml'
   }
@@ -1397,7 +1397,7 @@ router.get(`/pemakaman/cetak_perpanjangan/:id`,/* idKeJuuid, */async function (r
 
   }
 })
-router.post(`/uploadSK`,upload.fields([{name:'sk',maxCount:1}]),async function (req,res) {
+router.post(`/uploadSK`,cek_login,upload.fields([{name:'sk',maxCount:1}]),async function (req,res) {
   const dokument = {}  
   let jns_permohonan =  req.body.jns_permohonan
   delete dokument.jns_permohonan
@@ -1406,6 +1406,8 @@ router.post(`/uploadSK`,upload.fields([{name:'sk',maxCount:1}]),async function (
     if (req.files["sk"]) {
        nama_file = req.files["sk"][0].filename;
       dokument["sk"] = nama_file;  
+      // draft baru diupload -> proses TTE dimulai dari awal (masuk daftar Pengesahan Ijin Ka. UPTD)
+      dokument.status_tte = 0
     }
   }
   let text= `https://makam.semarangkota.go.id/foto/${nama_file}`
@@ -1420,17 +1422,19 @@ console.log(data[0][0],jns_permohonan,jns_permohonan==4,jns_permohonan==0,'data,
   if (jns_permohonan == 0) {
     console.log('if');
 
-    email(data[0][0].email,'Surat Keputusan (SK) ijin penggunaan tanah makam/pemakaman jenazah terbit','Surat Keputusan (SK) ijin penggunaan tanah makam/pemakaman jenazah telah terbit. Silahkan download/unduh file tersebut melalui link berikut ini : '+text+'.')
+    // notifikasi "SK terbit" tidak dikirim di sini, karena draft SK baru mulai proses TTE
+    // email(data[0][0].email,'Surat Keputusan (SK) ijin penggunaan tanah makam/pemakaman jenazah terbit','Surat Keputusan (SK) ijin penggunaan tanah makam/pemakaman jenazah telah terbit. Silahkan download/unduh file tersebut melalui link berikut ini : '+text+'.')
     res.redirect(`/manajemen_pemakaman_special/ijin/pemakaman?cetak=`+data[0][0].juuid)
   } else if (jns_permohonan == 4) {
         console.log('else');
-    email(data[0][0].email,'Surat Keputusan (SK) ijin pemakaman tumpang terbit','Surat Keputusan (SK) ijin pemakaman tumpang telah terbit. Silahkan download/unduh file tersebut melalui link berikut ini : '+text+'')
+    // notifikasi "SK terbit" tidak dikirim di sini, karena draft SK baru mulai proses TTE
+    // email(data[0][0].email,'Surat Keputusan (SK) ijin pemakaman tumpang terbit','Surat Keputusan (SK) ijin pemakaman tumpang telah terbit. Silahkan download/unduh file tersebut melalui link berikut ini : '+text+'')
 
     res.redirect(`/manajemen_pemakaman_special/ijin/pemakaman_tumpang?cetak=`+data[0][0].juuid)
   }
 
 })
-router.post(`/uploadSKPerpanjangan`,upload.fields([{name:'sk_perpanjangan',maxCount:1}]),async function (req,res) {
+router.post(`/uploadSKPerpanjangan`,cek_login,upload.fields([{name:'sk_perpanjangan',maxCount:1}]),async function (req,res) {
   const perpanjangan = {}  
   let jns_permohonan =  req.body.jns_permohonan
   delete perpanjangan.jns_permohonan
@@ -1439,6 +1443,8 @@ router.post(`/uploadSKPerpanjangan`,upload.fields([{name:'sk_perpanjangan',maxCo
     if (req.files["sk_perpanjangan"]) {
        nama_file = req.files["sk_perpanjangan"][0].filename;
       perpanjangan["sk_perpanjangan"] = nama_file;  
+      // draft baru diupload -> proses TTE dimulai dari awal
+      perpanjangan.status_tte = 0
     }
   }
   let text= `https://makam.semarangkota.go.id/foto/${nama_file}`
@@ -1448,11 +1454,13 @@ router.post(`/uploadSKPerpanjangan`,upload.fields([{name:'sk_perpanjangan',maxCo
   let data = await sql_enak.raw(`SELECT p.id as permohonan_id,p.email ,j.id as jid, j.juuid as juuid  from jenazah j  left join permohonan p on j.id = p.jenazah_id LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id LEFT JOIN perpanjangan p2 on p2.dokument_id = d.id   AND p2.id = (SELECT p3.id  FROM perpanjangan p3 where p3.dokument_id = d.id and p3.status =2 ORDER by p3.id DESC  LIMIT 1)   WHERE  p.deleted = 0 and p.id = p2.permohonan_id  and p2.id =  ${req.body.id}`)
 
   if (jns_permohonan == 0) {
-        email(data[0][0].email,'Surat Keputusan (SK) perpanjangan ijin penggunaan tanah makam terbit','Surat Keputusan (SK) perpanjangan ijin penggunaan tanah makam telah terbit. Silahkan download/unduh file tersebut melalui link berikut ini : '+text+'')
+    // notifikasi "SK terbit" tidak dikirim di sini, karena draft SK baru mulai proses TTE
+        // email(data[0][0].email,'Surat Keputusan (SK) perpanjangan ijin penggunaan tanah makam terbit','Surat Keputusan (SK) perpanjangan ijin penggunaan tanah makam telah terbit. Silahkan download/unduh file tersebut melalui link berikut ini : '+text+'')
 
     res.redirect(`/manajemen_pemakaman_special/ijin/perpanjangan/pemakaman?cetak=`+data[0][0].juuid)
   } else  if (jns_permohonan == 4) {
-        email(data[0][0].email,'Surat Keputusan (SK) perpanjangan ijin pemakaman tumpang terbit','Surat Keputusan (SK) perpanjangan ijin pemakaman tumpang telah terbit. Silahkan download/unduh file tersebut melalui link berikut ini : '+text+'')
+    // notifikasi "SK terbit" tidak dikirim di sini, karena draft SK baru mulai proses TTE
+        // email(data[0][0].email,'Surat Keputusan (SK) perpanjangan ijin pemakaman tumpang terbit','Surat Keputusan (SK) perpanjangan ijin pemakaman tumpang telah terbit. Silahkan download/unduh file tersebut melalui link berikut ini : '+text+'')
 
     res.redirect(`/manajemen_pemakaman_special/ijin/perpanjangan/pemakaman_tumpang?cetak=`+data[0][0].juuid)
 }

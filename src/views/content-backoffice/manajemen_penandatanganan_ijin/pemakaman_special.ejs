@@ -3,7 +3,7 @@
 <!-- BEGIN PAGE CONTENT -->
 <div class="page-content">
   <div class="header">
-    <h2><strong>Data Permohonan Ijin Pemakaman Jenazah</strong></h2>
+    <h2><strong><%= typeof judul !== 'undefined' ? judul : 'Data Permohonan Ijin Pemakaman Jenazah' %></strong></h2>
     <div class="breadcrumb-wrapper">
       <ol class="breadcrumb">
         <li><a href="/backoffice">Dashboard</a>
@@ -34,7 +34,7 @@
             </div>
           </div>
 
-           <a class="btn btn-primary btn-embossed" href="/manajemen_pemakaman_special/pemakaman/insert" role="button"><i class="fa fa-plus" aria-hidden="true"></i>Tambah Data</a>
+           <a class="btn btn-primary btn-embossed" href="<%= typeof tambah_url !== 'undefined' ? tambah_url : '/manajemen_pemakaman_special/pemakaman/insert' %>" role="button"><i class="fa fa-plus" aria-hidden="true"></i>Tambah Data</a>
               <!-- <button class="btn btn-primary btn-block" data-toggle="modal" data-target="#exampleModal" >Daftar Permohonan</button> -->
           </div>
         <div class="panel-content pagination2 table-responsive">
@@ -145,14 +145,15 @@
           <div class="form-group">
             <label for="" class="col-sm-3 control-label">NIK</label>
             <div class="col-sm-9">
-                <input type="" class="form-control" id="nik" aria-describedby="" autocomplete="off" required>
+                <!-- NIK diambil dari data user (tabel user), sama seperti PJ umum -->
+                <input type="text" class="form-control" id="nik" aria-describedby="" value="<%= user.NIK || '' %>" autocomplete="off" readonly required>
             </div>
           </div>
 
           <div class="form-group">
-            <label for="" class="col-sm-3 control-label">Passpharse</label>
+            <label for="" class="col-sm-3 control-label">Passphrase</label>
             <div class="col-sm-9">
-                <input type="text" class="form-control" id="passpharse" aria-describedby="" autocomplete="off" required>
+                <input type="password" class="form-control" id="passpharse" aria-describedby="" autocomplete="off" required>
             </div>
           </div>
         </div>
@@ -323,6 +324,34 @@ if (confirm(`Apakah anda akan ${status==0?'mereset':status==1?'membatalkan':'men
 }
 
     }
+     // Alur sama dengan PJ umum: TTE dulu, status_tte = 2 baru disimpan setelah TTE berhasil.
+     // (versi lama menyimpan status sebelum TTE dan mengirim "passpharse" (salah eja) sehingga TTE selalu gagal
+     //  tapi dokumen tetap tercatat disetujui; disimpan di komentar di bawah)
+     async function cetak_2(params) {
+    let nik = $('#nik').val()
+    let passphrase = $('#passpharse').val()
+    if (!nik) {
+      alert('NIK penandatangan belum terdaftar. Silahkan isi NIK pada data user terlebih dahulu')
+      return
+    }
+    if (!passphrase) {
+      alert('Passphrase wajib di isi')
+      return
+    }
+    if (!confirm(`Apakah anda akan menyetujui data ini?`)) return
+    try {
+      await $.post('/cetak-tte-qrcode', {file, nik, passphrase});
+    } catch (err) {
+      alert('TTE gagal: ' + JSON.stringify(err.responseJSON ? err.responseJSON.message : err.statusText))
+      return
+    }
+    await $.post(rooturl+'/manajemen_penandatanganan_ijin/edit_sk',{id:nomor_sk_id,status_tte:2})
+    await $.post(rooturl+'/log/insert', { riwayat: `user menyetujui dokumen ini.`, t: 'nomor_sk', id: nomor_sk_id });
+    $('#modalAutentifikasiTte').modal('toggle')
+    alert('Sukses')
+    location.reload()
+}
+/* ---- cetak_2 versi lama ----
      async function cetak_2(params) {
     let nik = $('#nik').val()
     let passpharse = $('#passpharse').val()
@@ -374,4 +403,5 @@ if (confirm(`Apakah anda akan ${status==0?'mereset':status==1?'membatalkan':'men
         // });
     }
 }
+---- akhir versi lama ---- */
 </script>

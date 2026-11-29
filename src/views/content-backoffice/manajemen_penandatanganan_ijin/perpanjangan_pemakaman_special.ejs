@@ -60,12 +60,12 @@
         <center>
           <ul class="list-inline" style="text-align: center; margin-bottom:5px">
             <% if(data[i].status_tte == 0){%>
-              <li><button class="btn btn-success btn-embossed btn-sm" role="button"  onclick="ubah_status('<%=data[i].dokument_id%>',2,'<%=data[i].sk%>')"  data-toggle="modal" data-target=".modalTte" style="margin-right:0;">Disetujui</button></li>
-              <li><button class="btn btn-danger btn-embossed btn-sm" role="button"  onclick="ubah_status('<%=data[i].dokument_id%>',1)"  style="margin-right:0;">Dibatalkan</button></li>
+              <li><button class="btn btn-success btn-embossed btn-sm" role="button"  onclick="ubah_status('<%=data[i].perpanjangan_id%>',2,'<%=data[i].sk_perpanjangan%>')"  data-toggle="modal" data-target=".modalTte" style="margin-right:0;">Disetujui</button></li>
+              <li><button class="btn btn-danger btn-embossed btn-sm" role="button"  onclick="ubah_status('<%=data[i].perpanjangan_id%>',1)"  style="margin-right:0;">Dibatalkan</button></li>
               <%}%>
-              <li><button class="btn btn-info btn-embossed btn-sm" role="button" onclick="ubah_id('<%=data[i].dokument_id%>')"  data-toggle="modal" data-target=".modalInfo" style="margin-right:0;">Info</button></li>
+              <li><button class="btn btn-info btn-embossed btn-sm" role="button" onclick="ubah_id('<%=data[i].perpanjangan_id%>')"  data-toggle="modal" data-target=".modalInfo" style="margin-right:0;">Info</button></li>
                           <% if(data[i].status_tte == 2){%>
-                            <li><a class="btn btn-dark btn-embossed btn-sm" target="_blank"  onclick="cetak('<%=data[i].sk%>')"  role="button" style="margin-right:0;">Download SK</a></li>
+                            <li><a class="btn btn-dark btn-embossed btn-sm" target="_blank"  onclick="cetak('<%=data[i].sk_perpanjangan%>')"  role="button" style="margin-right:0;">Download SK</a></li>
               <%}%>
 
           </ul>
@@ -73,7 +73,7 @@
           <ul class="list-inline" style="text-align: center;">
             <% if (data[i].cek == 'true' && user.is_admin == 1 && data[i].status_tte == 2) { %>
               <li>
-                <a class="btn btn-dark btn-embossed btn-sm" target="_blank" onclick="cetak('<%= data[i].sk %>')" role="button" style="margin-right:0;">Download SK</a>
+                <a class="btn btn-dark btn-embossed btn-sm" target="_blank" onclick="cetak('<%= data[i].sk_perpanjangan %>')" role="button" style="margin-right:0;">Download SK</a>
               </li>
             <% } %>
           </ul>
@@ -139,9 +139,9 @@
           </div>
 
           <div class="form-group">
-            <label for="" class="col-sm-3 control-label">Passpharse</label>
+            <label for="" class="col-sm-3 control-label">Passphrase</label>
             <div class="col-sm-9">
-                <input type="text" class="form-control" id="passpharse" aria-describedby="" autocomplete="off" required>
+                <input type="password" class="form-control" id="passphrase" aria-describedby="" autocomplete="off" required>
             </div>
           </div>
         </div>
@@ -551,6 +551,38 @@ if (confirm(`Apakah anda akan ${status==0?'mereset':status==1?'membatalkan':'men
 }
 
     }
+     // Alur sama dengan PPJ umum: TTE dulu, status_tte = 2 (tabel perpanjangan) baru disimpan setelah TTE berhasil.
+     // Versi lama menyimpan status sebelum TTE, dan passphrase selalu kosong (id input "passpharse"); disimpan di komentar.
+     async function cetak_2(params) {
+    let nik = '<%=user.NIK%>'
+    let passphrase = $('#passphrase').val()
+    if (!nik) {
+      alert('NIK penandatangan belum terdaftar. Silahkan isi NIK pada data user terlebih dahulu')
+      return
+    }
+    if (!passphrase) {
+      alert('Passphrase wajib di isi')
+      return
+    }
+    if (!confirm(`Apakah anda akan menyetujui data ini?`)) return
+    try {
+      await $.post('/cetak-tte-qrcode-p', {file, nik, passphrase});
+    } catch (err) {
+      alert('TTE gagal: ' + (err.responseJSON ? (typeof err.responseJSON.message === 'string' ? err.responseJSON.message : JSON.stringify(err.responseJSON.message)) : err.statusText))
+      return
+    }
+    try {
+      await $.post(rooturl+'/manajemen_penandatanganan_ijin/edit_sk_perpanjangan',{id:nomor_sk_id,status_tte:2})
+      await $.post(rooturl+'/log/insert', {riwayat: `user menyetujui dokumen ini.`, t: 'nomor_sk', id: nomor_sk_id});
+    } catch (err) {
+      alert('SK sudah di-TTE, tetapi status gagal disimpan. Silahkan hubungi admin.')
+      return
+    }
+    $('#modalAutentifikasiTte').modal('toggle')
+    alert('Sukses')
+    location.reload()
+}
+/* ---- cetak_2 versi lama ----
      async function cetak_2(params) {
     let nik = '<%=user.NIK%>'
     let passphrase = $('#passphrase').val()
@@ -602,5 +634,6 @@ if (confirm(`Apakah anda akan ${status==0?'mereset':status==1?'membatalkan':'men
         // });
     }
 }
+---- akhir versi lama ---- */
   
 </script>

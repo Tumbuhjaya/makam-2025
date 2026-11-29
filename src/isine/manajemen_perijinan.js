@@ -997,9 +997,15 @@ router.post(`/uploadSKTTE`,cek_login,upload.fields([{name:'sk_tte',maxCount:1}])
     return res.status(403).send('Anda tidak berhak upload SK TTE')
   }
   let redirectUrl = req.body.jns_permohonan == 4 ? `/manajemen_perijinan/pemakaman_tumpang` : `/manajemen_perijinan/pemakaman`
+  // dipakai juga oleh daftar TPU Khusus -> kembali ke daftar khusus
+  if (req.body.khusus == 1) redirectUrl = req.body.jns_permohonan == 4 ? `/manajemen_pemakaman_special/ijin/pemakaman_tumpang` : `/manajemen_pemakaman_special/ijin/pemakaman`
   let jenisSk = req.body.jns_permohonan == 4 ? 'ijin pemakaman tumpang' : 'ijin penggunaan tanah makam/pemakaman jenazah'
   if (!req.files || !req.files["sk_tte"]) {
     return res.redirect(redirectUrl)
+  }
+  const dk = await sql_enak('dokument').where('id', req.body.id).first()
+  if (!dk || dk.status_tte != 2) {
+    return res.status(400).send('Draft SK belum disetujui Ka. UPTD untuk di TTE')
   }
   let nama_file = req.files["sk_tte"][0].filename
 
@@ -1113,6 +1119,8 @@ router.post(`/uploadSKTTEPerpanjangan`,cek_login,upload.fields([{name:'sk_tte',m
   }
   const tumpang = req.body.jns_permohonan == 4
   let redirectUrl = tumpang ? `/manajemen_perijinan/perpanjangan/pemakaman_tumpang` : `/manajemen_perijinan/perpanjangan/pemakaman`
+  // dipakai juga oleh daftar TPU Khusus -> kembali ke daftar khusus
+  if (req.body.khusus == 1) redirectUrl = tumpang ? `/manajemen_pemakaman_special/ijin/perpanjangan/pemakaman_tumpang` : `/manajemen_pemakaman_special/ijin/perpanjangan/pemakaman`
   let jenisSk = tumpang ? 'perpanjangan ijin pemakaman tumpang' : 'perpanjangan ijin penggunaan tanah makam'
   if (!req.files || !req.files["sk_tte"]) {
     return res.redirect(redirectUrl)
