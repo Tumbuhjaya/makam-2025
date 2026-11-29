@@ -79,6 +79,22 @@ function email(email,subject,isi) {
   })
 }
 //start-------------------------------------
+
+// Cari master TPU untuk halaman verifikasi. Data impor/khusus sering tidak punya j.tpu,
+// dan sebagian liang menyimpan id TPU di kolom nama_tpu ('5817') tanpa master_makam_id.
+async function cariLokasi(row) {
+  row = row || {}
+  const kandidat = [row.tpu, row.master_makam_id, row.lokasi_makam, row.nama_tpu]
+    .map(v => String(v ?? '').trim()).filter(v => v && v != '0' && v != 'null' && v != 'undefined')
+  for (const v of kandidat) {
+    const hasil = /^[0-9]+$/.test(v)
+      ? await sql_enak.raw('SELECT * FROM master_makam mm WHERE mm.deleted = 0 and mm.id = ?', [v])
+      : await sql_enak.raw('SELECT * FROM master_makam mm WHERE mm.deleted = 0 and TRIM(mm.nama_tpu) = ?', [v])
+    if (hasil[0].length) return hasil
+  }
+  return [[]]
+}
+
 router.get('/pemakaman', cek_login,async function(req, res) {
   let o = ''
   if (req.user[0].is_admin==0) {
@@ -98,8 +114,9 @@ router.get('/pemakaman', cek_login,async function(req, res) {
   k3.desa AS kelurahan_pemohon,
   k2.kecamatan AS kecamatan_jenazah,
   k4.desa AS kelurahan_jenazah,
-  k5.kecamatan AS kecamatan_tpu
-    ,CASE 
+  k5.kecamatan AS kecamatan_tpu,
+  j.juuid AS juuid
+    ,CASE
   when p2.status_pembayaran = 0  then 'Belum Dibayar'
   when p2.status_pembayaran = 1  then 'Sudah Dibayar'
   END as status_pembayaran
@@ -151,10 +168,13 @@ left join kelurahan k3 on k3.id_kelurahan = p.kel_id
 left join kelurahan k4 on k4.id_kelurahan = j. kel_id 
 LEFT JOIN perpanjangan p2 on p2.dokument_id = d.id AND p2.status != 2 
 left join master_makam mm on mm.id = j.tpu  WHERE p.jns_pemakaman =  0 and j.deleted = 0  and p.deleted = 0  and p.id = p2.permohonan_id and j.juuid ='${req.params.id}'`)
+  if (!data[0].length) {
+    return res.status(404).send('Data pemakaman tidak ditemukan (juuid kosong / tidak valid)')
+  }
   const kec = await sql_enak.raw("SELECT id_kecamatan, kecamatan from kecamatan")
   const kel_pemohon = await sql_enak.raw(`SELECT * FROM kelurahan k WHERE k.id_kec =${data[0][0].kecamatan_pemohon_id}`)
   const kel_jenazah = await sql_enak.raw(`SELECT * FROM kelurahan k WHERE k.id_kec =${data[0][0].kecamatan_jenazah_id}`)
-  const lokasi = await sql_enak.raw(`SELECT * FROM master_makam mm  WHERE mm.deleted = 0  and mm.id = ${data[0][0].tpu} `)
+  const lokasi = await cariLokasi(data[0][0])
   const blok = await sql_enak.raw(`SELECT DISTINCT  m.blok  as blok FROM makam m WHERE m.deleted = 0    and m.nama_tpu = '${data[0][0].nama_tpu}'`)
   const sub_blok = await sql_enak.raw(`SELECT m.id,m.sub_blok as subblok FROM makam m WHERE m.deleted = 0 and m.nama_tpu = '${data[0][0].nama_tpu}'  and m.blok =   '${data[0][0].blok}' `)
   const no_liang = await sql_enak.raw(`SELECT  m.id,m.no_liang  as no_liang  FROM makam m WHERE m.deleted = 0 and m.jns_makam !=2  and m.nama_tpu = '${data[0][0].nama_tpu}'  and m.blok =   '${data[0][0].blok}'  and m.sub_blok  = '${data[0][0].sub_blok}'  order by m.no_liang asc`)
@@ -179,8 +199,9 @@ router.get('/pemakaman_tumpang', cek_login,async function(req, res) {
   k3.desa AS kelurahan_pemohon,
   k2.kecamatan AS kecamatan_jenazah,
   k4.desa AS kelurahan_jenazah,
-  k5.kecamatan AS kecamatan_tpu
-    ,CASE 
+  k5.kecamatan AS kecamatan_tpu,
+  j.juuid AS juuid
+    ,CASE
   when p2.status_pembayaran = 0  then 'Belum Dibayar'
   when p2.status_pembayaran = 1  then 'Sudah Dibayar'
   END as status_pembayaran
@@ -212,7 +233,7 @@ router.get('/pemakaman_tumpang/edit/:id', cek_login,async function(req, res) {
     const data = await sql_enak.raw(`SELECT *,d.keterangan as ket,m.agama as cluster,m.id_kec as kecamatan_makam ,m.nama_tpu as lokasi_makam ,m.blok as blok_makam , m.sub_blok as subblok_makam ,m.no_liang as nomor_liang_makam,DATE_FORMAT(p2.tanggal_surat , '%Y-%m-%d') as tanggal_surat,p.alamat as alamat_pemohon , j.alamat as alamat_jenazah,p.kec_id as kec_pemohon,p.kel_id as kel_pemohon,m.id as makam_id,j.agama as agama_jenazah ,j.kec_id as kec_jenazah,j.kel_id as kel_jenazah ,DATE_FORMAT(j.inserted , '%Y-%m-%d') as inserted,p2.id as perpanjangan_id ,DATE_FORMAT(j.tanggal_meninggal  , '%Y-%m-%d') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%Y-%m-%d') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id from  jenazah j  left join permohonan p on j.id = p.jenazah_id  LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam_tambahan mt on mt.id = j.makam_id and mt.deleted = 0
 left join makam m on m.id = mt.makam_id and m.deleted = 0 LEFT JOIN perpanjangan p2 on p2.dokument_id = d.id AND p2.status != 2 WHERE p.jns_pemakaman =  4 and j.deleted = 0  and p.deleted = 0  and p.id = p2.permohonan_id and j.juuid ='${req.params.id}'`)
   const kec = await sql_enak.raw("SELECT id_kecamatan, kecamatan from kecamatan")
-  const lokasi = await sql_enak.raw(`SELECT * FROM master_makam mm  WHERE mm.deleted = 0   and mm.id = ${data[0][0].master_makam_id} `)
+  const lokasi = await cariLokasi(data[0][0])
   const blok = await sql_enak.raw(`SELECT DISTINCT  m.blok  as blok FROM makam m WHERE m.deleted = 0    and m.nama_tpu = '${data[0][0].lokasi_makam}'`)
   const sub_blok = await sql_enak.raw(`SELECT m.id,m.sub_blok as subblok FROM makam m WHERE m.deleted = 0 and m.nama_tpu = '${data[0][0].lokasi_makam}'  and m.blok =   '${data[0][0].blok_makam}' `)
   const no_liang = await sql_enak.raw(`SELECT
@@ -768,7 +789,7 @@ left join kelurahan k3 on k3.id_kelurahan = p.kel_id
 left join kelurahan k4 on k4.id_kelurahan = j. kel_id 
 WHERE p.jns_pemakaman =  0 and j.deleted = 0 and p.deleted = 0 and j.kategori_tpu = 1  AND p2.status != 2  and j.verifikasi_perpanjangan = 1 and p.deleted = 0   and p.id = p2.permohonan_id   and j.juuid ='${req.params.id}'`)
   const kec = await sql_enak.raw("SELECT id_kecamatan, kecamatan from kecamatan")
-  const lokasi = await sql_enak.raw(`SELECT * FROM master_makam mm  WHERE mm.deleted = 0  and mm.id = ${data[0][0].tpu} `)
+  const lokasi = await cariLokasi(data[0][0])
     const kel_pemohon = await sql_enak.raw(`SELECT * FROM kelurahan k WHERE k.id_kec =${data[0][0].kecamatan_pemohon_id}`)
   const kel_jenazah = await sql_enak.raw(`SELECT * FROM kelurahan k WHERE k.id_kec =${data[0][0].kecamatan_jenazah_id}`)
   const blok = await sql_enak.raw(`SELECT DISTINCT  m.blok  as blok FROM makam m WHERE m.deleted = 0    and m.nama_tpu = '${data[0][0].nama_tpu}'`)
@@ -886,7 +907,7 @@ left join kelurahan k3 on k3.id_kelurahan = p.kel_id
 left join kelurahan k4 on k4.id_kelurahan = j. kel_id 
 WHERE p.jns_pemakaman =  4 and j.deleted = 0 and p.deleted = 0 and j.kategori_tpu = 1  AND p2.status != 2  and j.verifikasi_perpanjangan = 1 and p.deleted = 0   and p.id = p2.permohonan_id   and j.juuid ='${req.params.id}'`)
   const kec = await sql_enak.raw("SELECT id_kecamatan, kecamatan from kecamatan")
-  const lokasi = await sql_enak.raw(`SELECT * FROM master_makam mm  WHERE mm.deleted = 0  and mm.id = ${data[0][0].tpu} `)
+  const lokasi = await cariLokasi(data[0][0])
     const kel_pemohon = await sql_enak.raw(`SELECT * FROM kelurahan k WHERE k.id_kec =${data[0][0].kecamatan_pemohon_id}`)
   const kel_jenazah = await sql_enak.raw(`SELECT * FROM kelurahan k WHERE k.id_kec =${data[0][0].kecamatan_jenazah_id}`)
   const blok = await sql_enak.raw(`SELECT DISTINCT  m.blok  as blok FROM makam m WHERE m.deleted = 0    and m.nama_tpu = '${data[0][0].nama_tpu}'`)

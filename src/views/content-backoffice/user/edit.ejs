@@ -29,7 +29,7 @@
                   <label>Otoritas</label>
                   <div class="row">
                     <div class="col-md-6">
-                      <select name="is_admin" id="otoritas" class="form-control">
+                      <select name="is_admin" id="otoritas" class="form-control" required>
                         <option value="">-- Pilih --</option>
                         <option value="1" <%if(1 == data[0].is_admin){%>selected<%}%>>Superadmin</option>
                         <option value="3" <%if(3 == data[0].is_admin){%>selected<%}%>>Kepala Dinas</option>
@@ -66,7 +66,7 @@
                   <label>Username</label>
                   <div class="row">
                     <div class="col-md-6">
-                      <input type="text" class="form-control" id="" name="username" value="<%= data[0]['username'] %>" placeholder="Nama">
+                      <input type="text" class="form-control" id="" name="username" value="<%= data[0]['username'] %>" placeholder="Nama" required>
                     </div>
                   </div>
                 </div>
@@ -75,7 +75,7 @@
                   <label>Password<br/><small>(Isi kembali dengan password lama, apabila anda tidak ingin menggantinya)</small></label>
                   <div class="row">
                     <div class="col-md-6">
-                      <input type="password" class="form-control" id="" name="pwd">
+                      <input type="password" class="form-control" id="" name="pwd" placeholder="Kosongkan jika password tidak diubah">
                     </div>
                   </div>
                 </div>
@@ -84,7 +84,7 @@
                   <label>Nama Lengkap</label>
                   <div class="row">
                     <div class="col-md-6">
-                      <input type="text" class="form-control" id="" name="fullname"  value="<%= data[0]['fullname'] %>">
+                      <input type="text" class="form-control" id="" name="fullname"  value="<%= data[0]['fullname'] %>" required>
                     </div>
                   </div>
                 </div>

@@ -52,9 +52,13 @@ var upload = multer({ storage: storage })
 
 //start-------------------------------------
 router.get('/', cek_login,async function(req, res) {
-  console.log(`SELECT DISTINCT  u.master_makam_id , m.mmuuid , u.id_user , k.kecamatan , m.nama_tpu  FROM user u left join master_makam m on m.id  = u.master_makam_id  LEFT JOIN kecamatan k on m.id_kec = k.id_kecamatan  WHERE m.id = ${req.user[0].master_makam_id}`);
-  
-  let data = await sql_enak.raw(`SELECT DISTINCT  u.master_makam_id , m.mmuuid , u.id_user , k.kecamatan , m.nama_tpu  FROM user u left join master_makam m on m.id  = u.master_makam_id  LEFT JOIN kecamatan k on m.id_kec = k.id_kecamatan  WHERE m.id = ${req.user[0].master_makam_id}`)
+  let data
+  if (req.user[0].is_admin != 0) {
+    // superadmin / Ka UPTD tidak terikat ke satu TPU -> tampilkan semua TPU
+    data = await sql_enak.raw(`SELECT m.id AS master_makam_id, m.mmuuid, k.kecamatan, m.nama_tpu FROM master_makam m LEFT JOIN kecamatan k on m.id_kec = k.id_kecamatan WHERE m.deleted = 0 ORDER BY m.nama_tpu`)
+  } else {
+    data = await sql_enak.raw(`SELECT m.id AS master_makam_id, m.mmuuid, k.kecamatan, m.nama_tpu FROM master_makam m LEFT JOIN kecamatan k on m.id_kec = k.id_kecamatan WHERE m.deleted = 0 and m.id = ?`, [req.user[0].master_makam_id || 0])
+  }
   res.render('content-backoffice/manajemen_sinkronisasi_data/list',{data:data[0]}); 
 });
 

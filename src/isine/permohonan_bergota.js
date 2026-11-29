@@ -309,6 +309,16 @@ router.post('/submit_insert',upload.fields([{name:'foto_ktp_pemohon',maxCount:1}
     let hasil = {idbiling:''}
     dokument.keterangan=req.body.keterangan
 
+    const { v4: uuidv4 } = await import('uuid');
+    let puuid = uuidv4()
+    let juuid = uuidv4()
+    let duuid = uuidv4()
+    let pjuuid = uuidv4()
+    permohonan.juuid = juuid
+    permohonan.puuid = puuid
+    dokument.juuid = juuid
+    dokument.duuid = duuid
+    jenazah.juuid = juuid
 
     permohonan.nama_ahli_waris=req.body.nama_ahli_waris
     permohonan.pekerjaan=req.body.pekerjaan
@@ -345,6 +355,8 @@ router.post('/submit_insert',upload.fields([{name:'foto_ktp_pemohon',maxCount:1}
 
 
     const perpanjangan = {}
+    perpanjangan.pjuuid = pjuuid
+    perpanjangan.duuid = duuid
     if (x[0][0].retribusi==0) {
       perpanjangan.status_pembayaran = 1
     }

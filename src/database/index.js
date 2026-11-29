@@ -8,9 +8,15 @@ const pool = mysql.createPool({
     port: process.env.DB_PORT,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
-    connectionLimit: 100, 
+    connectionLimit: 100,
     waitForConnections: true,
-    queueLimit: 0
+    queueLimit: 0,
+    // Koneksi idle ke server remote diputus jaringan (ECONNRESET) jauh sebelum
+    // wait_timeout MySQL (8 jam). Kirim TCP keep-alive & buang koneksi idle.
+    enableKeepAlive: true,
+    keepAliveInitialDelay: 10000,
+    maxIdle: 5,
+    idleTimeout: 60000
 });
 // Samakan perilaku dengan server 5.7 lama (sql_mode kosong): query lama memakai
 // GROUP BY tidak lengkap & tanggal 0000-00-00 yang ditolak sql_mode default MySQL 8

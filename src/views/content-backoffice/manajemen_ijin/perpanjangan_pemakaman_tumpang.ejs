@@ -141,7 +141,7 @@
         <form action="/manajemen_perijinan/uploadSKPerpanjangan" method="post" enctype="multipart/form-data">
           <div class="form-group">
             <label>File Draft SK</label>
-            <input type="file" class="form-control" name="sk_perpanjangan" id=""  accept="image/*,.pdf">
+            <input type="file" class="form-control" name="sk_perpanjangan" id=""  accept=".pdf" required>
             <input type="text" name="id" id="perpanjangan_id" hidden>
             <input type="text" class="" name="jns_permohonan" id="" value="4" hidden>
 
@@ -153,6 +153,28 @@
         <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
         <button type="button" class="btn btn-primary">Save changes</button>
       </div> -->
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalUploadSkTte" tabindex="-1" role="dialog">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+        <h4 class="modal-title">Upload SK yang telah di TTE</h4>
+      </div>
+      <div class="modal-body">
+        <form action="/manajemen_perijinan/uploadSKTTEPerpanjangan" method="post" enctype="multipart/form-data" onsubmit="return confirm('SK akan terbit dan notifikasi email dikirim ke pemohon. Lanjutkan?')">
+          <div class="form-group">
+            <label>File SK TTE (PDF)</label>
+            <input type="file" class="form-control" name="sk_tte" accept=".pdf" required>
+            <input type="text" name="id" id="perpanjangan_id_tte" hidden>
+            <input type="text" name="jns_permohonan" value="4" hidden>
+          </div>
+          <button type="submit" class="btn btn-info btn-embossed">Simpan</button>
+        </form>
+      </div>
     </div>
   </div>
 </div>
@@ -216,6 +238,9 @@
             let id = $(this).data('perpanjangan_id');
             console.log(id);
             $('#perpanjangan_id').val(id)
+        });
+   $(document).on("click", ".upload_sk_tte", function () {
+            $('#perpanjangan_id_tte').val($(this).data('perpanjangan_id'))
         });
     $('#data').DataTable({
       "language": {
@@ -406,7 +431,10 @@ $.get(`/manajemen_perijinan/getPerpanjanganById?dokument=${dokument_id}`,functio
     let c = hsl2.data[i].cek=='true' && hsl2.user.is_admin==1 && hsl2.data[i].status_pembayaran == 'Sudah Dibayar' ?`<li><a class="btn btn-success btn-embossed btn-sm" target="_blank" href="/manajemen_perijinan/pemakaman/cetak_perpanjangan/${hsl2.data[i].juuid}" role="button" >Cetak Draft SK</a></li>`:''
     // tombol upload hanya tampil untuk admin (is_admin=1) yang sudah membuat data draft SK (nomor & tanggal surat terisi -> cek=='true')
     let d = hsl2.data[i].cek=='true' && hsl2.user.is_admin==1 ?`<li><button class="btn btn-info btn-embossed btn-sm upload_sk" role="button" style="margin-right: 0;" data-perpanjangan_id="${hsl2.data[i].perpanjangan_id}" data-toggle="modal"  data-target="#exampleModal">Upload Draft SK (TTE)</button></li>`:''
-    let e =  hsl2.data[i].sk_perpanjangan!= null?`<li><a href="/foto/${hsl2.data[i].sk_perpanjangan}" class="btn btn-dark btn-sm btn-embossed" download>Download SK (TTE)</a></li>`:''
+    // Download SK & Upload SK TTE baru muncul setelah draft SK disetujui Ka. UPTD untuk di TTE (status_tte = 2)
+    let sk_disetujui = hsl2.data[i].sk_perpanjangan && hsl2.data[i].status_tte==2
+    let e =  sk_disetujui?`<li><a href="/foto/${hsl2.data[i].sk_perpanjangan}" class="btn btn-dark btn-sm btn-embossed" download>Download SK (TTE)</a></li>`:''
+    let e2 = sk_disetujui && (hsl2.user.is_admin==0 || hsl2.user.is_admin==1) ?`<li><button class="btn btn-success btn-embossed btn-sm upload_sk_tte" role="button" style="margin-right: 0;" data-perpanjangan_id="${hsl2.data[i].perpanjangan_id}" data-toggle="modal" data-target="#modalUploadSkTte">Upload SK TTE</button></li>`:''
     let g = `<li><a class="btn btn-danger btn-embossed btn-sm" target="_blank" href="/manajemen_master/data_jenazah/edit/${hsl2.data[i].jenazah_id}/5" role="button" >Edit Jenazah</a></li>`
     let f1 = hsl2.data[i].foto_ktp_pemohon?`<li><a href="/foto/${hsl2.data[i].foto_ktp_pemohon}" target="_blank">KTP Ahli Waris</a></li>`:''
     let f2 = hsl2.data[i].foto_ktp_jenazah?`<li><a href="/foto/${hsl2.data[i].foto_ktp_jenazah}" target="_blank">KTP Jenazah</a></li>`:''
@@ -449,6 +477,7 @@ $.get(`/manajemen_perijinan/getPerpanjanganById?dokument=${dokument_id}`,functio
                       ${c}
                       ${d}
                       ${e}
+                      ${e2}
                     </ul>
                     <ul class="list-inline" style="text-align: center;">
                       ${f}

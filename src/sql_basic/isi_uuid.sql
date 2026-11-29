@@ -9,6 +9,28 @@
 --   dokument.juuid       <- jenazah.juuid        (dokument.jenazah_id   = jenazah.id)
 --   permohonan.juuid     <- jenazah.juuid        (permohonan.jenazah_id = jenazah.id)
 --   perpanjangan.duuid   <- dokument.duuid       (perpanjangan.dokument_id = dokument.id)
+--
+-- PENTING:
+-- * File ini memakai `DELIMITER $$` untuk trigger. DELIMITER adalah perintah
+--   client (mysql CLI / DBeaver / Navicat), BUKAN SQL. Kalau dijalankan lewat
+--   knex/mysql2/phpMyAdmin tanpa dukungan DELIMITER, langkah 3 (trigger) GAGAL
+--   diam-diam sehingga data baru tetap NULL. Jalankan dengan:
+--     mysql -h HOST -P PORT -u USER -p NAMA_DB < isi_uuid.sql
+--   atau: node src/sql_basic/jalankan_sql.js src/sql_basic/isi_uuid.sql
+-- * Server dengan binary log aktif butuh user ber-hak SUPER (atau
+--   log_bin_trust_function_creators = 1) untuk membuat trigger.
+-- * Pastikan SELURUH file selesai (cek bagian 4 + daftar trigger di bagian 5).
+
+-- =========================================================
+-- 0. Backup kolom UUID (sekali saja; tabel bak_uuid_* tidak ditimpa kalau sudah ada)
+--    Hapus manual tabel bak_uuid_* kalau sudah yakin hasilnya benar.
+-- =========================================================
+
+CREATE TABLE IF NOT EXISTS bak_uuid_jenazah      AS SELECT id, juuid FROM jenazah;
+CREATE TABLE IF NOT EXISTS bak_uuid_dokument     AS SELECT id, duuid, juuid FROM dokument;
+CREATE TABLE IF NOT EXISTS bak_uuid_permohonan   AS SELECT id, puuid, juuid FROM permohonan;
+CREATE TABLE IF NOT EXISTS bak_uuid_perpanjangan AS SELECT id, pjuuid, duuid FROM perpanjangan;
+CREATE TABLE IF NOT EXISTS bak_uuid_user         AS SELECT id_user, uuuid FROM `user`;
 
 -- =========================================================
 -- 1. UUID milik tabel sendiri (UUID() menghasilkan nilai beda per baris)
@@ -207,4 +229,19 @@ UNION ALL SELECT 'perpanjangan.pjuuid kosong',COUNT(*) FROM perpanjangan WHERE p
 UNION ALL SELECT 'makam.mmuuid tidak sama',   COUNT(*) FROM makam m JOIN master_makam mm ON mm.id = m.master_makam_id WHERE NOT (m.mmuuid <=> mm.mmuuid)
 UNION ALL SELECT 'dokument.juuid tidak sama', COUNT(*) FROM dokument d JOIN jenazah j ON j.id = d.jenazah_id WHERE NOT (d.juuid <=> j.juuid)
 UNION ALL SELECT 'permohonan.juuid tidak sama', COUNT(*) FROM permohonan p JOIN jenazah j ON j.id = p.jenazah_id WHERE NOT (p.juuid <=> j.juuid)
-UNION ALL SELECT 'perpanjangan.duuid tidak sama', COUNT(*) FROM perpanjangan pj JOIN dokument d ON d.id = pj.dokument_id WHERE NOT (pj.duuid <=> d.duuid);
+UNION ALL SELECT 'perpanjangan.duuid tidak sama', COUNT(*) FROM perpanjangan pj JOIN dokument d ON d.id = pj.dokument_id WHERE NOT (pj.duuid <=> d.duuid)
+UNION ALL SELECT 'user.uuuid kosong',         COUNT(*) FROM `user`       WHERE uuuid  IS NULL OR uuuid  = '';
+
+-- Info (boleh > 0): baris yatim, induknya sudah tidak ada sehingga juuid/duuid relasi tetap NULL
+SELECT 'dokument yatim (jenazah tidak ada)' AS info, COUNT(*) AS jumlah FROM dokument d LEFT JOIN jenazah j ON j.id = d.jenazah_id WHERE j.id IS NULL
+UNION ALL SELECT 'permohonan yatim (jenazah tidak ada)', COUNT(*) FROM permohonan p LEFT JOIN jenazah j ON j.id = p.jenazah_id WHERE j.id IS NULL
+UNION ALL SELECT 'perpanjangan yatim (dokument tidak ada)', COUNT(*) FROM perpanjangan pj LEFT JOIN dokument d ON d.id = pj.dokument_id WHERE d.id IS NULL;
+
+-- =========================================================
+-- 5. Cek trigger: harus ada 17 baris trg_*_uuid_*
+-- =========================================================
+
+SELECT TRIGGER_NAME, EVENT_OBJECT_TABLE, ACTION_TIMING, EVENT_MANIPULATION
+  FROM information_schema.TRIGGERS
+ WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME LIKE 'trg\_%\_uuid\_%'
+ ORDER BY TRIGGER_NAME;

@@ -11,6 +11,22 @@ var express = require('express')
   , cookieParser = require('cookie-parser')
   , flash = require("connect-flash")
   , LocalStrategy = require('passport-local').Strategy;
+// Express 4 tidak menangkap error dari route async: request menggantung (browser loading terus)
+// dan muncul unhandledRejection. Teruskan error tsb ke next(err) agar ditangani error handler di bawah.
+{
+  const Layer = require('express/lib/router/layer');
+  const asli = Layer.prototype.handle_request;
+  Layer.prototype.handle_request = function (req, res, next) {
+    const fn = this.handle;
+    if (fn.length > 3) return asli.call(this, req, res, next);
+    try {
+      const hasil = fn(req, res, next);
+      if (hasil && typeof hasil.catch === 'function') hasil.catch(next);
+    } catch (err) {
+      next(err);
+    }
+  };
+}
   var sql_enak = require('./database/mysql_enak.js').connection;
   var axios = require('axios');
 const fs = require('fs');
@@ -148,8 +164,15 @@ app.use(flash());
 
 // development only
 if ('development' == app.get('env')) {
-  app.use(errorHandler());
+  // dimatikan: menampilkan stack trace ke pengguna; diganti error handler di akhir file
+  // app.use(errorHandler());
 }
+// Error di route async (mis. koneksi DB putus) tanpa try/catch jadi unhandled rejection
+// dan di Node 22 mematikan seluruh server. Catat saja supaya server tetap hidup.
+process.on('unhandledRejection', function (reason) {
+  console.error(new Date().toISOString(), 'unhandledRejection:', reason);
+});
+
 var server = http.createServer(app).listen(app.get('port'), function () {
   console.log('Express server listening on port ' + app.get('port'));
 });
@@ -206,10 +229,10 @@ app.get('/verify-tte', async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error.response?.data || error.message);
+    console.error(pesanErrorTte(error));
     return res.status(500).json({
       status: 'error',
-      message: error.response?.data || error.message
+      message: pesanErrorTte(error)
     });
   }
 });
@@ -264,14 +287,24 @@ app.get('/cetak-tte-inv', async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error.response?.data || error.message);
+    console.error(pesanErrorTte(error));
 
     return res.status(500).json({
       status: 'error',
-      message: error.response?.data || error.message
+      message: pesanErrorTte(error)
     });
   }
 });
+// Respon error API TTE berbentuk Buffer (responseType arraybuffer) -> ubah ke teks/JSON yang bisa dibaca
+function pesanErrorTte(error) {
+  let data = error.response && error.response.data
+  if (data && (Buffer.isBuffer(data) || data instanceof ArrayBuffer)) {
+    const teks = Buffer.from(data).toString('utf8')
+    try { data = JSON.parse(teks) } catch (e) { data = teks }
+  }
+  if (data && typeof data === 'object') return data.error || data.message || JSON.stringify(data)
+  return data || error.message
+}
 app.post('/penandatangan', async (req, res) => {
   let sql = await sql_enak.raw(`SELECT * from user u where u.deleted = 0 and u.is_admin in (2,3)`)
   res.json({status:200,data:sql[0]})
@@ -326,16 +359,18 @@ app.post('/cetak-tte-qrcode', async (req, res) => {
     await storage.putFile('hasil_'+file, Buffer.from(response.data), 'application/pdf');
     await sql_enak.raw(`UPDATE dokument SET sk = ? WHERE sk = ?`, ['hasil_'+file, file]);
 
-    // 🔹 6. TTE selesai -> baru kirim email SK terbit ke pemohon (khusus pemakaman jenazah)
-    const pemohon = await sql_enak.raw(`SELECT p.email FROM dokument d LEFT JOIN jenazah j ON j.id = d.jenazah_id LEFT JOIN permohonan p ON p.jenazah_id = j.id
-      WHERE d.sk = ? AND p.deleted = 0 AND j.deleted = 0 AND p.jns_pemakaman = 0 AND j.kategori_tpu = 0 LIMIT 1`, ['hasil_'+file]);
-    if (pemohon[0][0] && pemohon[0][0].email) {
-      const linkSk = process.env.APP_PUBLIC_URL + '/foto/hasil_'+file
-      email(pemohon[0][0].email,
-        'Surat Keputusan (SK) ijin penggunaan tanah makam/pemakaman jenazah terbit',
-        `Surat Keputusan (SK) ijin penggunaan tanah makam/pemakaman jenazah telah terbit. File SK terlampir pada email ini, atau dapat diunduh melalui link berikut : <a href="${linkSk}" target="_blank">${linkSk}</a>`,
-        [{ filename: 'hasil_'+file, content: Buffer.from(response.data), contentType: 'application/pdf' }]);
-    }
+    // 🔹 6. (DINONAKTIFKAN) email SK terbit TIDAK dikirim saat TTE disetujui.
+    //    Notifikasi "SK Terbit" baru dikirim saat pengelola TPU upload SK TTE
+    //    (/manajemen_perijinan/uploadSKTTE), supaya pemohon tidak menerima email dua kali.
+    // const pemohon = await sql_enak.raw(`SELECT p.email FROM dokument d LEFT JOIN jenazah j ON j.id = d.jenazah_id LEFT JOIN permohonan p ON p.jenazah_id = j.id
+    //   WHERE d.sk = ? AND p.deleted = 0 AND j.deleted = 0 AND p.jns_pemakaman = 0 AND j.kategori_tpu = 0 LIMIT 1`, ['hasil_'+file]);
+    // if (pemohon[0][0] && pemohon[0][0].email) {
+    //   const linkSk = process.env.APP_PUBLIC_URL + '/foto/hasil_'+file
+    //   email(pemohon[0][0].email,
+    //     'Surat Keputusan (SK) ijin penggunaan tanah makam/pemakaman jenazah terbit',
+    //     `Surat Keputusan (SK) ijin penggunaan tanah makam/pemakaman jenazah telah terbit. File SK terlampir pada email ini, atau dapat diunduh melalui link berikut : <a href="${linkSk}" target="_blank">${linkSk}</a>`,
+    //     [{ filename: 'hasil_'+file, content: Buffer.from(response.data), contentType: 'application/pdf' }]);
+    // }
 
     return res.json({
       status: 'success',
@@ -343,11 +378,11 @@ app.post('/cetak-tte-qrcode', async (req, res) => {
     });
 
   } catch (error) {
-    console.error('ERROR FULL:', error.response?.data || error.message);
+    console.error('ERROR FULL:', pesanErrorTte(error));
 
     return res.status(500).json({
       status: 'error',
-      message: error.response?.data || error.message
+      message: pesanErrorTte(error)
     });
   }
     }else{
@@ -414,11 +449,11 @@ app.post('/cetak-tte-qrcode-p', async (req, res) => {
     });
 
   } catch (error) {
-    console.error('ERROR FULL:', error.response?.data || error.message);
+    console.error('ERROR FULL:', pesanErrorTte(error));
 
     return res.status(500).json({
       status: 'error',
-      message: error.response?.data || error.message
+      message: pesanErrorTte(error)
     });
   }
     }else{
@@ -433,7 +468,9 @@ app.use('/api', api);
 app.get('/getUser',cek_login,function (req, res) {
   let user = ''
   if (req.user) {
-    user = req.user[0]
+    // jangan kirim hash password / token ke browser
+    const { pwd, token, id_google, ...aman } = req.user[0]
+    user = aman
   }
 
   res.json({ user })
@@ -892,14 +929,15 @@ app.get('/api/perpanjangan', cek_login, async function (req, res) {
 });
 app.get('/backoffice_khusus', cek_login,async function (req, res) {
   let data = await sql_enak.raw(` select * from master_makam mm where mm.id = ${req.user[0].master_makam_id}`)
-  console.log(req.user[0]);
+  // console.log(req.user[0]);
      
-  if (req.user[0].is_admin ==1) {
+  // superadmin & Ka UPTD tidak terikat ke satu TPU -> boleh membuka dashboard TPU Khusus
+  if (req.user[0].is_admin != 0) {
      res.render('content-backoffice/index_khusus', {
         // Hanya mengirim data yang dibutuhkan untuk halaman awal
         user: req.user[0] 
     });
-    }else  if (data[0][0].kategori_tpu==1) {
+    }else  if (data[0][0]?.kategori_tpu==1) {
      res.render('content-backoffice/index_khusus', {
         // Hanya mengirim data yang dibutuhkan untuk halaman awal
         user: req.user[0] 
@@ -916,7 +954,7 @@ app.get('/backoffice', cek_login,async function (req, res) {
         // Hanya mengirim data yang dibutuhkan untuk halaman awal
         user: req.user[0] 
     });
-    }else  if (data[0][0].kategori_tpu!=1) {
+    }else  if (data[0][0]?.kategori_tpu!=1) {
         res.render('content-backoffice/index', {
         // Hanya mengirim data yang dibutuhkan untuk halaman awal
         user: req.user[0] 
@@ -1612,6 +1650,17 @@ app.get(`/getPermohonanLama`,async function (req,res) {
 app.use(function (req, res, next) {
   res.status(404).send("Halaman yang anda tuju tidak ada!")
 })
+// Error handler akhir: jangan tampilkan stack trace / path server ke pengguna.
+// Detail tetap dicatat di log server. Set TAMPILKAN_ERROR=1 di .env untuk melihat detail di browser saat debugging.
+app.use(function (err, req, res, next) {
+  console.error(new Date().toISOString(), req.method, req.originalUrl, err);
+  if (res.headersSent) return next(err);
+  const detail = process.env.TAMPILKAN_ERROR == '1' ? '<pre>' + String(err && err.stack || err).replace(/</g, '&lt;') + '</pre>' : '';
+  if (req.xhr || (req.headers.accept || '').indexOf('json') > -1 && (req.headers.accept || '').indexOf('html') == -1) {
+    return res.status(500).json({ message: 'Terjadi kesalahan pada server. Silakan coba lagi atau hubungi admin.' });
+  }
+  res.status(500).send('<h3>Terjadi kesalahan pada server.</h3><p>Silakan kembali dan coba lagi, atau hubungi admin bila berulang.</p><p><a href="javascript:history.back()">Kembali</a></p>' + detail);
+});
 
 // < !--start socketio connection-- >
 

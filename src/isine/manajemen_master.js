@@ -55,7 +55,13 @@ var upload = multer({ storage: storage })
 
 //start-------------------------------------
 router.get('/digitasi_liang', cek_login,async function(req, res) {
-  let data = await sql_enak.raw(`SELECT DISTINCT  u.master_makam_id , u.id_user , k.kecamatan , m.nama_tpu  FROM user u left join master_makam m on m.id  = u.master_makam_id  LEFT JOIN kecamatan k on m.id_kec = k.id_kecamatan  WHERE u.id_user = ${req.user[0].id_user}`)
+  let data
+  if (req.user[0].is_admin != 0) {
+    // superadmin / Ka UPTD tidak terikat ke satu TPU -> tampilkan semua TPU
+    data = await sql_enak.raw(`SELECT m.id AS master_makam_id, k.kecamatan, m.nama_tpu FROM master_makam m LEFT JOIN kecamatan k on m.id_kec = k.id_kecamatan WHERE m.deleted = 0 ORDER BY m.nama_tpu`)
+  } else {
+    data = await sql_enak.raw(`SELECT DISTINCT  u.master_makam_id , u.id_user , k.kecamatan , m.nama_tpu  FROM user u join master_makam m on m.id  = u.master_makam_id  LEFT JOIN kecamatan k on m.id_kec = k.id_kecamatan  WHERE u.id_user = ?`, [req.user[0].id_user])
+  }
   res.render('content-backoffice/manajemen_digitasi_liang/list',{data:data[0]}); 
 });
 
@@ -70,9 +76,14 @@ router.get('/digitasi_liang/edit/:id', cek_login,async function(req, res) {
   let agama = await sql_enak.raw(`SELECT DISTINCT  m.agama  as agama FROM makam m WHERE m.deleted = 0  and m.master_makam_id = '${req.params.id}'`)
   let master_makam = await sql_enak.raw(`SELECT * FROM master_makam m WHERE m.deleted = 0  and m.id = '${req.params.id}'`)
   let kecamatan = await sql_enak.raw(`SELECT distinct m.kecamatan  FROM makam m WHERE m.master_makam_id    = '${req.params.id}' and m.kecamatan is not null`)
-  console.log(master_makam);
+  // console.log(master_makam);
+  if (!master_makam[0].length) {
+    // id TPU tidak ada / sudah dihapus di tabel master_makam (data makam & user masih menunjuk ke id ini)
+    // tanpa alert(): dialog alert memblokir tab browser (terlihat seperti server macet)
+    return res.status(404).send(`<h3>Data TPU tidak ditemukan</h3><p>TPU dengan id ${Number(req.params.id) || '-'} tidak ada di master TPU. Hubungi admin untuk memperbaiki data TPU akun ini.</p><p><a href="/manajemen_master/digitasi_liang">Kembali ke daftar Digitasi Liang</a></p>`)
+  }
   // , makam:data[0]
-  res.render('content-backoffice/manajemen_digitasi_liang/edit',{nama_makam:req.params.id,kecamatan:kecamatan[0][0].kecamatan,agama:agama[0], master_makam:master_makam[0]}); 
+  res.render('content-backoffice/manajemen_digitasi_liang/edit',{nama_makam:req.params.id,kecamatan:kecamatan[0][0]?.kecamatan||'',agama:agama[0], master_makam:master_makam[0]}); 
 });
 router.post('/digitasi_liang',cek_login,async function(req, res) {
   let o = ''
@@ -262,21 +273,31 @@ router.get('/data_jenazah/insert', cek_login,async function(req, res) {
 });
 
 router.get('/data_jenazah/edit/:id/:tujuan', cek_login,async function(req, res) {
-  const data = await sql_enak.raw(`SELECT *,p.jns_pemakaman,jml_jenazah,d.keterangan as ket,DATE_FORMAT(p2.tanggal_surat , '%Y-%m-%d') as tanggal_surat,p.alamat as alamat_pemohon , j.alamat as alamat_jenazah,p.kec_id as kec_pemohon,p.kel_id as kel_pemohon,m.id as makam_id ,j.kec_id as kec_jenazah,j.kel_id as kel_jenazah ,DATE_FORMAT(j.inserted , '%Y-%m-%d') as inserted,p2.id as perpanjangan_id ,DATE_FORMAT(j.tanggal_meninggal  , '%Y-%m-%d') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%Y-%m-%d') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id , m.id_kec as kecamatan_makam,m.nama_tpu as lokasi_makam , m.blok as blok_makam , m.sub_blok as subblok_makam ,m.no_liang as nomor_liang_makam,j.agama as agama_jenazah ,m.agama as cluster,d.keterangan as ket from  jenazah j 
+  const data = await sql_enak.raw(`SELECT *,p.jns_pemakaman,jml_jenazah,d.keterangan as ket,DATE_FORMAT(p2.tanggal_surat , '%Y-%m-%d') as tanggal_surat,p.alamat as alamat_pemohon , j.alamat as alamat_jenazah,p.kec_id as kec_pemohon,p.kel_id as kel_pemohon,m.id as makam_id ,j.kec_id as kec_jenazah,j.kel_id as kel_jenazah ,DATE_FORMAT(j.inserted , '%Y-%m-%d') as inserted,p2.id as perpanjangan_id ,DATE_FORMAT(j.tanggal_meninggal  , '%Y-%m-%d') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%Y-%m-%d') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id , m.id_kec as kecamatan_makam,m.nama_tpu as lokasi_makam , m.blok as blok_makam , m.sub_blok as subblok_makam ,m.no_liang as nomor_liang_makam,j.agama as agama_jenazah ,m.agama as cluster,d.keterangan as ket,
+m.master_makam_id as master_makam_id, j.tpu as tpu_jenazah, j.blok as blok_jenazah, j.sub_blok as subblok_jenazah from  jenazah j
 left join (select p.jenazah_id , max(p.id) as permohonan_id from permohonan p where deleted = 0 group by p.jenazah_id) as p3 on p3.jenazah_id = j.id
-left join permohonan p on p.id = p3.permohonan_id   LEFT JOIN dokument d on d.jenazah_id = j.id 
-LEFT join makam m on m.id = j.makam_id 
-left join (select max(p.id) as perpanjangan_id,p.dokument_id  from perpanjangan p where deleted = 0 and p.status =2 group by p.dokument_id ) as p4 
+left join permohonan p on p.id = p3.permohonan_id   LEFT JOIN dokument d on d.jenazah_id = j.id
+LEFT join makam m on m.id = j.makam_id
+left join (select max(p.id) as perpanjangan_id,p.dokument_id  from perpanjangan p where deleted = 0 and p.status =2 group by p.dokument_id ) as p4
 on p4.dokument_id = d.id
-LEFT JOIN perpanjangan p2 on p2.dokument_id = d.id and p2.id = p4.perpanjangan_id  
+LEFT JOIN perpanjangan p2 on p2.dokument_id = d.id and p2.id = p4.perpanjangan_id
 left join (select count(id) jml_jenazah , makam_id from jenazah where deleted = 0 group by makam_id ) jml on jml.makam_id = m.id
 WHERE   j.deleted = 0  and p.deleted = 0  and p.id = p2.permohonan_id and j.id =${req.params.id}`)
+  if (!data[0].length) {
+    return res.status(404).send('Data jenazah tidak ditemukan')
+  }
+  const d0 = data[0][0]
+  // jenazah yang belum punya liang (makam_id kosong): pakai lokasi/blok yang tercatat di jenazah
+  d0.master_makam_id = d0.master_makam_id || d0.tpu_jenazah || null
+  d0.blok_makam = d0.blok_makam || d0.blok_jenazah || null
+  d0.subblok_makam = d0.subblok_makam || d0.subblok_jenazah || null
   const kec = await sql_enak.raw("SELECT id_kecamatan, kecamatan from kecamatan")
-  const lokasi = await sql_enak.raw(`SELECT * FROM master_makam mm  WHERE mm.deleted = 0  and mm.id = ${data[0][0].master_makam_id} `)
-  const blok = await sql_enak.raw(`SELECT DISTINCT  m.blok  as blok FROM makam m WHERE m.deleted = 0    and m.nama_tpu = '${data[0][0].lokasi_makam}'`)
-  const sub_blok = await sql_enak.raw(`SELECT DISTINCT  m.sub_blok as subblok FROM makam m WHERE m.deleted = 0 and m.nama_tpu = '${data[0][0].lokasi_makam}'  and m.blok =   '${data[0][0].blok_makam}' `)
-  const no_liang = await sql_enak.raw(`SELECT  m.id,m.no_liang  as no_liang  FROM makam m WHERE m.deleted = 0 and m.jns_makam !=2  and m.nama_tpu = '${data[0][0].lokasi_makam}'  and m.blok =   '${data[0][0].blok_makam}'  and m.sub_blok  = '${data[0][0].subblok_makam}'  order by m.no_liang asc`)
-  let x = sub_blok[0].sort((a,b)=>a.subblok.substring(1,a.subblok.length)-b.subblok.substring(1,b.subblok.length))
+  const lokasi = await sql_enak.raw(`SELECT * FROM master_makam mm  WHERE mm.deleted = 0  and mm.id = ?`, [d0.master_makam_id])
+  if (!d0.kecamatan_makam && lokasi[0][0]) d0.kecamatan_makam = lokasi[0][0].id_kec
+  const blok = await sql_enak.raw(`SELECT DISTINCT  m.blok  as blok FROM makam m WHERE m.deleted = 0    and m.master_makam_id = ?`, [d0.master_makam_id])
+  const sub_blok = await sql_enak.raw(`SELECT DISTINCT  m.sub_blok as subblok FROM makam m WHERE m.deleted = 0 and m.master_makam_id = ?  and m.blok = ? `, [d0.master_makam_id, d0.blok_makam])
+  const no_liang = await sql_enak.raw(`SELECT  m.id,m.no_liang  as no_liang  FROM makam m WHERE m.deleted = 0 and m.jns_makam !=2  and m.master_makam_id = ?  and m.blok = ?  and m.sub_blok  = ?  order by CAST(m.no_liang AS SIGNED)`, [d0.master_makam_id, d0.blok_makam, d0.subblok_makam])
+  let x = sub_blok[0].filter(a=>a.subblok).sort((a,b)=>a.subblok.substring(1,a.subblok.length)-b.subblok.substring(1,b.subblok.length))
   // console.log(data[0][0]);
 
   res.render('content-backoffice/manajemen_data_jenazah/edit',{user:req.user[0],id:req.params.id,tujuan:req.params.tujuan , data:data[0],kec:kec[0],lokasi:lokasi[0],blok:blok[0],sub_blok:x,no_liang:no_liang[0]}); 

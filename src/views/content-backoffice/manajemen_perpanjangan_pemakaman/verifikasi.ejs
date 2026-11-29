@@ -276,7 +276,7 @@
                 <div class="col-sm-9">
                   <!-- <input type="text" class="form-control" id="" placeholder="" value="<%=data[0].nama_tpu%>"> -->
                   <select name="lokasi_makam" id="lokasi_makam" class="form-control" data-search="true" style="width: 100%;" disabled>
-                    <option value="<%= lokasi[0].id_kec%>"><%= lokasi[0].nama_tpu%></option>
+                    <option value="<%= lokasi[0]?.id_kec%>"><%= lokasi[0]?.nama_tpu%></option>
                     <!-- <option value="">-- Pilih --</option>
                     <%for(let i = 0 ;i<lokasi.length ; i++){%>
                       <%if(data[0].lokasi_makam==lokasi[i].id_kec){%>

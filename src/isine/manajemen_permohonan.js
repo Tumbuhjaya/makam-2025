@@ -206,8 +206,28 @@ left join (select p.dokument_id ,max(p.id)  as perpanjangan_id
 from perpanjangan p where deleted = 0 group by p.dokument_id) as p4 on p4.dokument_id = d.id
 LEFT JOIN perpanjangan p2 on p4.perpanjangan_id = p2.id AND p2.status != 2 
 WHERE p.jns_pemakaman =  0 and j.deleted = 0  and p.deleted = 0  and p.id = p2.permohonan_id and j.juuid ='${req.params.id}'`)
+  if (!data[0].length) return res.status(404).send('Data permohonan tidak ditemukan / sudah disetujui')
+  {
+    // data lama/impor: j.tpu kosong -> ambil TPU, blok, sub blok dari liang (makam) jenazah
+    const row = data[0][0]
+    if (!row.tpu && row.makam_id) {
+      const mk = (await sql_enak.raw('SELECT master_makam_id, nama_tpu, blok, sub_blok FROM makam WHERE id = ?', [row.makam_id]))[0][0]
+      if (mk) {
+        row.tpu = mk.master_makam_id || (/^[0-9]+$/.test(String(mk.nama_tpu || '').trim()) ? String(mk.nama_tpu).trim() : null)
+        if (!row.blok) row.blok = mk.blok
+        if (!row.sub_blok) row.sub_blok = mk.sub_blok
+        if (!row.blok_makam) row.blok_makam = mk.blok
+        if (!row.subblok_makam) row.subblok_makam = mk.sub_blok
+        if (!row.nama_tpu) row.nama_tpu = mk.nama_tpu
+      }
+    }
+    if (row.tpu && !row.lokasi_makam) {
+      const mm = (await sql_enak.raw('SELECT * FROM master_makam WHERE id = ?', [row.tpu]))[0][0]
+      if (mm) { row.lokasi_makam = mm.nama_tpu; row.kecamatan_makam = mm.id_kec; row.master_makam_id = mm.id }
+    }
+  }
   const kec = await sql_enak.raw("SELECT id_kecamatan, kecamatan from kecamatan")
-  const lokasi = await sql_enak.raw(`SELECT * FROM master_makam mm  WHERE mm.deleted = 0  and mm.id = ${data[0][0].tpu} `)
+  const lokasi = await sql_enak.raw('SELECT * FROM master_makam mm  WHERE mm.deleted = 0  and mm.id = ?', [data[0][0].tpu || 0])
   const blok = await sql_enak.raw(`SELECT DISTINCT  m.blok  as blok FROM makam m WHERE m.deleted = 0    and m.master_makam_id = '${data[0][0].tpu}'`)
   const sub_blok = await sql_enak.raw(`SELECT DISTINCT  m.sub_blok as subblok FROM makam m WHERE m.deleted = 0 and m.master_makam_id = '${data[0][0].tpu}'  and m.blok =   '${data[0][0].blok}' `)
   const no_liang = await sql_enak.raw(`SELECT  DISTINCT m.id,m.no_liang  as no_liang  FROM makam m left join (select count(id) as cnt , makam_id from jenazah where deleted = 0 and makam_id is not null and makam_id !=0 group by makam_id  ) as a on a.makam_id = m.id  WHERE (m.id =${data[0][0].makam_id||0 } or  (m.deleted = 0 and m.jns_makam !=2 and a.cnt is null))  and m.nama_tpu = '${data[0][0].makam_id?data[0][0].nama_tpu:data[0][0].lokasi_makam}'  and m.blok =   '${data[0][0].makam_id?data[0][0].blok:data[0][0].blok_makam}'  and m.sub_blok  = '${data[0][0].makam_id?data[0][0].sub_blok:data[0][0].subblok_makam}' order by CAST(no_liang AS SIGNED)`) 
@@ -218,7 +238,7 @@ WHERE p.jns_pemakaman =  0 and j.deleted = 0  and p.deleted = 0  and p.id = p2.p
     const cluster = await sql_enak.raw(`SELECT distinct agama  FROM makam m WHERE m.deleted = 0  and m.master_makam_id = '${data[0][0].tpu}'  and m.blok =   '${data[0][0].blok}'  and m.sub_blok  = '${data[0][0].sub_blok}'  order by m.no_liang asc`)
 console.log( cluster[0][0] , ' cluster[0][0]');
 
-    data[0][0].cluster = cluster[0][0].agama
+    data[0][0].cluster = cluster[0][0]?.agama || ''
     const cluster_tpu = await sql_enak.raw(`SELECT distinct agama  FROM makam m WHERE m.deleted = 0  and m.master_makam_id = '${data[0][0].tpu}'  and m.blok =   '${data[0][0].blok}'  and m.sub_blok  = '${data[0][0].sub_blok}'  order by m.no_liang asc`)
 let list_cluster = cluster_tpu[0]
 console.log(data[0]);
@@ -334,9 +354,10 @@ router.post(`/submit_verifikasi`,upload.fields([{name:'foto_ktp_pemohon',maxCoun
   dokument["id"] = req.body.dokument_id;  
   dokument.keterangan = req.body.keterangan
   console.log(req.body,'submit_verifikasi');
-      if (!req.body.nomor_liang_makam&&req.body.verifikasi=='2') {
-     res.json(`Pastikan makam ter isi`)
-}
+  if (!req.body.nomor_liang_makam&&req.body.verifikasi=='2') {
+    // wajib return: tanpa return proses lanjut menyetujui permohonan tanpa liang lalu crash (headers already sent)
+    return res.send(`<script>alert('Pastikan No. Liang makam terisi (pilih Blok, Sub Blok, dan No. Liang).');history.back();</script>`)
+  }
   if (req.body.jns_pemakaman == 0) {
     let zxc = await sql_enak.raw(`SELECT j.makam_id  FROM jenazah j WHERE j.id = ${req.body.jenazah_id}`)
 
@@ -381,10 +402,11 @@ router.post(`/submit_verifikasi`,upload.fields([{name:'foto_ktp_pemohon',maxCoun
       .where("id", "=", req.body.nomor_liang_makam)
       .update({jumlah_jenazah:1})
     }else{
-      let jumlah_jenazah = await sql_enak.raw(`SELECT m.jumlah_jenazah  FROM makam m WHERE  m.id = ${req.body.nomor_liang_makam}`)
+      // baca & tulis di liang yang sama (dulu ditulis ke req.body.makam_id yang bisa kosong / liang lain)
+      let jumlah_jenazah = await sql_enak.raw(`SELECT m.jumlah_jenazah  FROM makam m WHERE  m.id = ?`, [req.body.nomor_liang_makam])
       await sql_enak("makam")
-      .where("id", "=", req.body.makam_id)
-      .update({jumlah_jenazah:jumlah_jenazah[0][0].jumlah_jenazah+1})
+      .where("id", "=", req.body.nomor_liang_makam)
+      .update({jumlah_jenazah:Number(jumlah_jenazah[0][0].jumlah_jenazah||0)+1})
     }
   }
  
@@ -437,7 +459,13 @@ router.post(`/submit_verifikasi`,upload.fields([{name:'foto_ktp_pemohon',maxCoun
   jenazah.domisili_jenazah=req.body.domisili_jenazah
   jenazah.tanggal_meninggal=req.body.tanggal_meninggal
   jenazah.tanggal_dimakamkan=req.body.tanggal_dimakamkan
-  jenazah.makam_id=req.body.verifikasi!='2'&&req.body.jns_pemakaman==0?0:req.body.nomor_liang_makam
+  // Revisi / belum diverifikasi: liang yang dipilih tetap disimpan supaya saat verifikasi kedua
+  // (setelah pemohon revisi) No. Liang masih terpilih. Hanya dikosongkan bila dibatalkan.
+  if (req.body.jns_pemakaman==0) {
+    jenazah.makam_id = req.body.verifikasi=='3' ? 0 : (req.body.nomor_liang_makam || 0)
+  } else {
+    jenazah.makam_id = req.body.nomor_liang_makam
+  }
   jenazah.kec_id=req.body.kecamatan_jenazah
   jenazah.kel_id=req.body.kelurahan_jenazah
   jenazah.alamat=req.body.alamat_jenazah
@@ -540,8 +568,12 @@ router.post('/submit_insert',upload.fields([{name:'foto_ktp_pemohon',maxCount:1}
       }
     }
     let x = await sql_enak.raw(`SELECT * FROM master_retribusi mr WHERE mr.jenis = ${req.body.jns_pemakaman}`)
-    let q = `SELECT * from makam m WHERE m.id = ${req.body.makam_id_permohonan}`
-    let cek_makam = await sql_enak.raw(q)
+    // form backoffice (PJ & PT) mengirim nomor_liang_makam, form publik mengirim makam_id_permohonan
+    const makam_id = req.body.makam_id_permohonan || req.body.nomor_liang_makam
+    if (!makam_id) {
+      return res.send(`<script>alert('Pastikan No. Liang makam terisi (pilih Blok, Sub Blok, dan No. Liang).');history.back();</script>`)
+    }
+    let cek_makam = await sql_enak.raw(`SELECT * from makam m WHERE m.id = ?`, [makam_id])
     if(cek_makam[0].length>0){
     let insert_pin = await get_pin()
     let hasil = {idbiling:''}
@@ -571,7 +603,7 @@ router.post('/submit_insert',upload.fields([{name:'foto_ktp_pemohon',maxCount:1}
     jenazah.domisili_jenazah=req.body.domisili_jenazah
     jenazah.tanggal_meninggal=req.body.tanggal_meninggal
     jenazah.tanggal_dimakamkan=req.body.tanggal_dimakamkan
-    jenazah.makam_id=req.body.makam_id_permohonan
+    jenazah.makam_id=makam_id
     jenazah.kec_id=req.body.kecamatan_jenazah
     jenazah.kel_id=req.body.kelurahan_jenazah
     jenazah.alamat=req.body.alamat_jenazah
@@ -592,7 +624,7 @@ router.post('/submit_insert',upload.fields([{name:'foto_ktp_pemohon',maxCount:1}
     // console.log(jenazah,'jenazah',permohonan,'permohonan',makam,'makam',perpanjangan,'perpanjangan')
     if (req.body.jns_pemakaman==0) {
       await sql_enak("makam")
-      .where("id", "=", req.body.makam_id_permohonan)
+      .where("id", "=", makam_id)
       .update(makam)
             
     }
@@ -628,11 +660,27 @@ router.post(`/submit_edit`,upload.fields([{name:'foto_ktp_pemohon',maxCount:1},{
   dokument["id"] = req.body.dokument_id;  
   dokument.keterangan = req.body.keterangan
   let tujuan = req.body.tujuan
-  delete req.body.tujuan 
-  let makam_sebelum = await sql_enak.raw(`SELECT * FROM makam m WHERE id = `+req.body.makam_sebelum)
-  console.log(makam_sebelum[0][0],'makam_sebelum');
-  let makam_Sesudah = await sql_enak.raw(`SELECT * FROM makam m WHERE id = `+req.body.nomor_liang_makam)
-  console.log(makam_Sesudah[0][0],'makam_Sesudah');
+  delete req.body.tujuan
+  const kembali = (pesan) => res.send(`<script>alert(${JSON.stringify(pesan)});history.back();</script>`)
+  if (!req.body.nomor_liang_makam) {
+    return kembali('Pastikan No. Liang makam terisi (pilih Blok, Sub Blok, dan No. Liang).')
+  }
+  // makam_sebelum bisa kosong (jenazah belum punya liang) -> jangan dipakai di query mentah
+  const makam_sebelum_row = req.body.makam_sebelum
+    ? (await sql_enak('makam').where('id', req.body.makam_sebelum).first())
+    : null
+  const makam_sesudah_row = await sql_enak('makam').where('id', req.body.nomor_liang_makam).first()
+  if (!makam_sesudah_row) {
+    return kembali('No. Liang yang dipilih tidak ditemukan.')
+  }
+  const ganti_makam = !makam_sebelum_row || makam_sebelum_row.id != makam_sesudah_row.id
+  // cek liang tujuan kosong SEBELUM ada data yang diubah
+  if (ganti_makam && req.body.jns_pemakaman==0) {
+    const terisi = await sql_enak('jenazah').where({makam_id: makam_sesudah_row.id, deleted: 0}).whereNot('id', req.body.jenazah_id).first()
+    if (terisi || Number(makam_sesudah_row.jumlah_jenazah) > 0) {
+      return kembali('Harus di makam yang kosong. No. Liang yang dipilih sudah terisi.')
+    }
+  }
 
   if (req.files) {
     if (req.files["surat_pemeriksaan"]) {
@@ -732,32 +780,27 @@ router.post(`/submit_edit`,upload.fields([{name:'foto_ktp_pemohon',maxCount:1},{
       break;
   }
   
-  if (makam_sebelum[0][0].id!=makam_Sesudah[0][0].id) {
-    console.log('if',1);
+  // status makam hanya diubah bila liang benar-benar pindah
+  // (dulu liang yang sama ikut di-reset jadi kosong walau jenazah masih di situ)
+  if (ganti_makam) {
     if (req.body.jns_pemakaman==0) {
-      
-    if (makam_Sesudah[0][0].status_makam==0&&makam_Sesudah[0][0].jumlah_jenazah==0) {
-    console.log('if',2);
-
-    await sql_enak("makam")
-    .where("id", "=", req.body.nomor_liang_makam)
-    .update({status_makam:makam_sebelum[0][0].status_makam,jumlah_jenazah:makam_sebelum[0][0].jumlah_jenazah,status_tumpang:makam_sebelum[0][0].status_tumpang})
-    }else{
-    res.json('Harus di makam yang kosong')
-  }
+      await sql_enak("makam")
+      .where("id", "=", makam_sesudah_row.id)
+      .update(makam_sebelum_row
+        ? {status_makam:makam_sebelum_row.status_makam,jumlah_jenazah:makam_sebelum_row.jumlah_jenazah,status_tumpang:makam_sebelum_row.status_tumpang}
+        : {status_makam:2,jumlah_jenazah:1,status_tumpang:0})
     }
-
-  }
-
-    let data = {status_makam:0,jumlah_jenazah:0,status_tumpang:0}
-    if (makam_sebelum[0][0].jumlah_jenazah>1) {
-          console.log('if',3);
-      data = {status_makam:makam_sebelum[0][0].status_makam,jumlah_jenazah:Number(makam_sebelum[0][0].jumlah_jenazah)-1,status_tumpang:1}
+    if (makam_sebelum_row) {
+      let data = {status_makam:0,jumlah_jenazah:0,status_tumpang:0}
+      if (makam_sebelum_row.jumlah_jenazah>1) {
+        data = {status_makam:makam_sebelum_row.status_makam,jumlah_jenazah:Number(makam_sebelum_row.jumlah_jenazah)-1,status_tumpang:1}
+      }
+      await sql_enak("makam")
+      .where("id", "=", makam_sebelum_row.id)
+      .update(data)
     }
-    await sql_enak("makam")
-    .where("id", "=", req.body.makam_sebelum)
-    .update(data)
-    res.redirect(redirect)
+  }
+  res.redirect(redirect)
 
 
 

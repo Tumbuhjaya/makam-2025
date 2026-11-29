@@ -622,42 +622,29 @@ if (confirm(`Apakah anda akan ${status==0?'mereset':status==1?'membatalkan':'men
      async function cetak_2(params) {
     let nik = '<%=user.NIK%>'
     let passphrase = $('#passphrase').val()
-    console.log({nomor_sk_id,status:2});
-    
-
+    if (!nik) {
+      alert('NIK penandatangan belum terdaftar. Silahkan isi NIK pada data user terlebih dahulu')
+      return
+    }
     if (nik && passphrase) {
-        // const willUpdate = await swal({
-        //     title: "",
-        //     text: `Apakah anda akan menyetujui data ini?`,
-        //     icon: "warning",
-        //     dangerMode: true,
-        //     buttons: ["Tidak", "Ya"],
-        // });
-        
-      
-        
-        let formData = new FormData();    
-        formData.append('nomor_sk_id', nomor_sk_id);
-        formData.append('status_tte', status);
-        
-        await $.post(rooturl+'/log/insert', {
-            riwayat: `user menyetujui dokumen ini.`,
-            t: 'nomor_sk',
-            id: nomor_sk_id
-        });
-        
-        console.log('cetak', params,{file, nik, passphrase});
-          
-        
         if (confirm(`Apakah anda akan menyetujui data ini?`)) {
-                          await $.post(rooturl+'/manajemen_penandatanganan_ijin/edit_sk_perpanjangan',{id:nomor_sk_id,status_tte:2})
-
-        let a = await $.post('/cetak-tte-qrcode-p', {file, nik, passphrase});
-                    // data_table.ajax.url(`${rooturl}/nomor_sk/list`).load();
-                    location.reload()
-                    $('#modalAutentifikasiTte').modal('toggle')
-              //  swal({title:text_edit.title,text:'Data berhasil disimpan', icon: text_edit.icon, type:text_edit.type})
+        // status disetujui baru disimpan setelah TTE berhasil, supaya SK yang belum ter-TTE tidak ikut berstatus disetujui
+        try {
+          await $.post('/cetak-tte-qrcode-p', {file, nik, passphrase});
+        } catch (err) {
+          alert('TTE gagal: ' + (err.responseJSON ? (typeof err.responseJSON.message === 'string' ? err.responseJSON.message : JSON.stringify(err.responseJSON.message)) : err.statusText))
+          return
+        }
+        try {
+          await $.post(rooturl+'/manajemen_penandatanganan_ijin/edit_sk_perpanjangan',{id:nomor_sk_id,status_tte:2})
+          await $.post(rooturl+'/log/insert', {riwayat: `user menyetujui dokumen ini.`, t: 'nomor_sk', id: nomor_sk_id});
+        } catch (err) {
+          alert('SK sudah di-TTE, tetapi status gagal disimpan. Silahkan hubungi admin.')
+          return
+        }
+              $('#modalAutentifikasiTte').modal('toggle')
               alert('Sukses')
+              location.reload()
         } 
    
       } else {

@@ -108,7 +108,8 @@
 
         // End script memanggil datepicker
         $.getJSON('/getUser', function(data){
-          console.log(data.user);
+          // console.log(data.user);
+          $('#user-header .username').text('Hi, ' + (data.user.fullname || data.user.username || ''))
           $('.admin_only').hide()
           if (data.user.is_admin == 1) {
             $('.admin_only').show()

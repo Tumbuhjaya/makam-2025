@@ -124,6 +124,22 @@ axios.defaults.headers = {
 
 }
 
+
+// Cari master TPU untuk halaman verifikasi. Data impor/khusus sering tidak punya j.tpu,
+// dan sebagian liang menyimpan id TPU di kolom nama_tpu ('5817') tanpa master_makam_id.
+async function cariLokasi(row) {
+  row = row || {}
+  const kandidat = [row.tpu, row.master_makam_id, row.lokasi_makam, row.nama_tpu]
+    .map(v => String(v ?? '').trim()).filter(v => v && v != '0' && v != 'null' && v != 'undefined')
+  for (const v of kandidat) {
+    const hasil = /^[0-9]+$/.test(v)
+      ? await sql_enak.raw('SELECT * FROM master_makam mm WHERE mm.deleted = 0 and mm.id = ?', [v])
+      : await sql_enak.raw('SELECT * FROM master_makam mm WHERE mm.deleted = 0 and TRIM(mm.nama_tpu) = ?', [v])
+    if (hasil[0].length) return hasil
+  }
+  return [[]]
+}
+
 router.get('/pemakaman', cek_login,async function(req, res) {
   let o = ''
   if (req.user[0].is_admin==0) {
@@ -171,7 +187,7 @@ left join kelurahan k4 on k4.id_kelurahan = j. kel_id   and  p2.id = (SELECT p3.
   const kec = await sql_enak.raw("SELECT id_kecamatan, kecamatan from kecamatan")
   const kel_pemohon = await sql_enak.raw(`SELECT * FROM kelurahan k WHERE k.id_kec =${data[0][0].kecamatan_pemohon_id}`)
   const kel_jenazah = await sql_enak.raw(`SELECT * FROM kelurahan k WHERE k.id_kec =${data[0][0].kecamatan_jenazah_id}`)
-  const lokasi = await sql_enak.raw(`SELECT * FROM master_makam mm  WHERE mm.deleted = 0  and mm.id = ${data[0][0].master_makam_id} `)
+  const lokasi = await cariLokasi(data[0][0])
   const blok = await sql_enak.raw(`SELECT DISTINCT  m.blok  as blok FROM makam m WHERE m.deleted = 0    and m.nama_tpu = '${data[0][0].lokasi_makam}'`)
   const sub_blok = await sql_enak.raw(`SELECT DISTINCT  m.sub_blok as subblok FROM makam m WHERE m.deleted = 0 and m.nama_tpu = '${data[0][0].lokasi_makam}'  and m.blok =   '${data[0][0].blok_makam}' `)
   const no_liang = await sql_enak.raw(`SELECT  m.id,m.no_liang  as no_liang  FROM makam m WHERE m.deleted = 0 and m.jns_makam !=2  and m.nama_tpu = '${data[0][0].lokasi_makam}'  and m.blok =   '${data[0][0].blok_makam}'  and m.sub_blok  = '${data[0][0].subblok_makam}'  order by m.no_liang asc`)
@@ -191,7 +207,7 @@ console.log(data[0]);
 const kec = await sql_enak.raw("SELECT id_kecamatan, kecamatan from kecamatan")
   const kel_pemohon = await sql_enak.raw(`SELECT * FROM kelurahan k WHERE k.id_kec =${data[0][0].kecamatan_pemohon_id}`)
   const kel_jenazah = await sql_enak.raw(`SELECT * FROM kelurahan k WHERE k.id_kec =${data[0][0].kecamatan_jenazah_id}`)
-  const lokasi = await sql_enak.raw(`SELECT * FROM master_makam mm  WHERE mm.deleted = 0   and mm.id = ${data[0][0].master_makam_id} `)
+  const lokasi = await cariLokasi(data[0][0])
   const blok = await sql_enak.raw(`SELECT DISTINCT  m.blok  as blok FROM makam m WHERE m.deleted = 0    and m.nama_tpu = '${data[0][0].lokasi_makam}'`)
   const sub_blok = await sql_enak.raw(`SELECT DISTINCT  m.sub_blok as subblok FROM makam m WHERE m.deleted = 0 and m.nama_tpu = '${data[0][0].lokasi_makam}'  and m.blok =   '${data[0][0].blok_makam}' `)
   const no_liang = await sql_enak.raw(`SELECT  m.id,m.no_liang  as no_liang  FROM makam m WHERE m.deleted = 0 and m.jns_makam !=2  and m.nama_tpu = '${data[0][0].lokasi_makam}'  and m.blok =   '${data[0][0].blok_makam}'  and m.sub_blok  = '${data[0][0].subblok_makam}'  order by m.no_liang asc`)
@@ -220,7 +236,7 @@ router.get('/pesan_tempat_makam/verifikasi/:id', cek_login,async function(req, r
   const kec = await sql_enak.raw("SELECT id_kecamatan, kecamatan from kecamatan")
   const kel_pemohon = await sql_enak.raw(`SELECT * FROM kelurahan k WHERE k.id_kec =${data[0][0].kec_pemohon}`)
   const kel_jenazah = await sql_enak.raw(`SELECT * FROM kelurahan k WHERE k.id_kec =${data[0][0].kec_jenazah}`)
-  const lokasi = await sql_enak.raw(`SELECT * FROM master_makam mm  WHERE mm.deleted = 0   and mm.id = ${data[0][0].master_makam_id} `)
+  const lokasi = await cariLokasi(data[0][0])
   const blok = await sql_enak.raw(`SELECT DISTINCT  m.blok  as blok FROM makam m WHERE m.deleted = 0    and m.nama_tpu = '${data[0][0].lokasi_makam}'`)
   const sub_blok = await sql_enak.raw(`SELECT DISTINCT  m.sub_blok as subblok FROM makam m WHERE m.deleted = 0 and m.nama_tpu = '${data[0][0].lokasi_makam}'  and m.blok =   '${data[0][0].blok_makam}' `)
   const no_liang = await sql_enak.raw(`SELECT  m.id,m.no_liang  as no_liang  FROM makam m WHERE m.deleted = 0 and m.jns_makam !=2  and m.nama_tpu = '${data[0][0].lokasi_makam}'  and m.blok =   '${data[0][0].blok_makam}'  and m.sub_blok  = '${data[0][0].subblok_makam}'  order by m.no_liang asc`)

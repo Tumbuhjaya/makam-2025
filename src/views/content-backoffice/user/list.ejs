@@ -40,7 +40,7 @@
                   <ul class="list-inline">
                     <li><a class="btn btn-warning btn-embossed btn-sm" href="/user/edit/<%= data[i]['id_user'] %>" role="button"><i class="fa fa-pencil-square-o" aria-hidden="true"></i></a></li>
                     <li class="separator">|</li>
-                    <li><a class="btn btn-danger btn-embossed btn-sm" href="/user/delete/<%= data[i]['id_user'] %>" role="button" ><i class="fa fa-trash-o" aria-hidden="true"></i></a></li>
+                    <li><form method="POST" action="/user/delete/<%= data[i]['id_user'] %>" style="display:inline" onsubmit="return confirm('Apakah anda yakin untuk menghapus user ini?');"><button type="submit" class="btn btn-danger btn-embossed btn-sm"><i class="fa fa-trash-o" aria-hidden="true"></i></button></form></li>
                   </ul>
                 </td>
               </tr>

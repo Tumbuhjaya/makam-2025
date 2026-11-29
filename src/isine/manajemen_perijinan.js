@@ -631,7 +631,8 @@ router.get('/perpanjangan/pemakaman', cek_login,async function(req, res) {
     let value = []
     let o = ''
     let str = ''
-    let b = ` *,DATE_FORMAT(p2.inserted_perpanjangan , '%d-%m-%Y') as inserted_perpanjangan,(SELECT CASE when  p.tanggal_surat = '00-00-0000' or ISNULL(p.tanggal_surat)    then 'false' ELSE 'true' END as x FROM perpanjangan p WHERE p.id  = p2.id) as cek,NOW()>p2.tanggal_berlaku_surat  as kadaluarsa,CASE 
+    // status_tte SK perpanjangan ada di tabel perpanjangan (sama dengan PPJ), jangan sampai tertimpa dokument.status_tte
+    let b = ` *,p2.status_tte as status_tte,DATE_FORMAT(p2.inserted_perpanjangan , '%d-%m-%Y') as inserted_perpanjangan,(SELECT CASE when  p.tanggal_surat = '00-00-0000' or ISNULL(p.tanggal_surat)    then 'false' ELSE 'true' END as x FROM perpanjangan p WHERE p.id  = p2.id) as cek,NOW()>p2.tanggal_berlaku_surat  as kadaluarsa,CASE 
     when p2.status_pembayaran = 0  then 'Belum Dibayar'
     when p2.status_pembayaran = 1  then 'Sudah Dibayar'
     END as status_pembayaran,DATE_FORMAT(p2.tanggal_surat , '%d-%m-%Y') as tanggal_surat,DATE_FORMAT(p2.tanggal_berlaku_surat , '%d-%m-%Y') as tanggal_berlaku_surat
@@ -762,8 +763,10 @@ LEFT join kelurahan kj2 on kj2.id_kelurahan = j.kel_id    WHERE  j.juuid='${req.
   )
   if (data[0][0].jns_pemakaman == 0) {
     // nama penandatangan diambil dari user role Kepala UPTD (is_admin = 2)
-    const kepala_uptd = await sql_enak.raw(`select fullname from user where deleted = 0 and is_admin = 2 order by id_user desc limit 1`)
-    res.render('content-backoffice/manajemen_ijin/cetak_permohonan_pemakaman',{data:data[0],jumlah_perpanjangan:jumlah_perpanjangan[0][0].jumlah_perpanjangan,nama_kepala_uptd:kepala_uptd[0][0]?kepala_uptd[0][0].fullname:''})
+    // nama & jabatan penandatangan diambil dari user role Kepala UPTD (is_admin = 2)
+    const kepala_uptd = await sql_enak.raw(`select fullname, jabatan from user where deleted = 0 and is_admin = 2 order by id_user desc limit 1`)
+    const ku = kepala_uptd[0][0] || {}
+    res.render('content-backoffice/manajemen_ijin/cetak_permohonan_pemakaman',{data:data[0],jumlah_perpanjangan:jumlah_perpanjangan[0][0].jumlah_perpanjangan,nama_kepala_uptd:ku.fullname||'',jabatan_kepala_uptd:ku.jabatan||''})
 
   } else {
     let sql = `SELECT j.nama_jenazah , j.id FROM jenazah j WHERE j.makam_id = ? and j.deleted = 0 and j.juuid !='${req.params.id}'`
@@ -799,15 +802,20 @@ router.get(`/pemakaman/cetak_perpanjangan/:id`,async function (req,res) {
   }
   let jumlah = await sql_enak.raw(`SELECT COUNT(*) as jumlah_perpanjangan FROM jenazah j join dokument d on d.jenazah_id = j.id left join perpanjangan p on p.dokument_id =d.id where j.juuid = '${req.params.id}'`)
   if (data[0][0].jns_pemakaman == 0) {
-    res.render('content-backoffice/manajemen_ijin/cetak_perpanjangan_pemakaman',{data:data[0],jumlah:jumlah[0]})
+    // nama & jabatan penandatangan diambil dari user role Kepala UPTD (is_admin = 2)
+    const kepala_uptd = await sql_enak.raw(`select fullname, jabatan from user where deleted = 0 and is_admin = 2 order by id_user desc limit 1`)
+    const ku = kepala_uptd[0][0] || {}
+    res.render('content-backoffice/manajemen_ijin/cetak_perpanjangan_pemakaman',{data:data[0],jumlah:jumlah[0],nama_kepala_uptd:ku.fullname||'',jabatan_kepala_uptd:ku.jabatan||''})
 
   } 
   else {
     let sql = `SELECT j.nama_jenazah , j.id FROM jenazah j WHERE j.makam_id = ? and j.deleted = 0 and j.juuid !='${req.params.id}'`
     let val = [data[0][0].makam_id]
     let data2 = await sql_enak.raw(sql,val)
-
-    res.render('content-backoffice/manajemen_ijin/cetak_perpanjangan_pemakaman_tumpang',{data:data[0],data2:data2[0],jumlah:jumlah[0]})
+    // nama & jabatan penandatangan diambil dari user role Kepala UPTD (is_admin = 2)
+    const kepala_uptd = await sql_enak.raw(`select fullname, jabatan from user where deleted = 0 and is_admin = 2 order by id_user desc limit 1`)
+    const ku = kepala_uptd[0][0] || {}
+    res.render('content-backoffice/manajemen_ijin/cetak_perpanjangan_pemakaman_tumpang',{data:data[0],data2:data2[0],jumlah:jumlah[0],nama_kepala_uptd:ku.fullname||'',jabatan_kepala_uptd:ku.jabatan||''})
 
   }
   // else  if (data[0][0].jns_pemakaman == 4) {
@@ -1011,15 +1019,36 @@ router.post(`/uploadSKTTE`,cek_login,upload.fields([{name:'sk_tte',maxCount:1}])
 
   res.redirect(redirectUrl)
 })
-router.post(`/uploadSKPerpanjangan`,upload.fields([{name:'sk_perpanjangan',maxCount:1}]),async function (req,res) {
-  const perpanjangan = {}  
+router.post(`/uploadSKPerpanjangan`,cek_login,upload.fields([{name:'sk_perpanjangan',maxCount:1}]),async function (req,res) {
+  const perpanjangan = {}
   let jns_permohonan =  req.body.jns_permohonan
   delete perpanjangan.jns_permohonan
+  // perpanjangan PJ (0) & PT (4): upload draft SK hanya oleh superadmin (sama dengan PJ)
+  const proses_tte = jns_permohonan == 0 || jns_permohonan == 4
+  const list_url = jns_permohonan == 4 ? `/manajemen_perijinan/perpanjangan/pemakaman_tumpang` : `/manajemen_perijinan/perpanjangan/pemakaman`
+  if (proses_tte && req.user[0].is_admin != 1) {
+    return res.status(403).send('Hanya superadmin yang dapat upload draft SK')
+  }
   if (req.files) {
     if (req.files["sk_perpanjangan"]) {
       var nama_file = req.files["sk_perpanjangan"][0].filename;
-      perpanjangan["sk_perpanjangan"] = nama_file;  
+      perpanjangan["sk_perpanjangan"] = nama_file;
     }
+  }
+  if (proses_tte) {
+    if (!perpanjangan["sk_perpanjangan"]) {
+      return res.redirect(list_url)
+    }
+    // draft baru diupload -> proses TTE dimulai dari awal.
+    // Notifikasi "SK terbit" TIDAK dikirim di sini; baru dikirim saat pengelola upload SK TTE (/uploadSKTTEPerpanjangan)
+    perpanjangan.status_tte = 0
+    await sql_enak("perpanjangan").where("id", "=", req.body.id).update(perpanjangan)
+    const { v4: uuidv4 } = await import('uuid');
+    let now = new Date()
+    let luuid = uuidv4()
+    await sql_enak.insert({id:req.body.id,insertedAt:now,lastUpdateAt:now,log_id:luuid,log_uuid:luuid,luuid:luuid,riwayat:'Draft SK perpanjangan telah di buat',t:'perpanjangan',user_uuid:req.user[0].id_user}).into('log')
+    // tidak perlu buka tab preview draft SK, langsung kembali ke list
+    return res.redirect(list_url)
   }
   await sql_enak("perpanjangan")
   .where("id", "=", req.body.id)
@@ -1061,6 +1090,44 @@ router.post(`/uploadSKPerpanjangan`,upload.fields([{name:'sk_perpanjangan',maxCo
 
   res.redirect(`/manajemen_perijinan/perpanjangan/pesan_tempat_makam?cetak=`+data[0][0].juuid)
 }
+})
+// perpanjangan PJ / PT: pengelola TPU download SK (setelah Ka. UPTD menyetujui TTE), lalu upload SK TTE -> email 'SK terbit' + file SK ke pemohon
+router.post(`/uploadSKTTEPerpanjangan`,cek_login,upload.fields([{name:'sk_tte',maxCount:1}]),async function (req,res) {
+  if (req.user[0].is_admin != 0 && req.user[0].is_admin != 1) {
+    return res.status(403).send('Anda tidak berhak upload SK TTE')
+  }
+  const tumpang = req.body.jns_permohonan == 4
+  let redirectUrl = tumpang ? `/manajemen_perijinan/perpanjangan/pemakaman_tumpang` : `/manajemen_perijinan/perpanjangan/pemakaman`
+  let jenisSk = tumpang ? 'perpanjangan ijin pemakaman tumpang' : 'perpanjangan ijin penggunaan tanah makam'
+  if (!req.files || !req.files["sk_tte"]) {
+    return res.redirect(redirectUrl)
+  }
+  const pj = await sql_enak('perpanjangan').where('id', req.body.id).first()
+  if (!pj || pj.status_tte != 2) {
+    return res.status(400).send('Draft SK belum disetujui Ka. UPTD untuk di TTE')
+  }
+  let nama_file = req.files["sk_tte"][0].filename
+
+  const { v4: uuidv4 } = await import('uuid');
+  let now = new Date()
+  let luuid = uuidv4()
+  await sql_enak.insert({id:req.body.id,insertedAt:now,lastUpdateAt:now,log_id:luuid,log_uuid:luuid,luuid:luuid,riwayat:'SK TTE perpanjangan diupload oleh pengelola, notifikasi SK terbit dikirim ke pemohon',t:'perpanjangan',user_uuid:req.user[0].id_user}).into('log')
+
+  await sql_enak("perpanjangan")
+  .where("id", "=", req.body.id)
+  .update({sk_perpanjangan:nama_file})
+
+  let data = await sql_enak.raw(`SELECT p.email FROM perpanjangan p2 LEFT JOIN permohonan p ON p.id = p2.permohonan_id WHERE p.deleted = 0 AND p2.id = ? LIMIT 1`, [req.body.id])
+  if (data[0][0] && data[0][0].email) {
+    let linkSk = process.env.APP_PUBLIC_URL + '/foto/' + nama_file
+    let fileBuffer = await fileStorage.getFile(nama_file)
+    kirimEmail(data[0][0].email,
+      `Surat Keputusan (SK) ${jenisSk} terbit`,
+      `Surat Keputusan (SK) ${jenisSk} telah terbit. File SK terlampir pada email ini, atau dapat diunduh melalui link berikut : <a href="${linkSk}" target="_blank">${linkSk}</a>`,
+      [{ filename: nama_file, content: fileBuffer }])
+  }
+
+  res.redirect(redirectUrl)
 })
 //PESAN TEMPAT MAKAM
 

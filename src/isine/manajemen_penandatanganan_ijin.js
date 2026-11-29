@@ -65,8 +65,13 @@ router.get('/umum/pj',  cek_login, async function(req, res) {
 });
 
 
+// NIK diambil ulang dari DB, karena data user di session adalah salinan saat login (bisa kosong kalau NIK baru diisi setelahnya)
+async function userDenganNik(req) {
+  let nik = await sql_enak.raw(`SELECT NIK FROM user WHERE id_user = ?`, [req.user[0].id_user])
+  return Object.assign({}, req.user[0], {NIK: nik[0][0] ? nik[0][0].NIK : req.user[0].NIK})
+}
 router.get('/umum/pt', cek_login,async function(req, res) {
-  res.render('content-backoffice/manajemen_penandatanganan_ijin/pemakaman_tumpang',{cetak:req.query.cetak,user:req.user[0]}); 
+  res.render('content-backoffice/manajemen_penandatanganan_ijin/pemakaman_tumpang',{cetak:req.query.cetak,user:await userDenganNik(req)});
 });
 router.get('/umum/ppj', cek_login,async function(req, res) {
   let o = ''
@@ -89,7 +94,7 @@ left join kecamatan k2 on k2.id_kecamatan = j.kec_id
 left join kelurahan k3 on k3.id_kelurahan = p.kel_id 
 left join kelurahan k4 on k4.id_kelurahan = j. kel_id   
     WHERE p.jns_pemakaman =  0 and p2.sk_perpanjangan is not null and p2.sk_perpanjangan !='' and p.deleted = 0 and j.deleted = 0 and j.verifikasi_perpanjangan =1 ${o}  and p2.status =0 and p.id = p2.permohonan_id  order by p.id desc`)
-  res.render('content-backoffice/manajemen_penandatanganan_ijin/perpanjangan_pemakaman',{cetak:req.query.cetak,data:data[0],user:req.user[0],penandatangan:penandatangan[0]}); 
+  res.render('content-backoffice/manajemen_penandatanganan_ijin/perpanjangan_pemakaman',{cetak:req.query.cetak,data:data[0],user:await userDenganNik(req),penandatangan:penandatangan[0]});
 });
 router.get('/umum/ppt', cek_login,async function(req, res) {
   let o = ''
@@ -107,7 +112,7 @@ left join kecamatan k2 on k2.id_kecamatan = j.kec_id
 left join kelurahan k3 on k3.id_kelurahan = p.kel_id 
 left join kelurahan k4 on k4.id_kelurahan = j. kel_id  
     WHERE p.jns_pemakaman =  4 and p2.sk_perpanjangan is not null and p2.sk_perpanjangan !='' and p.deleted = 0 and j.verifikasi_perpanjangan =1 ${o}  and p2.status =0 and p.id = p2.permohonan_id  order by p.id desc`)
-  res.render('content-backoffice/manajemen_penandatanganan_ijin/perpanjangan_pemakaman_tumpang',{cetak:req.query.cetak,user:req.user[0]}); 
+  res.render('content-backoffice/manajemen_penandatanganan_ijin/perpanjangan_pemakaman_tumpang',{cetak:req.query.cetak,user:await userDenganNik(req)});
 });
 
 router.get('/khusus/pj',  cek_login, async function(req, res) {
@@ -270,7 +275,7 @@ WHERE  d.sk is not null and d.sk !='' and p2.sk_perpanjangan is not null and p2.
  console.log(q,'asdfghj');
  
   
-  res.render('content-backoffice/manajemen_penandatanganan_ijin/perpanjangan_pemakaman_tumpang_special',{cetak:req.query.cetak ,data:data[0]}); 
+  res.render('content-backoffice/manajemen_penandatanganan_ijin/perpanjangan_pemakaman_tumpang_special',{cetak:req.query.cetak ,data:data[0],user:req.user[0],status:req.query.status||''}); 
 });
 router.get('/khusus/ppj',  cek_login, async function(req, res) {
    let o = ''
@@ -317,7 +322,7 @@ left join kelurahan k4 on k4.id_kelurahan = j. kel_id
 WHERE  d.sk is not null and d.sk !='' and p.jns_pemakaman =  0 and p2.sk_perpanjangan is not null and p2.sk_perpanjangan !='' and j.deleted = 0 and p.deleted = 0 and j.kategori_tpu = 1 ${t} and j.verifikasi_perpanjangan = 1 and p.deleted = 0 ${o}  and p2.status !=2   and p.id = p2.permohonan_id  order by p.id desc`
   const data = await sql_enak.raw(sql)
 console.log(sql);
-  res.render('content-backoffice/manajemen_penandatanganan_ijin/perpanjangan_pemakaman_special',{cetak:req.query.cetak ,data:data[0]}); 
+  res.render('content-backoffice/manajemen_penandatanganan_ijin/perpanjangan_pemakaman_special',{cetak:req.query.cetak ,data:data[0],user:req.user[0],status:req.query.status||''}); 
 });
 router.post(`/umum/pt/list`,async function (req,res) {
   let {limit,offset,cari,count,mulai,akhir,sk}=req.body
@@ -368,7 +373,9 @@ value.push(`%${cari}%`)
     str += ` offset ${offset} `
   }
 
-  let sql = ` *,(SELECT CASE when isnull(p.tanggal_surat) or isnull(p.tanggal_berlaku_surat)   then 'false' ELSE 'true' END as x FROM perpanjangan p WHERE p.id  = p2.id) as cek,NOW()>p2.tanggal_berlaku_surat  as kadaluarsa,CASE 
+  // status_tte ada di dokument & perpanjangan; SELECT * membuat p2.status_tte (perpanjangan) menimpa d.status_tte.
+  // SK pemakaman tumpang = dokument.sk dan disetujui lewat /edit_sk (update dokument), jadi pakai d.status_tte
+  let sql = ` *,d.status_tte as status_tte,(SELECT CASE when isnull(p.tanggal_surat) or isnull(p.tanggal_berlaku_surat)   then 'false' ELSE 'true' END as x FROM perpanjangan p WHERE p.id  = p2.id) as cek,NOW()>p2.tanggal_berlaku_surat  as kadaluarsa,CASE 
   when p2.status_pembayaran = 0  then 'Belum Dibayar'
   when p2.status_pembayaran = 1  then 'Sudah Dibayar'
   END as status_pembayaran,DATE_FORMAT(p2.tanggal_surat , '%d-%m-%Y') as tanggal_surat,DATE_FORMAT(p2.tanggal_berlaku_surat , '%d-%m-%Y') as tanggal_berlaku_surat

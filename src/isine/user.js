@@ -51,6 +51,87 @@ var storage = require('../storage').storage;
 var upload = multer({ storage: storage })
 
 //start-------------------------------------
+// Catatan perbaikan QC:
+// - semua route wajib login dan hanya superadmin (is_admin = 1) yang boleh mengelola user
+// - query memakai parameter (?) supaya aman dari SQL injection
+// - validasi server: username/nama/otoritas wajib, password wajib saat tambah, username tidak boleh ganda,
+//   Pengelola TPU wajib memilih TPU
+// - edit tanpa mengisi password TIDAK mengubah password (dulu password jadi sha1('') / kosong)
+// - hapus lewat POST + konfirmasi (dulu link GET langsung)
+function hanyaSuperadmin(req, res, next) {
+  if (req.user && req.user[0] && req.user[0].is_admin == 1) return next()
+  return res.status(403).send(`<script>alert('Menu ini hanya untuk Superadmin.');history.back()</script>`)
+}
+const q = (sql, val) => new Promise((ok, gagal) => connection.query(sql, val, (err, rows) => err ? gagal(err) : ok(rows)))
+const kembali = (res, pesan) => res.send(`<script>alert(${JSON.stringify(pesan)});history.back()</script>`)
+
+async function validasiUser(body, id_user) {
+  const salah = []
+  const username = String(body.username || '').trim()
+  if (!username) salah.push('Username wajib diisi')
+  if (!String(body.fullname || '').trim()) salah.push('Nama lengkap wajib diisi')
+  if (!['0', '1', '2', '3'].includes(String(body.is_admin))) salah.push('Otoritas wajib dipilih')
+  if (String(body.is_admin) == '0' && !Number(body.master_makam_id)) salah.push('Pengelola TPU wajib memilih TPU')
+  if (!id_user && !String(body.pwd || '')) salah.push('Password wajib diisi')
+  if (body.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(body.email).trim())) salah.push('Format email tidak valid')
+  if (username) {
+    const ada = await q('SELECT id_user FROM user WHERE username = ? AND (deleted = 0 OR deleted IS NULL) AND id_user != ?', [username, id_user || 0])
+    if (ada.length) salah.push('Username "' + username + '" sudah dipakai')
+  }
+  return salah
+}
+
+router.get('/', cek_login, hanyaSuperadmin, async function(req, res) {
+  const rows = await q("SELECT u.*, mm.nama_tpu AS tpu FROM user u LEFT JOIN master_makam mm ON mm.id = u.master_makam_id WHERE u.deleted = 0 OR u.deleted IS NULL ORDER BY u.id_user")
+  res.render('content-backoffice/user/list', { data: rows });
+});
+
+router.get('/insert', cek_login, hanyaSuperadmin, async function(req, res) {
+  const tpu = await q("SELECT * FROM master_makam mm WHERE mm.deleted =0 ")
+  res.render('content-backoffice/user/insert', { tpu });
+});
+
+router.get('/edit/:id', cek_login, hanyaSuperadmin, async function(req, res) {
+  const rows = await q("select * from user where id_user = ?", [req.params.id])
+  if (!rows.length) return res.status(404).send('User tidak ditemukan')
+  const tpu = await q("SELECT * FROM master_makam mm WHERE mm.deleted =0 ")
+  res.render('content-backoffice/user/edit', { data: rows, tpu });
+});
+
+router.post('/delete/:id', cek_login, hanyaSuperadmin, async function(req, res) {
+  if (req.params.id == req.user[0].id_user) return kembali(res, 'Tidak bisa menghapus akun yang sedang dipakai login.')
+  await q("update user SET deleted=1 WHERE id_user = ?", [req.params.id])
+  res.redirect('/user');
+});
+// link lama (GET) tidak lagi menghapus langsung
+router.get('/delete/:id', cek_login, function(req, res) {
+  res.redirect('/user');
+});
+
+router.post('/submit_insert', cek_login, hanyaSuperadmin, upload.array(), async function(req, res){
+  const b = req.body
+  const salah = await validasiUser(b)
+  if (salah.length) return kembali(res, 'Data belum lengkap:\n- ' + salah.join('\n- '))
+  await q("insert into user (username, pwd, fullname, NIP, NIK, jabatan, email, telp, is_admin, master_makam_id, deleted) VALUES (?,?,?,?,?,?,?,?,?,?,0)",
+    [String(b.username).trim(), sha1(b.pwd), String(b.fullname).trim(), b.NIP || '', b.NIK || '', b.jabatan || '', b.email || '', b.telp || '', b.is_admin, b.is_admin == 0 ? b.master_makam_id : 0])
+  res.redirect('/user');
+})
+
+router.post('/submit_edit', cek_login, hanyaSuperadmin, upload.array(), async function(req, res){
+  const b = req.body
+  if (!Number(b.id_user)) return kembali(res, 'User tidak valid')
+  const salah = await validasiUser(b, b.id_user)
+  if (salah.length) return kembali(res, 'Data belum lengkap:\n- ' + salah.join('\n- '))
+  const kolom = ['username = ?', 'master_makam_id = ?', 'fullname = ?', 'NIP = ?', 'NIK = ?', 'jabatan = ?', 'email = ?', 'telp = ?', 'is_admin = ?']
+  const nilai = [String(b.username).trim(), b.is_admin == 0 ? b.master_makam_id : 0, String(b.fullname).trim(), b.NIP || '', b.NIK || '', b.jabatan || '', b.email || '', b.telp || '', b.is_admin]
+  if (b.pwd) { kolom.push('pwd = ?'); nilai.push(sha1(b.pwd)) }
+  nilai.push(b.id_user)
+  await q('update user SET ' + kolom.join(', ') + ' WHERE id_user = ?', nilai)
+  res.redirect('/user/edit/' + b.id_user);
+})
+
+/* ---- versi lama (sebelum perbaikan QC), disimpan sebagai referensi ----
+
 router.get('/', function(req, res) {
       connection.query("SELECT * from user where deleted=0 ", function(err, rows, fields) {
           if (err) throw err;
@@ -118,4 +199,7 @@ router.post('/submit_edit', upload.array(),  function(req, res){
 })
 
    
+
+---- akhir versi lama ---- */
+
 module.exports = router;
