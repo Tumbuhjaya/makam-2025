@@ -434,7 +434,7 @@
     // upload draft SK hanya untuk superadmin
     let c = hsl2.data[i].periode!=0 && hsl2.user.is_admin==1 && hsl2.data[i].status_pembayaran == 'Sudah Dibayar'?`<li><button class="btn btn-info btn-embossed btn-sm upload_sk" style="margin-right: 0;" role="button" data-dokument="${ hsl2.data[i].dokument_id}" data-toggle="modal"  data-target="#exampleModal">Upload Draft SK (TTE)</button></li>`:''
     // upload SK TTE muncul bersamaan dengan Download SK (setelah Ka. UPTD menyetujui TTE), untuk pengelola TPU / superadmin
-    let c2 = hsl2.data[i].sk && hsl2.data[i].status_tte==2 && (hsl2.user.is_admin==0 || hsl2.user.is_admin==1) ?`<li><button class="btn btn-success btn-embossed btn-sm upload_sk_tte" role="button" style="margin-right: 0;" data-dokument="${ hsl2.data[i].dokument_id}" data-toggle="modal" data-target="#modalUploadSkTte">Upload SK TTE</button></li>`:''
+    let c2 = hsl2.data[i].sk && hsl2.data[i].status_tte==2 && hsl2.user.is_admin==0?`<li><button class="btn btn-success btn-embossed btn-sm upload_sk_tte" role="button" style="margin-right: 0;" data-dokument="${ hsl2.data[i].dokument_id}" data-toggle="modal" data-target="#modalUploadSkTte">Upload SK TTE</button></li>`:''
     // download SK hanya muncul setelah TTE selesai (disetujui)
     let d = hsl2.data[i].sk&&hsl2.data[i].status_tte==2?`<li><a href="/foto/${ hsl2.data[i].sk}" class="btn btn-dark btn-sm btn-embossed" download>Download SK (TTE)</a></li>`:''
     let e = `<li><a class="btn btn-danger btn-embossed btn-sm" href="/manajemen_master/data_jenazah/edit/${ hsl2.data[i].jenazah_id}/2" role="button" >Edit Jenazah</a></li>`
