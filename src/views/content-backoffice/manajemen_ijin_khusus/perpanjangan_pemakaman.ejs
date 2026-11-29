@@ -381,7 +381,7 @@ console.log('cetak_sk');
     }
 
     let a = !hsl2.user.master_makam_id?`<li><button style="margin-right: 0;" class="btn btn-warning btn-embossed btn-sm cetak_sk" onclick="cetak_sk(${hsl2.data[i].perpanjangan_id},${hsl2.data[i].jenazah_id},${hsl2.data[i].dokument_id})" data-jenazah_id="${hsl2.data[i].jenazah_id}" data-dokument_id="${hsl2.data[i].dokument_id}"   data-id="${hsl2.data[i].perpanjangan_id}" data-toggle="modal" data-target=".modal-cetak-sk">Buat Draft SK</button></li>`:``
-    let b = hsl2.data[i].cek=='true' && hsl2.data[i].status_pembayaran == 'Sudah Dibayar' && !hsl2.user.master_makam_id?` <li><a class="btn btn-success btn-embossed btn-sm" target="_blank" href="/manajemen_pemakaman_special/pemakaman/cetak_perpanjangan/${hsl2.data[i].jenazah_id}" role="button">Cetak Draft SK</a></li>`:''
+    let b = hsl2.data[i].cek=='true' && hsl2.data[i].status_pembayaran == 'Sudah Dibayar' && !hsl2.user.master_makam_id?` <li><a class="btn btn-success btn-embossed btn-sm" target="_blank" href="/manajemen_pemakaman_special/pemakaman/cetak_perpanjangan/${hsl2.data[i].juuid}" role="button">Cetak Draft SK</a></li>`:''
     let c =   hsl2.data[i].sk_perpanjangan!= null?`<li><a href="/foto/${hsl2.data[i].sk_perpanjangan}" class="btn btn-dark btn-sm btn-embossed" download>Download SK</a></li>`:''
     let d =  `<li><button class="btn btn-info btn-embossed btn-sm upload_sk" role="button" style="margin-right: 0;" data-perpanjangan_id="${hsl2.data[i].perpanjangan_id}" data-toggle="modal"  data-target="#exampleModal">Upload SK</button></li>`
     let e = `<li><a class="btn btn-danger btn-embossed btn-sm" target="_blank" href="/manajemen_master/data_jenazah_khusus/edit/${hsl2.data[i].jenazah_id}/3" role="button" >Edit Jenazah</a></li>`

@@ -225,7 +225,7 @@
                       <li><button class="btn btn-warning btn-embossed btn-sm cetak_sk" style="margin-right: 0;" data-jenazah_id="<%= data[i].jenazah_id%>" data-id="<%= data[i].perpanjangan_id%>" data-dokument_id="<%= data[i].dokument_id%>"  data-toggle="modal" data-target=".modal-cetak-sk">Buat Draft SK</button></li>
                       <%}%>
                       <%if(data[i].cek=='true' && user.is_admin==1&&data[i].status_pembayaran == 'Sudah Dibayar'){%>
-                        <li><a class="btn btn-success btn-embossed btn-sm" target="_blank" href="/manajemen_perijinan/pemakaman/cetak/<%= data[i].jenazah_id%>" role="button" >Cetak Draft SK</a></li>
+                        <li><a class="btn btn-success btn-embossed btn-sm" target="_blank" href="/manajemen_perijinan/pemakaman/cetak/<%= data[i].juuid%>" role="button" >Cetak Draft SK</a></li>
                       <%}%>
                       <%if(data[i].periode!=0 && user.is_admin==1){%>
                         <li><button class="btn btn-info btn-embossed btn-sm upload_sk" role="button" style="margin-right: 0;" data-dokument="<%= data[i].dokument_id%>" data-toggle="modal"  data-target="#exampleModal">Upload SK</button></li>
@@ -433,8 +433,8 @@
       }
     }
     let a = hsl2.user.is_admin==1?`<li><button class="btn btn-warning btn-embossed btn-sm cetak_sk" style="margin-right: 0;" data-jenazah_id="${ hsl2.data[i].jenazah_id}" data-id="${ hsl2.data[i].perpanjangan_id}" data-dokument_id="${ hsl2.data[i].dokument_id}"  data-toggle="modal" data-target=".modal-cetak-sk">Buat Draft SK</button></li>`:''
-    // let b = hsl2.data[i].cek=='true' && hsl2.user.is_admin==1&&hsl2.data[i].status_pembayaran == 'Sudah Dibayar'?`<li><a class="btn btn-success btn-embossed btn-sm" target="_blank" href="/manajemen_perijinan/pemakaman/cetak/${ hsl2.data[i].jenazah_id}" role="button" >Cetak Draft SK</a></li>`:''
-    let b = hsl2.data[i].cek=='true' && hsl2.user.is_admin==1?`<li><a class="btn btn-success btn-embossed btn-sm" onclick="restart()" target="_blank" href="/manajemen_pemakaman_special/pemakaman/cetak/${ hsl2.data[i].jenazah_id}" role="button" >Cetak Draft SK</a></li>`:''
+    // let b = hsl2.data[i].cek=='true' && hsl2.user.is_admin==1&&hsl2.data[i].status_pembayaran == 'Sudah Dibayar'?`<li><a class="btn btn-success btn-embossed btn-sm" target="_blank" href="/manajemen_perijinan/pemakaman/cetak/${ hsl2.data[i].juuid}" role="button" >Cetak Draft SK</a></li>`:''
+    let b = hsl2.data[i].cek=='true' && hsl2.user.is_admin==1?`<li><a class="btn btn-success btn-embossed btn-sm" onclick="restart()" target="_blank" href="/manajemen_pemakaman_special/pemakaman/cetak/${ hsl2.data[i].juuid}" role="button" >Cetak Draft SK</a></li>`:''
     console.log(hsl2.data[i]);
     
     let c = hsl2.data[i].periode!=0 ?`<li><button class="btn btn-info btn-embossed btn-sm upload_sk" role="button" style="margin-right: 0;" data-dokument="${ hsl2.data[i].dokument_id}" data-toggle="modal"  data-target="#exampleModal">Upload SK</button></li>`:''
