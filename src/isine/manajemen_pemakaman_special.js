@@ -258,21 +258,24 @@ left join makam m on m.id = mt.makam_id and m.deleted = 0 LEFT JOIN perpanjangan
   // Liang saat ini selalu ikut ditampilkan (tanpa filter 3 tahun / tumpang) supaya dropdown bisa ter-select dan nama jenazahnya bisa dicari.
   // Satu liang bisa berisi jenazah utama (jns 0) + tumpang (jns 4): yang ditampilkan adalah jenazah utamanya saja.
   const bukanTumpang = alias => ` NOT EXISTS (SELECT 1 FROM permohonan px WHERE px.jenazah_id = ${alias}.id AND px.deleted = 0 AND px.jns_pemakaman = 4) `
-  const no_liang = await sql_enak.raw(`SELECT mt.id, jp.nama_jenazah, DATE_FORMAT(jp.tanggal_meninggal , '%Y-%m-%d') AS tanggal_meninggal, a.blok, a.sub_blok, a.hex, (mt.id = ?) AS liang_saat_ini
+  // dipecah jadi 2 SELECT + UNION (bukan satu WHERE ... OR ...), karena OR membuat filter blok/sub blok tidak bisa
+  // memakai index dan query jadi memindai semua liang (>1 menit).
+  const liang_dasar = `SELECT mt.id, jp.nama_jenazah, DATE_FORMAT(jp.tanggal_meninggal , '%Y-%m-%d') AS tanggal_meninggal, a.blok, a.sub_blok, a.hex, (mt.id = ?) AS liang_saat_ini
  FROM makam a
  INNER JOIN makam_tambahan mt ON a.id = mt.makam_id and mt.deleted = 0
  INNER JOIN jenazah jp ON jp.makam_id = mt.id AND jp.deleted = 0 AND jp.kategori_tpu = 1 AND ${bukanTumpang('jp')}
    AND jp.id = (SELECT j3.id FROM jenazah j3 WHERE j3.makam_id = mt.id AND j3.deleted = 0 AND ${bukanTumpang('j3')} ORDER BY j3.tanggal_meninggal DESC, j3.id DESC LIMIT 1)
- WHERE a.deleted = 0 AND (
-   mt.id = ?
-   OR ( a.nama_tpu = ? AND a.blok = ? AND a.sub_blok = ? AND mt.status_tumpang = 1
+ WHERE a.deleted = 0 `
+  const no_liang = await sql_enak.raw(`(${liang_dasar} AND a.nama_tpu = ? AND a.blok = ? AND a.sub_blok = ? AND mt.status_tumpang = 1
         AND jp.tanggal_meninggal <= DATE_SUB(CURDATE(), INTERVAL 3 YEAR)
         AND jp.tanggal_dimakamkan = ( SELECT MAX(j2.tanggal_dimakamkan)
           FROM jenazah j2 INNER JOIN dokument d ON j2.id = d.jenazah_id
           INNER JOIN perpanjangan p ON d.id = p.dokument_id
           WHERE j2.makam_id = mt.id AND j2.deleted = 0 AND p.status = 2 AND ${bukanTumpang('j2')} )
-        AND jp.tanggal_dimakamkan <= DATE_SUB(CURDATE(), INTERVAL 3 YEAR) ) )
- ORDER BY jp.nama_jenazah`,[data[0][0].makam_jenazah,data[0][0].makam_jenazah,data[0][0].lokasi_makam,data[0][0].blok_makam,data[0][0].subblok_makam])
+        AND jp.tanggal_dimakamkan <= DATE_SUB(CURDATE(), INTERVAL 3 YEAR))
+ UNION
+ (${liang_dasar} AND mt.id = ?)
+ ORDER BY nama_jenazah`,[data[0][0].makam_jenazah,data[0][0].lokasi_makam,data[0][0].blok_makam,data[0][0].subblok_makam,data[0][0].makam_jenazah,data[0][0].makam_jenazah])
   let x = sub_blok[0].sort((a,b)=>a.subblok.substring(1,a.subblok.length)-b.subblok.substring(1,b.subblok.length))
   
   res.render('content-backoffice/manajemen_pemakaman_tumpang_special/verifikasi',{no_liang:no_liang[0],sub_blok:x,blok:blok[0],lokasi:lokasi[0],data:data[0],kec:kec[0]}); 
