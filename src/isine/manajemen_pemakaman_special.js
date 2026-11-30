@@ -248,38 +248,31 @@ WHERE p.jns_pemakaman =  4 and j.deleted = 0 and p.deleted = 0 and j.kategori_tp
   res.render('content-backoffice/manajemen_pemakaman_tumpang_special/list',{data:data[0],user:req.user[0],status:req.query.status||''})
 });
 router.get('/pemakaman_tumpang/edit/:id', cek_login,async function(req, res) {
-    const data = await sql_enak.raw(`SELECT *,d.keterangan as ket,m.agama as cluster,m.id_kec as kecamatan_makam ,m.nama_tpu as lokasi_makam ,m.blok as blok_makam , m.sub_blok as subblok_makam ,m.no_liang as nomor_liang_makam,DATE_FORMAT(p2.tanggal_surat , '%Y-%m-%d') as tanggal_surat,p.alamat as alamat_pemohon , j.alamat as alamat_jenazah,p.kec_id as kec_pemohon,p.kel_id as kel_pemohon,m.id as makam_id,j.agama as agama_jenazah ,j.kec_id as kec_jenazah,j.kel_id as kel_jenazah ,DATE_FORMAT(j.inserted , '%Y-%m-%d') as inserted,p2.id as perpanjangan_id ,DATE_FORMAT(j.tanggal_meninggal  , '%Y-%m-%d') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%Y-%m-%d') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id from  jenazah j  left join permohonan p on j.id = p.jenazah_id  LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam_tambahan mt on mt.id = j.makam_id and mt.deleted = 0
+    const data = await sql_enak.raw(`SELECT *,d.keterangan as ket,m.agama as cluster,m.id_kec as kecamatan_makam ,m.nama_tpu as lokasi_makam ,m.blok as blok_makam , m.sub_blok as subblok_makam ,m.no_liang as nomor_liang_makam,DATE_FORMAT(p2.tanggal_surat , '%Y-%m-%d') as tanggal_surat,p.alamat as alamat_pemohon , j.alamat as alamat_jenazah,p.kec_id as kec_pemohon,p.kel_id as kel_pemohon,m.id as makam_id,j.makam_id as makam_jenazah,j.agama as agama_jenazah ,j.kec_id as kec_jenazah,j.kel_id as kel_jenazah ,DATE_FORMAT(j.inserted , '%Y-%m-%d') as inserted,p2.id as perpanjangan_id ,DATE_FORMAT(j.tanggal_meninggal  , '%Y-%m-%d') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%Y-%m-%d') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id from  jenazah j  left join permohonan p on j.id = p.jenazah_id  LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam_tambahan mt on mt.id = j.makam_id and mt.deleted = 0
 left join makam m on m.id = mt.makam_id and m.deleted = 0 LEFT JOIN perpanjangan p2 on p2.dokument_id = d.id AND p2.status != 2 WHERE p.jns_pemakaman =  4 and j.deleted = 0  and p.deleted = 0  and p.id = p2.permohonan_id and j.juuid ='${req.params.id}'`)
   const kec = await sql_enak.raw("SELECT id_kecamatan, kecamatan from kecamatan")
   const lokasi = await cariLokasi(data[0][0])
   const blok = await sql_enak.raw(`SELECT DISTINCT  m.blok  as blok FROM makam m WHERE m.deleted = 0    and m.nama_tpu = '${data[0][0].lokasi_makam}'`)
   const sub_blok = await sql_enak.raw(`SELECT m.id,m.sub_blok as subblok FROM makam m WHERE m.deleted = 0 and m.nama_tpu = '${data[0][0].lokasi_makam}'  and m.blok =   '${data[0][0].blok_makam}' `)
-  const no_liang = await sql_enak.raw(`SELECT
-     j.*,
-     DATE_FORMAT(j.tanggal_meninggal , '%Y-%m-%d') AS tanggal_meninggal,
-     a.blok,
-     a.sub_blok,
-     a.hex
- FROM
-     makam a
- INNER JOIN
-     makam_tambahan mt ON a.id = mt.makam_id and mt.deleted = 0
- INNER JOIN
-     jenazah j ON mt.id = j.makam_id and j.deleted = 0 where a.deleted = 0  and j.kategori_tpu = 1     AND j.tanggal_meninggal <= DATE_SUB(CURDATE(), INTERVAL 3 YEAR) AND j.tanggal_meninggal = (
-         SELECT
-             MAX(j2.tanggal_meninggal)
-         FROM
-             jenazah j2
-         WHERE
-             j2.makam_id = j.makam_id
-             AND j2.deleted = 0
-     )  and   a.nama_tpu = '${data[0][0].lokasi_makam}' and a.blok =  '${data[0][0].blok_makam}' and a.sub_blok =  '${data[0][0].subblok_makam}' and mt.status_tumpang = 1      AND j.tanggal_dimakamkan = ( 
-       SELECT MAX(j2.tanggal_dimakamkan)
-       FROM jenazah j2 INNER JOIN dokument d ON j2.id = d.jenazah_id
- INNER JOIN perpanjangan p ON d.id = p.dokument_id
-       WHERE j2.makam_id = mt.id AND j2.deleted = 0 and p.status =2
-   )
-   AND j.tanggal_dimakamkan <= DATE_SUB(CURDATE(), INTERVAL 3 YEAR)  group BY j.makam_id`)
+  // Pilihan liang = liang yang boleh ditumpangi (jenazah utama >= 3 tahun, status_tumpang = 1) + liang yang SAAT INI ditempati jenazah ini.
+  // Liang saat ini selalu ikut ditampilkan (tanpa filter 3 tahun / tumpang) supaya dropdown bisa ter-select dan nama jenazahnya bisa dicari.
+  // Satu liang bisa berisi jenazah utama (jns 0) + tumpang (jns 4): yang ditampilkan adalah jenazah utamanya saja.
+  const bukanTumpang = alias => ` NOT EXISTS (SELECT 1 FROM permohonan px WHERE px.jenazah_id = ${alias}.id AND px.deleted = 0 AND px.jns_pemakaman = 4) `
+  const no_liang = await sql_enak.raw(`SELECT mt.id, jp.nama_jenazah, DATE_FORMAT(jp.tanggal_meninggal , '%Y-%m-%d') AS tanggal_meninggal, a.blok, a.sub_blok, a.hex, (mt.id = ?) AS liang_saat_ini
+ FROM makam a
+ INNER JOIN makam_tambahan mt ON a.id = mt.makam_id and mt.deleted = 0
+ INNER JOIN jenazah jp ON jp.makam_id = mt.id AND jp.deleted = 0 AND jp.kategori_tpu = 1 AND ${bukanTumpang('jp')}
+   AND jp.id = (SELECT j3.id FROM jenazah j3 WHERE j3.makam_id = mt.id AND j3.deleted = 0 AND ${bukanTumpang('j3')} ORDER BY j3.tanggal_meninggal DESC, j3.id DESC LIMIT 1)
+ WHERE a.deleted = 0 AND (
+   mt.id = ?
+   OR ( a.nama_tpu = ? AND a.blok = ? AND a.sub_blok = ? AND mt.status_tumpang = 1
+        AND jp.tanggal_meninggal <= DATE_SUB(CURDATE(), INTERVAL 3 YEAR)
+        AND jp.tanggal_dimakamkan = ( SELECT MAX(j2.tanggal_dimakamkan)
+          FROM jenazah j2 INNER JOIN dokument d ON j2.id = d.jenazah_id
+          INNER JOIN perpanjangan p ON d.id = p.dokument_id
+          WHERE j2.makam_id = mt.id AND j2.deleted = 0 AND p.status = 2 AND ${bukanTumpang('j2')} )
+        AND jp.tanggal_dimakamkan <= DATE_SUB(CURDATE(), INTERVAL 3 YEAR) ) )
+ ORDER BY jp.nama_jenazah`,[data[0][0].makam_jenazah,data[0][0].makam_jenazah,data[0][0].lokasi_makam,data[0][0].blok_makam,data[0][0].subblok_makam])
   let x = sub_blok[0].sort((a,b)=>a.subblok.substring(1,a.subblok.length)-b.subblok.substring(1,b.subblok.length))
   
   res.render('content-backoffice/manajemen_pemakaman_tumpang_special/verifikasi',{no_liang:no_liang[0],sub_blok:x,blok:blok[0],lokasi:lokasi[0],data:data[0],kec:kec[0]}); 

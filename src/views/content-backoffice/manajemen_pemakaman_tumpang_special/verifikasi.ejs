@@ -346,8 +346,8 @@
                   <select name="nomor_liang_makam" id="nomor_liang_makam" class="form-control" data-search="true" style="width: 100%;">
                     <option value="">-- Pilih --</option>
                     <%for(let i = 0 ;i<no_liang.length ; i++){%>
-                      <%if(data[0].nomor_liang_makam==no_liang[i].no_liang){%>
-                        <option value="<%= no_liang[i].id%>" selected><%= no_liang[i].nama_jenazah%> <%= no_liang[i].tanggal_meninggal%></option>
+                      <%if(data[0].makam_jenazah==no_liang[i].id){%>
+                        <option value="<%= no_liang[i].id%>" selected><%= no_liang[i].nama_jenazah%> <%= no_liang[i].tanggal_meninggal%> (liang saat ini)</option>
                       <%}else{%>
                         <option value="<%= no_liang[i].id%>"><%= no_liang[i].nama_jenazah%> <%= no_liang[i].tanggal_meninggal%></option>
                       <%}%>

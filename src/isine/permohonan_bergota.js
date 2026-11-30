@@ -140,8 +140,14 @@ router.get('/lokasiByKec', function(req, res) {
         res.json(rows);
     });
 });
+// Satu liang (makam_tambahan) bisa berisi >1 jenazah: jenazah utama (jns_pemakaman 0) + jenazah tumpang (jns_pemakaman 4).
+// Pilihan liang dihitung dari jenazah utama saja, jenazah tumpang jangan ikut dihitung (mis. tanggal meninggal / nama).
+function bukanTumpang(alias) {
+  return ` NOT EXISTS (SELECT 1 FROM permohonan px WHERE px.jenazah_id = ${alias}.id AND px.deleted = 0 AND px.jns_pemakaman = 4) `
+}
 router.get('/get_jenazah_by_sub_blok',async function(req, res) {
   let w =''
+  let makam_asli = ''
   if (req.query.jns_permohonan == 0 ) {
     w += ` and mt.status_makam = 2 `
     
@@ -158,7 +164,7 @@ router.get('/get_jenazah_by_sub_blok',async function(req, res) {
     w +=` and mt.makam_id = '${req.query.makam_id}' `
   }
     if (req.query.makam_asli) {
-    w +=` or mt.id = '${req.query.makam_asli}' `
+    makam_asli = req.query.makam_asli
   }
   
   if (req.query.master_makam_id) {
@@ -185,9 +191,10 @@ router.get('/get_jenazah_by_sub_blok',async function(req, res) {
   
   let q = `SELECT  j.nama_jenazah , mt.id,  ST_X(ST_Centroid(ST_SRID(SHAPE, 0))) as x, ST_Y(ST_Centroid(ST_SRID(SHAPE, 0))) as y 
 FROM makam m left JOIN  makam_tambahan mt on mt.makam_id = m.id 
-left join (SELECT max(j.tanggal_meninggal ) as tanggal_meninggal,j.id,j.makam_id   from jenazah j where j.kategori_tpu =1 GROUP by j.makam_id ) as j2 on j2.makam_id = mt.id
+left join (SELECT j.tanggal_meninggal, j.id, j.makam_id from jenazah j where j.kategori_tpu = 1 and j.deleted = 0 and ${bukanTumpang('j')}
+  and j.id = (SELECT j3.id FROM jenazah j3 WHERE j3.makam_id = j.makam_id AND j3.deleted = 0 AND ${bukanTumpang('j3')} ORDER BY j3.tanggal_meninggal DESC, j3.id DESC LIMIT 1) ) as j2 on j2.makam_id = mt.id
 left join jenazah j on j.id = j2.id 
-WHERE mt.deleted = 0      AND j2.tanggal_meninggal <= DATE_SUB(CURDATE(), INTERVAL 3 YEAR) ${w}  order by j.nama_jenazah `
+WHERE (mt.deleted = 0      AND j2.tanggal_meninggal <= DATE_SUB(CURDATE(), INTERVAL 3 YEAR) ${w} ) ${makam_asli ? ` or (mt.id = '${makam_asli}' and mt.deleted = 0)` : ''}  order by j.nama_jenazah `
 console.log(q);
 
   connection.query(q, function (err, rows, fields) {
@@ -197,7 +204,7 @@ console.log(q);
   });
 });
 router.get(`/list_makam`,async (req,res) => {
-      let a = `where a.deleted = 0  and j.kategori_tpu = 1     AND j.tanggal_meninggal <= DATE_SUB(CURDATE(), INTERVAL 3 YEAR) AND j.tanggal_meninggal = (
+      let a = `where a.deleted = 0  and j.kategori_tpu = 1  and ${bukanTumpang('j')}   AND j.tanggal_meninggal <= DATE_SUB(CURDATE(), INTERVAL 3 YEAR) AND j.tanggal_meninggal = (
         SELECT
             MAX(j2.tanggal_meninggal)
         FROM
@@ -205,6 +212,7 @@ router.get(`/list_makam`,async (req,res) => {
         WHERE
             j2.makam_id = j.makam_id
             AND j2.deleted = 0
+            AND ${bukanTumpang('j2')}
     ) `
 
          let {master_makam_id,blok,sub_blok,no_liang,makam_id,agama,jns_permohonan,all}= req.query
@@ -241,7 +249,7 @@ router.get(`/list_makam`,async (req,res) => {
       SELECT MAX(j2.tanggal_dimakamkan)
       FROM jenazah j2 INNER JOIN dokument d ON j2.id = d.jenazah_id
 INNER JOIN perpanjangan p ON d.id = p.dokument_id
-      WHERE j2.makam_id = mt.id AND j2.deleted = 0 and p.status =2
+      WHERE j2.makam_id = mt.id AND j2.deleted = 0 and p.status =2 AND ${bukanTumpang('j2')}
   ) 
   AND j.tanggal_dimakamkan <= DATE_SUB(CURDATE(), INTERVAL 3 YEAR)  group BY j.makam_id `
                 join += ` 
