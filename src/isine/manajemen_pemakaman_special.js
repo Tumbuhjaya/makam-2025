@@ -1327,14 +1327,13 @@ router.get(`/pemakaman/cetak/:id`,/* idKeJuuid, */async function (req,res) {
   left join kecamatan k on j2.kec_id = k.id_kecamatan  LEFT join kelurahan k2 on k2.id_kelurahan = j2.kel_id  WHERE j2.id = d.jenazah_id)
   ELSE j.alamat END as alamat_jenazah,
    CONCAT(m.nama_tpu , ' blok  ' , m.blok,' sub blok  ', m.sub_blok  ) as alamat_makam
-  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted,u.jabatan as jab_penanda,u.fullname as nama_penanda ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id , j.makam_id as makam_id 
+  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted,(select u.jabatan from user u where u.id_user = p2.penandatangan_id limit 1) as jab_penanda,(select u.fullname from user u where u.id_user = p2.penandatangan_id limit 1) as nama_penanda,p.email as email_pemohon ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id , j.makam_id as makam_id 
   from jenazah j  
   left join permohonan p on j.id = p.jenazah_id 
   LEFT JOIN dokument d on d.jenazah_id = j.id 
   left join makam_tambahan mt on mt.id = j.makam_id   AND mt.deleted = 0
   left join makam m  on m.id = mt.makam_id   AND m.deleted = 0
   LEFT JOIN master_makam mm ON mm.id = m.master_makam_id AND mm.deleted = 0  left join perpanjangan p2 on p2.dokument_id = d.id and p2.status=2 AND p2.id = (SELECT p3.id  FROM perpanjangan p3 where p3.dokument_id = d.id and p3.status =2 ORDER by p3.id DESC  LIMIT 1)   
-  LEFT JOIN user u on u.id_user = p2.penandatangan_id    
   left join kecamatan kp on p.kec_id = kp.id_kecamatan  
   LEFT join kelurahan kp2 on kp2.id_kelurahan = p.kel_id 
   left join kecamatan kj on j.kec_id = kj.id_kecamatan  LEFT join kelurahan kj2 on kj2.id_kelurahan = j.kel_id    WHERE  j.juuid='${req.params.id}'  and p.id = p2.permohonan_id `)
@@ -1381,9 +1380,9 @@ router.get(`/pemakaman/cetak_perpanjangan/:id`,/* idKeJuuid, */async function (r
   when j.kec_id != 0   then CONCAT( j.alamat,'')
   ELSE j.alamat END as alamat_jenazah,
    CONCAT(m.nama_tpu , ' blok  ' , m.blok,' sub blok  ', m.sub_blok  ) as alamat_makam
-  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted ,u.jabatan as jab_penanda,u.fullname as nama_penanda ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id , m.id as makam_id from jenazah j  left join permohonan p on j.id = p.jenazah_id LEFT JOIN dokument d on d.jenazah_id = j.id   left join makam_tambahan mt on mt.id = j.makam_id   AND mt.deleted = 0
+  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted ,(select u.jabatan from user u where u.id_user = p2.penandatangan_id limit 1) as jab_penanda,(select u.fullname from user u where u.id_user = p2.penandatangan_id limit 1) as nama_penanda,p.email as email_pemohon ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id , m.id as makam_id from jenazah j  left join permohonan p on j.id = p.jenazah_id LEFT JOIN dokument d on d.jenazah_id = j.id   left join makam_tambahan mt on mt.id = j.makam_id   AND mt.deleted = 0
   left join makam m  on m.id = mt.makam_id   AND m.deleted = 0
-  LEFT JOIN master_makam mm ON mm.id = m.master_makam_id AND mm.deleted = 0 left join perpanjangan p2 on p2.dokument_id = d.id and p2.status=2  AND p2.id = (SELECT p3.id  FROM perpanjangan p3 where p3.dokument_id = d.id and p3.status =2 ORDER by p3.id DESC  LIMIT 1) left join kecamatan k on k.id_kecamatan = p.kec_id left join kelurahan k2 on k2.id_kelurahan = p.kel_id left join kecamatan k3 on j.kec_id = k3.id_kec left join kelurahan k4 on k4.id_kelurahan = j.kel_id  LEFT JOIN user u on u.id_user = p2.penandatangan_id    left join kecamatan kp on p.kec_id = kp.id_kecamatan  LEFT join kelurahan kp2 on kp2.id_kelurahan = p.kel_id 
+  LEFT JOIN master_makam mm ON mm.id = m.master_makam_id AND mm.deleted = 0 left join perpanjangan p2 on p2.dokument_id = d.id and p2.status=2  AND p2.id = (SELECT p3.id  FROM perpanjangan p3 where p3.dokument_id = d.id and p3.status =2 ORDER by p3.id DESC  LIMIT 1) left join kecamatan k on k.id_kecamatan = p.kec_id left join kelurahan k2 on k2.id_kelurahan = p.kel_id left join kecamatan k3 on j.kec_id = k3.id_kec left join kelurahan k4 on k4.id_kelurahan = j.kel_id left join kecamatan kp on p.kec_id = kp.id_kecamatan  LEFT join kelurahan kp2 on kp2.id_kelurahan = p.kel_id 
   left join kecamatan kj on j.kec_id = kj.id_kecamatan  LEFT join kelurahan kj2 on kj2.id_kelurahan = j.kel_id   WHERE  j.juuid='${req.params.id}' and p.id = p2.permohonan_id `)
   if (!data[0].length) return res.status(404).send('Data SK tidak ditemukan / permohonan belum disetujui')
   await sql_enak("makam")
