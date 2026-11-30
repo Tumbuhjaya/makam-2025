@@ -657,7 +657,7 @@ let makam_sebelum = {}
   router.post('/perpanjangan/pemakaman_tumpang', cek_login,async function(req, res) { 
     let a = ''
     if (req.user[0].master_makam_id) {
-      a = ` and m.master_makam_id =`+req.user[0].master_makam_id
+      a = ` and (m.master_makam_id = ${req.user[0].master_makam_id} or j.tpu = ${req.user[0].master_makam_id})`
     }
     let value = []
     let o = ''
@@ -1117,12 +1117,13 @@ router.post(`/verifikasi_perpanjangan`,upload.fields([{name:'foto_ktp_pemohon',m
 router.get('/ijin/pemakaman', cek_login,async function(req, res) {
     let o = ''
   if (req.user[0].is_admin==0) {
-    o+=` and  m.master_makam_id = ${req.user[0].master_makam_id}`
+    o+=` and  (m.master_makam_id = ${req.user[0].master_makam_id} or j.tpu = ${req.user[0].master_makam_id})`
   }
     let data = [[]]
 
-  let penandatangan = await sql_enak.raw(`SELECT * FROM penandatangan p WHERE p.deleted  = 0`)
-  res.render('content-backoffice/manajemen_ijin_khusus/pemakaman',{cetak:req.query.cetak,data:data[0],user:req.user[0],penandatangan:penandatangan[0]}); 
+  // penandatangan sekarang dari tabel user (lihat /penandatangan di app.js), tabel penandatangan tidak dipakai lagi
+  // let penandatangan = await sql_enak.raw(`SELECT * FROM penandatangan p WHERE p.deleted  = 0`)
+  res.render('content-backoffice/manajemen_ijin_khusus/pemakaman',{cetak:req.query.cetak,data:data[0],user:req.user[0]}); 
 });
 
 router.get('/ijin/pemakaman_tumpang', cek_login,async function(req, res) {
@@ -1149,7 +1150,7 @@ router.get('/ijin/perpanjangan/pemakaman', cek_login,async function(req, res) {
   ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,k.kecamatan , p2.id as perpanjangan_id`
     let str = ''
   if (req.user[0].master_makam_id) {
-    a = ` and m.master_makam_id =`+req.user[0].master_makam_id
+    a = ` and (m.master_makam_id = ${req.user[0].master_makam_id} or j.tpu = ${req.user[0].master_makam_id})`
   }
   
   if (cari) {
@@ -1200,7 +1201,7 @@ value.push(`%${cari}%`)
 router.post('/list_pemakaman',cek_login,async function(req, res) {
   let o = ''
   if (req.user[0].is_admin==0) {
-    o+=` and  m.master_makam_id = ${req.user[0].master_makam_id}`
+    o+=` and  (m.master_makam_id = ${req.user[0].master_makam_id} or j.tpu = ${req.user[0].master_makam_id})`
   }
   let {count,limit,jns_pemakaman, offset,cari,mulai,akhir} = req.body
   // console.log(req.body);
@@ -1259,6 +1260,17 @@ LEFT JOIN  (SELECT *  from (SELECT  MAX(x.id) as idx    FROM
   const data = await sql_enak.raw(sql_query,value)
   res.json({data:data[0],user:req.user[0]})
 })
+// catat riwayat dokumen/perpanjangan agar muncul di modal Info (tabel log, dibaca lewat /log/list)
+async function catatLog(req, id, t, riwayat) {
+  try {
+    const { v4: uuidv4 } = await import('uuid');
+    const luuid = uuidv4()
+    const now = new Date()
+    await sql_enak.insert({id:id,insertedAt:now,lastUpdateAt:now,log_id:luuid,log_uuid:luuid,luuid:luuid,riwayat:riwayat,t:t,user_uuid:req.user && req.user[0] ? req.user[0].id_user : null}).into('log')
+  } catch (err) {
+    console.log(err,'gagal catat log')
+  }
+}
 router.post(`/inputDataSK`,async function (req,res) {
   let perpanjangan={}
   perpanjangan = req.body
@@ -1271,6 +1283,8 @@ router.post(`/inputDataSK`,async function (req,res) {
     await sql_enak("perpanjangan")
     .where("id", "=", perpanjangan.id)
     .update(perpanjangan)
+  const p_dok = await sql_enak("perpanjangan").where("id", "=", perpanjangan.id).first('dokument_id')
+  if (p_dok) await catatLog(req, p_dok.dokument_id, 'dokument', 'Data draft SK diisi (nomor & tanggal surat)')
   if (jns_permohonan == 0) {
     res.redirect(`/manajemen_pemakaman_special/ijin/pemakaman?cetak=`+await juuidJenazah(jenazah_id))
   }else if (jns_permohonan == 4) {
@@ -1295,6 +1309,7 @@ router.post(`/inputDataSKPerpanjangan`,async function (req,res) {
     await sql_enak("perpanjangan")
     .where("id", "=", perpanjangan.id)
     .update(perpanjangan)
+  await catatLog(req, perpanjangan.id, 'perpanjangan', 'Data draft SK perpanjangan diisi (nomor & tanggal surat)')
   if (jns_permohonan == 0) {
   res.redirect(`/manajemen_pemakaman_special/ijin/perpanjangan/pemakaman?cetak=${await juuidJenazah(jenazah_id)}`)
   
@@ -1316,14 +1331,14 @@ router.get(`/pemakaman/cetak/:id`,/* idKeJuuid, */async function (req,res) {
   left join kecamatan k on j2.kec_id = k.id_kecamatan  LEFT join kelurahan k2 on k2.id_kelurahan = j2.kel_id  WHERE j2.id = d.jenazah_id)
   ELSE j.alamat END as alamat_jenazah,
    CONCAT(m.nama_tpu , ' blok  ' , m.blok,' sub blok  ', m.sub_blok  ) as alamat_makam
-  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted,p4.jabatan as jab_penanda,p4.nama as nama_penanda ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id , j.makam_id as makam_id 
+  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted,u.jabatan as jab_penanda,u.fullname as nama_penanda ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id , j.makam_id as makam_id 
   from jenazah j  
   left join permohonan p on j.id = p.jenazah_id 
   LEFT JOIN dokument d on d.jenazah_id = j.id 
   left join makam_tambahan mt on mt.id = j.makam_id   AND mt.deleted = 0
   left join makam m  on m.id = mt.makam_id   AND m.deleted = 0
   LEFT JOIN master_makam mm ON mm.id = m.master_makam_id AND mm.deleted = 0  left join perpanjangan p2 on p2.dokument_id = d.id and p2.status=2 AND p2.id = (SELECT p3.id  FROM perpanjangan p3 where p3.dokument_id = d.id and p3.status =2 ORDER by p3.id DESC  LIMIT 1)   
-  LEFT JOIN penandatangan p4 on p4.id = p2.penandatangan_id    
+  LEFT JOIN user u on u.id_user = p2.penandatangan_id    
   left join kecamatan kp on p.kec_id = kp.id_kecamatan  
   LEFT join kelurahan kp2 on kp2.id_kelurahan = p.kel_id 
   left join kecamatan kj on j.kec_id = kj.id_kecamatan  LEFT join kelurahan kj2 on kj2.id_kelurahan = j.kel_id    WHERE  j.juuid='${req.params.id}'  and p.id = p2.permohonan_id `)
@@ -1370,9 +1385,9 @@ router.get(`/pemakaman/cetak_perpanjangan/:id`,/* idKeJuuid, */async function (r
   when j.kec_id != 0   then CONCAT( j.alamat,'')
   ELSE j.alamat END as alamat_jenazah,
    CONCAT(m.nama_tpu , ' blok  ' , m.blok,' sub blok  ', m.sub_blok  ) as alamat_makam
-  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted ,p4.jabatan as jab_penanda,p4.nama as nama_penanda ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id , m.id as makam_id from jenazah j  left join permohonan p on j.id = p.jenazah_id LEFT JOIN dokument d on d.jenazah_id = j.id   left join makam_tambahan mt on mt.id = j.makam_id   AND mt.deleted = 0
+  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted ,u.jabatan as jab_penanda,u.fullname as nama_penanda ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id , m.id as makam_id from jenazah j  left join permohonan p on j.id = p.jenazah_id LEFT JOIN dokument d on d.jenazah_id = j.id   left join makam_tambahan mt on mt.id = j.makam_id   AND mt.deleted = 0
   left join makam m  on m.id = mt.makam_id   AND m.deleted = 0
-  LEFT JOIN master_makam mm ON mm.id = m.master_makam_id AND mm.deleted = 0 left join perpanjangan p2 on p2.dokument_id = d.id and p2.status=2  AND p2.id = (SELECT p3.id  FROM perpanjangan p3 where p3.dokument_id = d.id and p3.status =2 ORDER by p3.id DESC  LIMIT 1) left join kecamatan k on k.id_kecamatan = p.kec_id left join kelurahan k2 on k2.id_kelurahan = p.kel_id left join kecamatan k3 on j.kec_id = k3.id_kec left join kelurahan k4 on k4.id_kelurahan = j.kel_id  LEFT JOIN penandatangan p4 on p4.id = p2.penandatangan_id    left join kecamatan kp on p.kec_id = kp.id_kecamatan  LEFT join kelurahan kp2 on kp2.id_kelurahan = p.kel_id 
+  LEFT JOIN master_makam mm ON mm.id = m.master_makam_id AND mm.deleted = 0 left join perpanjangan p2 on p2.dokument_id = d.id and p2.status=2  AND p2.id = (SELECT p3.id  FROM perpanjangan p3 where p3.dokument_id = d.id and p3.status =2 ORDER by p3.id DESC  LIMIT 1) left join kecamatan k on k.id_kecamatan = p.kec_id left join kelurahan k2 on k2.id_kelurahan = p.kel_id left join kecamatan k3 on j.kec_id = k3.id_kec left join kelurahan k4 on k4.id_kelurahan = j.kel_id  LEFT JOIN user u on u.id_user = p2.penandatangan_id    left join kecamatan kp on p.kec_id = kp.id_kecamatan  LEFT join kelurahan kp2 on kp2.id_kelurahan = p.kel_id 
   left join kecamatan kj on j.kec_id = kj.id_kecamatan  LEFT join kelurahan kj2 on kj2.id_kelurahan = j.kel_id   WHERE  j.juuid='${req.params.id}' and p.id = p2.permohonan_id `)
   if (!data[0].length) return res.status(404).send('Data SK tidak ditemukan / permohonan belum disetujui')
   await sql_enak("makam")
@@ -1415,6 +1430,7 @@ router.post(`/uploadSK`,cek_login,upload.fields([{name:'sk',maxCount:1}]),async 
   await sql_enak("dokument")
   .where("id", "=", req.body.id)
   .update(dokument)
+  await catatLog(req, req.body.id, 'dokument', 'Draft SK telah diupload')
   let data = await sql_enak.raw(`SELECT p.id as permohonan_id,p.email,p.hp ,j.id as jenazah_id, j.juuid as juuid from jenazah j  left join permohonan p on j.id = p.jenazah_id LEFT JOIN dokument d on d.jenazah_id = j.id  left join perpanjangan p2 on p2.dokument_id = d.id and p2.status=2 AND p2.id = (SELECT p3.id  FROM perpanjangan p3 where p3.dokument_id = d.id and p3.status =2 ORDER by p3.id DESC  LIMIT 1)  WHERE  p.deleted = 0  and p.id = p2.permohonan_id  and p2.status !=3  and d.id = ${req.body.id} order by j.id desc`)
 console.log(data[0][0],jns_permohonan,jns_permohonan==4,jns_permohonan==0,'data,jns_permohonan)');
 
@@ -1424,13 +1440,13 @@ console.log(data[0][0],jns_permohonan,jns_permohonan==4,jns_permohonan==0,'data,
 
     // notifikasi "SK terbit" tidak dikirim di sini, karena draft SK baru mulai proses TTE
     // email(data[0][0].email,'Surat Keputusan (SK) ijin penggunaan tanah makam/pemakaman jenazah terbit','Surat Keputusan (SK) ijin penggunaan tanah makam/pemakaman jenazah telah terbit. Silahkan download/unduh file tersebut melalui link berikut ini : '+text+'.')
-    res.redirect(`/manajemen_pemakaman_special/ijin/pemakaman?cetak=`+data[0][0].juuid)
+    res.redirect(`/manajemen_pemakaman_special/ijin/pemakaman`)
   } else if (jns_permohonan == 4) {
         console.log('else');
     // notifikasi "SK terbit" tidak dikirim di sini, karena draft SK baru mulai proses TTE
     // email(data[0][0].email,'Surat Keputusan (SK) ijin pemakaman tumpang terbit','Surat Keputusan (SK) ijin pemakaman tumpang telah terbit. Silahkan download/unduh file tersebut melalui link berikut ini : '+text+'')
 
-    res.redirect(`/manajemen_pemakaman_special/ijin/pemakaman_tumpang?cetak=`+data[0][0].juuid)
+    res.redirect(`/manajemen_pemakaman_special/ijin/pemakaman_tumpang`)
   }
 
 })
@@ -1451,18 +1467,19 @@ router.post(`/uploadSKPerpanjangan`,cek_login,upload.fields([{name:'sk_perpanjan
   await sql_enak("perpanjangan")
   .where("id", "=", req.body.id)
   .update(perpanjangan)
+  await catatLog(req, req.body.id, 'perpanjangan', 'Draft SK perpanjangan telah diupload')
   let data = await sql_enak.raw(`SELECT p.id as permohonan_id,p.email ,j.id as jid, j.juuid as juuid  from jenazah j  left join permohonan p on j.id = p.jenazah_id LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id LEFT JOIN perpanjangan p2 on p2.dokument_id = d.id   AND p2.id = (SELECT p3.id  FROM perpanjangan p3 where p3.dokument_id = d.id and p3.status =2 ORDER by p3.id DESC  LIMIT 1)   WHERE  p.deleted = 0 and p.id = p2.permohonan_id  and p2.id =  ${req.body.id}`)
 
   if (jns_permohonan == 0) {
     // notifikasi "SK terbit" tidak dikirim di sini, karena draft SK baru mulai proses TTE
         // email(data[0][0].email,'Surat Keputusan (SK) perpanjangan ijin penggunaan tanah makam terbit','Surat Keputusan (SK) perpanjangan ijin penggunaan tanah makam telah terbit. Silahkan download/unduh file tersebut melalui link berikut ini : '+text+'')
 
-    res.redirect(`/manajemen_pemakaman_special/ijin/perpanjangan/pemakaman?cetak=`+data[0][0].juuid)
+    res.redirect(`/manajemen_pemakaman_special/ijin/perpanjangan/pemakaman`)
   } else  if (jns_permohonan == 4) {
     // notifikasi "SK terbit" tidak dikirim di sini, karena draft SK baru mulai proses TTE
         // email(data[0][0].email,'Surat Keputusan (SK) perpanjangan ijin pemakaman tumpang terbit','Surat Keputusan (SK) perpanjangan ijin pemakaman tumpang telah terbit. Silahkan download/unduh file tersebut melalui link berikut ini : '+text+'')
 
-    res.redirect(`/manajemen_pemakaman_special/ijin/perpanjangan/pemakaman_tumpang?cetak=`+data[0][0].juuid)
+    res.redirect(`/manajemen_pemakaman_special/ijin/perpanjangan/pemakaman_tumpang`)
 }
 })
 module.exports = router;

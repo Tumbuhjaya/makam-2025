@@ -335,44 +335,45 @@ WHERE mt.deleted = 0      AND j2.tanggal_meninggal <= DATE_SUB(CURDATE(), INTERV
   // console.log(data[0][0]);
   res.render('content-backoffice/manajemen_data_jenazah/edit_special',{id:req.params.id ,tujuan:req.params.tujuan,kel_pemohon:kel_pemohon[0],kel_jenazah:kel_jenazah[0], data:data[0],kec:kec[0],lokasi:lokasi[0],blok:blok[0],sub_blok:x,no_liang:no_liang[0]}); 
 });
-router.get('/penandatangan', cek_login,async function(req, res) {
-  let data = await sql_enak.raw(`SELECT * FROM penandatangan p WHERE p.deleted  = 0`)
-  res.render('content-backoffice/manajemen_penandatangan/list',{data:data[0]}); 
-});
+// CRUD master penandatangan tidak dipakai lagi: penandatangan diambil dari tabel user (menu sudah dikomentari di header.ejs)
+// router.get('/penandatangan', cek_login,async function(req, res) {
+//   let data = await sql_enak.raw(`SELECT * FROM penandatangan p WHERE p.deleted  = 0`)
+//   res.render('content-backoffice/manajemen_penandatangan/list',{data:data[0]}); 
+// });
 
-router.get('/penandatangan/insert', cek_login,async function(req, res) {
-  res.render('content-backoffice/manajemen_penandatangan/insert'); 
-});
+// router.get('/penandatangan/insert', cek_login,async function(req, res) {
+//   res.render('content-backoffice/manajemen_penandatangan/insert'); 
+// });
 
-router.get('/penandatangan/edit/:id', cek_login,async function(req, res) {
-  let data = await sql_enak.raw(`SELECT * FROM penandatangan p WHERE p.deleted  = 0 and p.id = ${req.params.id}`)
+// router.get('/penandatangan/edit/:id', cek_login,async function(req, res) {
+//   let data = await sql_enak.raw(`SELECT * FROM penandatangan p WHERE p.deleted  = 0 and p.id = ${req.params.id}`)
 
-  res.render('content-backoffice/manajemen_penandatangan/edit',{data:data[0]}); 
-});
-router.post('/penandatangan/insert',cek_login,async function (req,res) {
-  let post = req.body
-  await sql_enak("penandatangan").insert(post).then(function (data) {
-    res.redirect(`/manajemen_master/penandatangan`)
-  }).catch(function (err) {
-    res.json({res:500,err})
-  })
-})
-router.post('/penandatangan/edit',cek_login,async function (req,res) {
-  let post = req.body
-  await sql_enak("penandatangan").where("id", "=", req.body.id).update(post).then(function (data) {
-    res.redirect(`/manajemen_master/penandatangan`)
-  }).catch(function (err) {
-    res.json({res:500,err})
-  })
-})
+//   res.render('content-backoffice/manajemen_penandatangan/edit',{data:data[0]}); 
+// });
+// router.post('/penandatangan/insert',cek_login,async function (req,res) {
+//   let post = req.body
+//   await sql_enak("penandatangan").insert(post).then(function (data) {
+//     res.redirect(`/manajemen_master/penandatangan`)
+//   }).catch(function (err) {
+//     res.json({res:500,err})
+//   })
+// })
+// router.post('/penandatangan/edit',cek_login,async function (req,res) {
+//   let post = req.body
+//   await sql_enak("penandatangan").where("id", "=", req.body.id).update(post).then(function (data) {
+//     res.redirect(`/manajemen_master/penandatangan`)
+//   }).catch(function (err) {
+//     res.json({res:500,err})
+//   })
+// })
 
-router.get('/penandatangan/hapus/:id',cek_login,async function (req,res) {
-  await sql_enak("penandatangan")
-  .where("id", "=", req.params.id)
-  .update({deleted:1,thisKeyIsSkipped: undefined,}).then(function (data) {
-    res.redirect(`/manajemen_master/penandatangan`)
-  }).catch(function (err) {
-    res.json({res:500,err})
-  })
-})
+// router.get('/penandatangan/hapus/:id',cek_login,async function (req,res) {
+//   await sql_enak("penandatangan")
+//   .where("id", "=", req.params.id)
+//   .update({deleted:1,thisKeyIsSkipped: undefined,}).then(function (data) {
+//     res.redirect(`/manajemen_master/penandatangan`)
+//   }).catch(function (err) {
+//     res.json({res:500,err})
+//   })
+// })
 module.exports = router;

@@ -120,7 +120,11 @@
                   <td><%= data[i].nama_tpu %></td>
                   <td><%= data[i].blok %></td>
                   <td><%= data[i].sub_blok %></td>
-                  <td>Value masa berlaku Ijin</td>
+                  <td>
+                    <% if (data[i].tanggal_berlaku_surat) { %>
+                      <span class="label label-<%= data[i].kadaluarsa == '0' ? 'success' : 'danger' %>"><%= data[i].tanggal_berlaku_surat %></span>
+                    <% } %>
+                  </td>
                 </tr>
               <% } %>
             </tbody>
@@ -154,7 +158,7 @@
             <label for="" class="col-sm-3 control-label">Passphrase</label>
             <div class="col-sm-9">
               <div style="width: 100%;position: relative;">
-                <input type="password" class="form-control" id="passpharse" aria-describedby="" autocomplete="off" required>
+                <input type="password" class="form-control" id="passphrase" aria-describedby="" autocomplete="off" required>
                 <i class="fa fa-eye-slash" id="iconne" aria-hidden="true" style="position: absolute;right:10px;top:8px;font-size: 16px;cursor: pointer;" onclick="myFunction()"></i>
               </div>
             </div>
@@ -188,14 +192,7 @@
                     <th>Pengguna</th>
                   </tr>
                 </thead>
-                <tbody>
-                  <tr>
-                    <td>1.</td>
-                    <td>-</td>
-                    <td>-</td>
-                    <td>-</td>
-                  </tr>
-                </tbody>
+                <tbody></tbody>
               </table>
             </div>
           </div>
@@ -207,12 +204,13 @@
     </div>
   </div>
 </div>
+
 <% include ../../template-backoffice/footer.ejs %>
 
 <script type="text/javascript">
   function myFunction() {
       $("#iconne").toggleClass("fa fa-eye-slash fa fa-eye");
-      var x = document.getElementById("passpharse");
+      var x = document.getElementById("passphrase");
       if (x.type === "password") {
         x.type = "text";
       } else {
@@ -220,9 +218,9 @@
       }
     }
 
+  // filter keyword: pencarian client-side pada tabel (data sudah dirender di server)
   function cari() {
-    let status = $('#verifikasi').val()
-    location.href = `/manajemen_pemakaman_special/pemakaman?status=${status}`
+    $('#data').DataTable().search($('#cari').val()).draw()
   }
   $(document).ready(function() {
     $('#data').DataTable({
@@ -381,7 +379,7 @@ if (confirm(`Apakah anda akan ${status==0?'mereset':status==1?'membatalkan':'men
      //  tapi dokumen tetap tercatat disetujui; disimpan di komentar di bawah)
      async function cetak_2(params) {
     let nik = $('#nik').val()
-    let passphrase = $('#passpharse').val()
+    let passphrase = $('#passphrase').val()
     if (!nik) {
       alert('NIK penandatangan belum terdaftar. Silahkan isi NIK pada data user terlebih dahulu')
       return
@@ -399,7 +397,7 @@ if (confirm(`Apakah anda akan ${status==0?'mereset':status==1?'membatalkan':'men
     }
     await $.post(rooturl+'/manajemen_penandatanganan_ijin/edit_sk',{id:nomor_sk_id,status_tte:2})
     await $.post(rooturl+'/log/insert', { riwayat: `user menyetujui dokumen ini.`, t: 'nomor_sk', id: nomor_sk_id });
-    $('#modalAutentifikasiTte').modal('toggle')
+    $('.modalTte').modal('hide')
     alert('Sukses')
     location.reload()
 }

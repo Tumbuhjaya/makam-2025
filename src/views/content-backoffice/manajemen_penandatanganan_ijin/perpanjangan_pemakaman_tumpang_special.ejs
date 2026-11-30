@@ -129,12 +129,8 @@
           <h4 class="modal-title" id="myModalLabel">Login Esign BSrE</h4>
         </div>
         <div class="modal-body">
-          <div class="form-group">
-            <label for="" class="col-sm-3 control-label">NIK</label>
-            <div class="col-sm-9">
-                <input type="" class="form-control" id="nik" aria-describedby="" autocomplete="off" required>
-            </div>
-          </div>
+          <!-- NIK diambil dari data user (tabel user), tidak diisi manual -->
+          <input type="hidden" class="form-control" id="nik" value="<%= user.NIK || '' %>" autocomplete="off">
 
           <div class="form-group">
             <label for="" class="col-sm-3 control-label">Passphrase</label>
@@ -151,6 +147,37 @@
     </div>
   </div>
 </div>
+<div class="modal fade modalInfo" tabindex="-1" role="dialog" aria-labelledby="myLargeModalLabel">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content modal-dialog-centered">
+        <div class="modal-header">
+          <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+          <h4 class="modal-title">Riwayat Dokumen</h4>
+        </div>
+        <div class="modal-body">
+          <div class="row">
+            <div class="col-md-12 col-lg-12">
+              <table class="table table-bordered" id="table_log">
+                <thead>
+                  <tr>
+                    <th>No.</th>
+                    <th>Tanggal/Waktu</th>
+                    <th>Riwayat</th>
+                    <th>Pengguna</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-dark btn-embossed" data-dismiss="modal">Tutup</button>
+        </div>
+    </div>
+  </div>
+</div>
+
 <% include ../../template-backoffice/footer.ejs %>
 
 <script type="text/javascript">

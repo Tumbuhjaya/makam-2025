@@ -370,9 +370,10 @@ router.get('/pemakaman', cek_login,async function(req, res) {
   if (req.user[0].is_admin==0) {
     o+=` and  m.master_makam_id = ${req.user[0].master_makam_id}`
   }
-  let penandatangan = await sql_enak.raw(`select * from user where deleted = 0 and is_admin in (2,3)`)
+ // daftar penandatangan dimuat lewat $.post('/penandatangan') di view (tabel user), tidak perlu dikirim dari sini
+  // let penandatangan = await sql_enak.raw(`select * from user where deleted = 0 and is_admin in (2,3)`)
  let data = [[]]
-  res.render('content-backoffice/manajemen_ijin/pemakaman',{cetak:req.query.cetak,data:data[0],user:req.user[0],penandatangan:penandatangan[0]}); 
+  res.render('content-backoffice/manajemen_ijin/pemakaman',{cetak:req.query.cetak,data:data[0],user:req.user[0]}); 
 });
 router.post('/list_pemakaman',cek_login,async function(req, res) {
   let o = ''
@@ -787,7 +788,9 @@ LEFT join kelurahan kj2 on kj2.id_kelurahan = j.kel_id    WHERE  j.juuid='${req.
     let val = [data[0][0].makam_id]
     let data2 = await sql_enak.raw(sql,val)
 
-    res.render('content-backoffice/manajemen_ijin/cetak_pemakaman_tumpang',{data:data[0],data2:data2[0],jumlah_perpanjangan:jumlah_perpanjangan[0][0].jumlah_perpanjangan})
+    const kepala_uptd = await sql_enak.raw(`select fullname, jabatan from user where deleted = 0 and is_admin = 2 order by id_user desc limit 1`)
+    const ku = kepala_uptd[0][0] || {}
+    res.render('content-backoffice/manajemen_ijin/cetak_pemakaman_tumpang',{data:data[0],data2:data2[0],jumlah_perpanjangan:jumlah_perpanjangan[0][0].jumlah_perpanjangan,nama_kepala_uptd:ku.fullname||'',jabatan_kepala_uptd:ku.jabatan||''})
 
   }
 })

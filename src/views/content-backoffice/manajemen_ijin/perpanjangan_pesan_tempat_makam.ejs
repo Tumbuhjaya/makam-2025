@@ -208,7 +208,7 @@
           let a = '<select name="penandatangan_id"  class="form-control">'
           a+=  '<option value="">-- Pilih --</option>'
           for (let i = 0; i < data.data.length; i++) {
-              a+=`<option value="${data.data[i].id}" ${data.data[i].id == x.penandatangan_id?'selected':''}>${data.data[i].nama}</option>`
+              a+=`<option value="${data.data[i].id_user}" ${data.data[i].id_user == x.penandatangan_id?'selected':''}>${data.data[i].fullname}</option>`
           }
            a += '</div>'
            $(`#penandatangan_id`).append(a)

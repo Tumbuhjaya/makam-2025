@@ -144,6 +144,7 @@ router.get('/khusus/pj',  cek_login, async function(req, res) {
   when p2.status_pembayaran = 0  then 'Belum Dibayar'
   when p2.status_pembayaran = 1  then 'Sudah Dibayar'
   END as status_pembayaran
+  ,DATE_FORMAT(p2.tanggal_berlaku_surat , '%d-%m-%Y') as tanggal_berlaku_surat,NOW()>p2.tanggal_berlaku_surat as kadaluarsa
   ,CASE 
   when p2.status  = 0  then 'Belum Diverifikasi'
   when p2.status  = 1  then (SELECT CONCAT('Revisi , ',p2.catatan_revisi)) 
@@ -194,6 +195,7 @@ router.get('/khusus/pt',  cek_login, async function(req, res) {
   when p2.status_pembayaran = 0  then 'Belum Dibayar'
   when p2.status_pembayaran = 1  then 'Sudah Dibayar'
   END as status_pembayaran
+  ,DATE_FORMAT(p2.tanggal_berlaku_surat , '%d-%m-%Y') as tanggal_berlaku_surat,NOW()>p2.tanggal_berlaku_surat as kadaluarsa
   ,CASE 
   when p2.status  = 0  then 'Belum Diverifikasi'
   when p2.status  = 1  then (SELECT CONCAT('Revisi , ',p2.catatan_revisi)) 
@@ -318,6 +320,7 @@ router.get('/khusus/ppj',  cek_login, async function(req, res) {
   when p2.status_pembayaran = 0  then 'Belum Dibayar'
   when p2.status_pembayaran = 1  then 'Sudah Dibayar'
   END as status_pembayaran
+  ,DATE_FORMAT(p2.tanggal_berlaku_surat , '%d-%m-%Y') as tanggal_berlaku_surat,NOW()>p2.tanggal_berlaku_surat as kadaluarsa
   ,CASE 
   when p2.status  = 0  then 'Belum Diverifikasi'
   when p2.status  = 1  then (SELECT CONCAT('Revisi , ',p2.catatan_revisi)) 
