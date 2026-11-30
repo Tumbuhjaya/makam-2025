@@ -459,7 +459,7 @@
     let b = hsl2.data[i].cek=='true' && hsl2.user.is_admin==1?`<li><a class="btn btn-success btn-embossed btn-sm" onclick="restart()" target="_blank" href="/manajemen_pemakaman_special/pemakaman/cetak/${ hsl2.data[i].juuid}" role="button" >Cetak Draft SK</a></li>`:''
     console.log(hsl2.data[i]);
     
-    let c = hsl2.user.is_admin==1 ?`<li><button class="btn btn-info btn-embossed btn-sm upload_sk" role="button" style="margin-right: 0;" data-dokument="${ hsl2.data[i].dokument_id}" data-toggle="modal"  data-target="#exampleModal">Upload Draft SK (TTE)</button></li>`:''
+    let c = hsl2.data[i].periode!=0 && hsl2.user.is_admin==1 ?`<li><button class="btn btn-info btn-embossed btn-sm upload_sk" role="button" style="margin-right: 0;" data-dokument="${ hsl2.data[i].dokument_id}" data-toggle="modal"  data-target="#exampleModal">Upload Draft SK (TTE)</button></li>`:''
     let d = hsl2.data[i].sk&&hsl2.data[i].status_tte==2?`<li><a href="/foto/${ hsl2.data[i].sk}" class="btn btn-dark btn-sm btn-embossed" download>Download SK (TTE)</a></li>`:''
     // Upload SK TTE: muncul setelah draft SK disetujui Ka. UPTD (status_tte = 2), untuk pengelola TPU / superadmin -> kirim email "SK terbit"
     let upload_tte = hsl2.data[i].sk && hsl2.data[i].status_tte==2 && (hsl2.user.is_admin==0 || hsl2.user.is_admin==1) ?`<li><button class="btn btn-success btn-embossed btn-sm upload_sk_tte" role="button" style="margin-right: 0;" data-dokument="${ hsl2.data[i].dokument_id}" data-toggle="modal" data-target="#modalUploadSkTte">Upload SK TTE</button></li>`:''

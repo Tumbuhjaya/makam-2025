@@ -17,44 +17,51 @@
     <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
       <div class="panel">
         <div class="panel-header header-line">
-          <div class="alert alert-danger" role="alert">
-            <h6><strong>Pencarian berdasarkan status permohonan</strong></h6>
-            <div class="row">
-              <div class="col-md-12 col-lg-12">
-                <select name="" id="verifikasi" class="form-control">
-                  <option value="" >-- Pilih --</option>
-                    <option value="0" <%= status === '0' ? 'selected':''%>>Belum Diverifikasi</option>
-                    <option value="1" <%= status === '1' ? 'selected':''%>>Revisi</option>
-                    <option value="4" <%= status === '4' ? 'selected':''%>>Di Revisi oleh User </option>
-                    <!-- <option value="3" <%= status == 3 ? 'selected':''%>>Dibatalkan</option> -->
-                </select>
+          <div class="alert alert-success" role="alert">
+            <h5><strong>Filter data :</strong></h5>
+            <hr>
 
-                <button class="btn btn-primary btn-embossed" onclick="cari()" style="margin-top: 15px;">Cari</button>
+            <div class="form-horizontal">
+              <!-- <div class="form-group">
+                <label for="" class="col-sm-3 control-label">Tanggal Permohonan</label>
+                <div class="col-sm-4">
+                  <input type="text"  class="form-control" id="mulai" placeholder="Tanggal Awal">
+                </div>
+                <div class="col-sm-5">
+                  <input type="text"  class="form-control" id="akhir" placeholder="Tanggal Akhir">
+                </div>
+              </div> -->
+
+              <div class="form-group">
+                <label for="" class="col-sm-3 control-label">Keyword</label>
+                <div class="col-sm-9">
+                  <input type="text"  class="form-control" id="cari" placeholder="Nama Ahli Waris, Nama Jenazah, Nama TPU">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <div class="col-sm-offset-3 col-sm-9">
+                  <button type="submit" class="btn btn-dark btn-embossed" onclick="cari()">Filter</button>
+                </div>
               </div>
             </div>
           </div>
 
-           <a class="btn btn-primary btn-embossed" href="<%= typeof tambah_url !== 'undefined' ? tambah_url : '/manajemen_pemakaman_special/pemakaman/insert' %>" role="button"><i class="fa fa-plus" aria-hidden="true"></i>Tambah Data</a>
+            <!-- <a class="btn btn-primary btn-embossed" href="<%= typeof tambah_url !== 'undefined' ? tambah_url : '/manajemen_pemakaman_special/pemakaman/insert' %>" role="button"><i class="fa fa-plus" aria-hidden="true"></i>Tambah Data</a> -->
               <!-- <button class="btn btn-primary btn-block" data-toggle="modal" data-target="#exampleModal" >Daftar Permohonan</button> -->
-          </div>
+        </div>
         <div class="panel-content pagination2 table-responsive">
           <table class="table table-bordered table-striped table-hover" id="data">
             <thead>
               <tr>
                 <th class="header" rowspan="2">No.</th>
-                            <th class="header" rowspan="2" style="min-width: 260px;">Option</th>
-                      <th class="header" rowspan="2" style="min-width: 150px;">Status TTE</th>
-                <th class="header" rowspan="2">Tanggal Permohonan</th>
-                <!-- <th class="header" rowspan="2" style="min-width: 100px;">Kode Registrasi</th> -->
+                <th class="header" rowspan="2" style="min-width: 260px;">Option</th>
+                <th class="header" rowspan="2" style="min-width: 150px;">Status TTE</th>
                 <th class="header" rowspan="2" style="min-width: 150px;">Nama Pemohon/Ahli Waris</th>
                 <th class="header" rowspan="2" style="min-width: 150px;">Nama Jenazah</th>
                 <th class="header" colspan="2" style="text-align: center;">Tanggal</th>
-                <!-- <th class="header" rowspan="2" style="text-align: center;">Tanggal Dimakamkan</th> -->
                 <th class="header" colspan="4" style="text-align: center;">Lokasi Pemakaman</th>
-                <th class="header" colspan="3" style="text-align: center;">Retribusi & Pembayaran</th>
-                <th class="header" rowspan="2" style="min-width: 100px;">Status Permohonan</th>
-
-                <!-- <th class="header" rowspan="2" style="min-width: 100px;">Option</th> -->
+                <th class="header" rowspan="2" style="min-width: 100px;">Masa Berlaku Perijinan Sampai Dengan</th>
               </tr>
 
               <tr>
@@ -64,67 +71,59 @@
                 <th class="header" style="min-width: 50px;">Lokasi</th>
                 <th class="header" style="min-width: 50px;">Blok</th>
                 <th class="header" style="min-width: 50px;">Sub Blok</th>
-                <th class="header" style="min-width: 100px;">Retribusi</th>
-                <th class="header" style="min-width: 100px;">Kode Billing</th>
-                <th class="header" style="min-width: 100px;">Status</th>
               </tr>
             </thead>
             
-      <tbody>
-  <% for(let i = 0; i < data.length; i++) { %>
-    <tr>
-      <td><%= i + 1 %></td>
-      
-      <td>
-        <center>
-          <ul class="list-inline" style="text-align: center; margin-bottom:5px">
-            <% if(data[i].status_tte == 0){%>
-              <li><button class="btn btn-success btn-embossed btn-sm" role="button"  onclick="ubah_status('<%=data[i].dokument_id%>',2,'<%=data[i].sk%>')"  data-toggle="modal" data-target=".modalTte" style="margin-right:0;">Disetujui</button></li>
-              <li><button class="btn btn-danger btn-embossed btn-sm" role="button"  onclick="ubah_status('<%=data[i].dokument_id%>',1)"  style="margin-right:0;">Dibatalkan</button></li>
-              <%}%>
-              <li><button class="btn btn-info btn-embossed btn-sm" role="button" onclick="ubah_id('<%=data[i].dokument_id%>')"  data-toggle="modal" data-target=".modalInfo" style="margin-right:0;">Info</button></li>
+            <tbody>
+              <% for(let i = 0; i < data.length; i++) { %>
+                <tr>
+                  <td><%= i + 1 %></td>
+                  
+                  <td>
+                    <center>
+                      <ul class="list-inline" style="text-align: center; margin-bottom:5px">
+                        <% if(data[i].status_tte == 0){%>
+                          <li><button class="btn btn-success btn-embossed btn-sm" role="button"  onclick="ubah_status('<%=data[i].dokument_id%>',2,'<%=data[i].sk%>')"  data-toggle="modal" data-target=".modalTte" style="margin-right:0;">Disetujui</button></li>
+                          <li><button class="btn btn-danger btn-embossed btn-sm" role="button"  onclick="ubah_status('<%=data[i].dokument_id%>',1)"  style="margin-right:0;">Dibatalkan</button></li>
+                          <%}%>
+                          <li><button class="btn btn-info btn-embossed btn-sm" role="button" onclick="ubah_id('<%=data[i].dokument_id%>')"  data-toggle="modal" data-target=".modalInfo" style="margin-right:0;">Info</button></li>
                           <% if(data[i].status_tte == 2){%>
-                            <li><a class="btn btn-dark btn-embossed btn-sm" target="_blank"  onclick="cetak('<%=data[i].sk%>')"  role="button" style="margin-right:0;">Download SK</a></li>
-              <%}%>
+                          <li><a class="btn btn-dark btn-embossed btn-sm" target="_blank"  onclick="cetak('<%=data[i].sk%>')"  role="button" style="margin-right:0;">Download SK</a></li>
+                          <%}%>
+                      </ul>
 
-          </ul>
+                      <ul class="list-inline" style="text-align: center;">
+                        <% if (data[i].cek == 'true' && user.is_admin == 1 && data[i].status_tte == 2) { %>
+                          <li>
+                            <a class="btn btn-dark btn-embossed btn-sm" target="_blank" onclick="cetak('<%= data[i].sk %>')" role="button" style="margin-right:0;">Download SK</a>
+                          </li>
+                        <% } %>
+                      </ul>
+                    </center>
+                  </td>
 
-          <ul class="list-inline" style="text-align: center;">
-            <% if (data[i].cek == 'true' && user.is_admin == 1 && data[i].status_tte == 2) { %>
-              <li>
-                <a class="btn btn-dark btn-embossed btn-sm" target="_blank" onclick="cetak('<%= data[i].sk %>')" role="button" style="margin-right:0;">Download SK</a>
-              </li>
-            <% } %>
-          </ul>
-        </center>
-      </td>
+                  <td>
+                    <% if (data[i].status_tte == 0) { %>
+                      <span class="badge badge-dark">Belum disetujui</span>
+                    <% } else if (data[i].status_tte == 2) { %>
+                      <span class="badge badge-success">Disetujui</span>
+                    <% } else { %>
+                      <span class="badge badge-danger">Dibatalkan</span>
+                    <% } %>
+                  </td>
 
-      <td>
-        <% if (data[i].status_tte == 0) { %>
-          <span class="badge badge-dark">Belum disetujui</span>
-        <% } else if (data[i].status_tte == 2) { %>
-          <span class="badge badge-success">Disetujui</span>
-        <% } else { %>
-          <span class="badge badge-danger">Dibatalkan</span>
-        <% } %>
-      </td>
-
-      <td><%= data[i].inserted %></td>
-      <td><%= data[i].nama_ahli_waris %></td>
-      <td><%= data[i].nama_jenazah %></td>
-      <td><%= data[i].tanggal_meninggal %></td>
-      <td><%= data[i].tanggal_dimakamkan %></td>
-      <td><%= data[i].kecamatan_tpu %></td>
-      <td><%= data[i].nama_tpu %></td>
-      <td><%= data[i].blok %></td>
-      <td><%= data[i].sub_blok %></td>
-      <td><%= data[i].retribusi %></td>
-      <td><%= data[i].kode_billing %></td>
-      <td><%= data[i].status_pembayaran %></td>
-      <td><%= (data[i].status_permohonan == null) ? 'Revisi' : data[i].status_permohonan %></td>
-    </tr>
-  <% } %>
-</tbody>
+                  <td><%= data[i].nama_ahli_waris %></td>
+                  <td><%= data[i].nama_jenazah %></td>
+                  <td><%= data[i].tanggal_meninggal %></td>
+                  <td><%= data[i].tanggal_dimakamkan %></td>
+                  <td><%= data[i].kecamatan_tpu %></td>
+                  <td><%= data[i].nama_tpu %></td>
+                  <td><%= data[i].blok %></td>
+                  <td><%= data[i].sub_blok %></td>
+                  <td>Value masa berlaku Ijin</td>
+                </tr>
+              <% } %>
+            </tbody>
           </table>
         </div>
       </div>
@@ -139,21 +138,25 @@
       <form action="#" method="post"   enctype="application/x-www-form-urlencoded" class="form-horizontal">
         <div class="modal-header">
           <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-          <h4 class="modal-title" id="myModalLabel">Login Esign BSrE</h4>
+          <h4 class="modal-title" id="myModalLabel">Pengesahan Dokumen Dengan TTE</h4>
         </div>
         <div class="modal-body">
-          <div class="form-group">
+          <!-- <div class="form-group">
             <label for="" class="col-sm-3 control-label">NIK</label>
             <div class="col-sm-9">
-                <!-- NIK diambil dari data user (tabel user), sama seperti PJ umum -->
-                <input type="text" class="form-control" id="nik" aria-describedby="" value="<%= user.NIK || '' %>" autocomplete="off" readonly required>
+                
+                
             </div>
-          </div>
+          </div> -->
+          <input type="hidden" class="form-control" id="nik" aria-describedby="" value="<%= user.NIK || '' %>" autocomplete="off" readonly required>
 
           <div class="form-group">
             <label for="" class="col-sm-3 control-label">Passphrase</label>
             <div class="col-sm-9">
+              <div style="width: 100%;position: relative;">
                 <input type="password" class="form-control" id="passpharse" aria-describedby="" autocomplete="off" required>
+                <i class="fa fa-eye-slash" id="iconne" aria-hidden="true" style="position: absolute;right:10px;top:8px;font-size: 16px;cursor: pointer;" onclick="myFunction()"></i>
+              </div>
             </div>
           </div>
         </div>
@@ -165,9 +168,58 @@
     </div>
   </div>
 </div>
+
+<div class="modal fade modalInfo" tabindex="-1" role="dialog" aria-labelledby="myLargeModalLabel">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content modal-dialog-centered">
+        <div class="modal-header">
+          <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+          <h4 class="modal-title" id="myModalLabel">Riwayat Dokumen</h4>
+        </div>
+        <div class="modal-body">
+          <div class="row">
+            <div class="col-md-12 col-lg-12">
+              <table class="table table-bordered" id="table_log">
+                <thead>
+                  <tr>
+                    <th>No.</th>
+                    <th>Tanggal/Waktu</th>
+                    <th>Riwayat</th>
+                    <th>Pengguna</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>1.</td>
+                    <td>-</td>
+                    <td>-</td>
+                    <td>-</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-dark btn-embossed" data-dismiss="modal">Tutup</button>
+          <!-- <button type="submit" class="btn btn-primary">Simpan</button> -->
+        </div>
+    </div>
+  </div>
+</div>
 <% include ../../template-backoffice/footer.ejs %>
 
 <script type="text/javascript">
+  function myFunction() {
+      $("#iconne").toggleClass("fa fa-eye-slash fa fa-eye");
+      var x = document.getElementById("passpharse");
+      if (x.type === "password") {
+        x.type = "text";
+      } else {
+        x.type = "password";
+      }
+    }
+
   function cari() {
     let status = $('#verifikasi').val()
     location.href = `/manajemen_pemakaman_special/pemakaman?status=${status}`
