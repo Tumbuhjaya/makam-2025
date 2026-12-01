@@ -1,5 +1,9 @@
 <% include ../../template-backoffice/header.ejs %>
-
+<style>
+  #table-scroll .force-table-responsive {
+    overflow: hidden;
+  }
+</style>
 <!-- BEGIN PAGE CONTENT -->
 <div class="page-content">
   <div class="header">
@@ -23,19 +27,13 @@
             <thead>
               <tr>
                 <th class="header" rowspan="2">No.</th>
-                                          <th class="header" rowspan="2" style="min-width: 260px;">Option</th>
-                      <th class="header" rowspan="2" style="min-width: 150px;">Status TTE</th>
-                <th class="header" rowspan="2">Tanggal Daftar Perpanjangan</th>
-                <!-- <th class="header" rowspan="2" style="min-width: 100px;">Kode Registrasi</th> -->
+                <th class="header" rowspan="2" style="min-width: 260px;">Option</th>
+                <th class="header" rowspan="2" style="min-width: 150px;">Status TTE</th>
                 <th class="header" rowspan="2" style="min-width: 150px;">Nama Pemohon/Ahli Waris</th>
                 <th class="header" rowspan="2" style="min-width: 150px;">Nama Jenazah</th>
                 <th class="header" colspan="2" style="text-align: center;">Tanggal</th>
-                <!-- <th class="header" rowspan="2" style="text-align: center;">Tanggal Dimakamkan</th> -->
                 <th class="header" colspan="4" style="text-align: center;">Lokasi Pemakaman</th>
-                <th class="header" colspan="3" style="text-align: center;">Retribusi & Pembayaran</th>
-                <th class="header" rowspan="2" style="min-width: 100px;">Status Perpanjangan</th>
-
-                <th class="header" rowspan="2" style="min-width: 100px;">Option</th>
+                <th class="header" rowspan="2" style="min-width: 100px;">Masa Berlaku Perijinan Sampai Dengan</th>
               </tr>
 
               <tr>
@@ -45,9 +43,6 @@
                 <th class="header" style="min-width: 50px;">Lokasi</th>
                 <th class="header" style="min-width: 50px;">Blok</th>
                 <th class="header" style="min-width: 50px;">Sub Blok</th>
-                <th class="header" style="min-width: 100px;">Retribusi</th>
-                <th class="header" style="min-width: 100px;">Kode Billing</th>
-                <th class="header" style="min-width: 100px;">Status</th>
               </tr>
             </thead>
             
@@ -55,40 +50,39 @@
               <%for(let i = 0 ;i<data.length ; i++){%>
               <tr>
                 <td><%=i+1%></td>
-                         <td>
-        <center>
-          <ul class="list-inline" style="text-align: center; margin-bottom:5px">
-            <% if(data[i].status_tte == 0){%>
-              <li><button class="btn btn-success btn-embossed btn-sm" role="button"  onclick="ubah_status('<%=data[i].perpanjangan_id%>',2,'<%=data[i].sk_perpanjangan%>')"  data-toggle="modal" data-target=".modalTte" style="margin-right:0;">Disetujui</button></li>
-              <li><button class="btn btn-danger btn-embossed btn-sm" role="button"  onclick="ubah_status('<%=data[i].perpanjangan_id%>',1)"  style="margin-right:0;">Dibatalkan</button></li>
-              <%}%>
-              <li><button class="btn btn-info btn-embossed btn-sm" role="button" onclick="ubah_id('<%=data[i].perpanjangan_id%>')"  data-toggle="modal" data-target=".modalInfo" style="margin-right:0;">Info</button></li>
-                          <% if(data[i].status_tte == 2){%>
-                            <li><a class="btn btn-dark btn-embossed btn-sm" target="_blank"  onclick="cetak('<%=data[i].sk_perpanjangan%>')"  role="button" style="margin-right:0;">Download SK</a></li>
-              <%}%>
+                <td>
+                  <center>
+                    <ul class="list-inline" style="text-align: center; margin-bottom:5px">
+                      <% if(data[i].status_tte == 0){%>
+                        <li><button class="btn btn-success btn-embossed btn-sm" role="button"  onclick="ubah_status('<%=data[i].perpanjangan_id%>',2,'<%=data[i].sk_perpanjangan%>')"  data-toggle="modal" data-target=".modalTte" style="margin-right:0;">Disetujui</button></li>
+                        <li><button class="btn btn-danger btn-embossed btn-sm" role="button"  onclick="ubah_status('<%=data[i].perpanjangan_id%>',1)"  style="margin-right:0;">Dibatalkan</button></li>
+                        <%}%>
+                        <li><button class="btn btn-info btn-embossed btn-sm" role="button" onclick="ubah_id('<%=data[i].perpanjangan_id%>')"  data-toggle="modal" data-target=".modalInfo" style="margin-right:0;">Info</button></li>
+                        <% if(data[i].status_tte == 2){%>
+                          <li><a class="btn btn-dark btn-embossed btn-sm" target="_blank"  onclick="cetak('<%=data[i].sk_perpanjangan%>')"  role="button" style="margin-right:0;">Download SK</a></li>
+                        <%}%>
 
-          </ul>
+                    </ul>
 
-          <ul class="list-inline" style="text-align: center;">
-            <% if (data[i].cek == 'true' && user.is_admin == 1 && data[i].status_tte == 2) { %>
-              <li>
-                <a class="btn btn-dark btn-embossed btn-sm" target="_blank" onclick="cetak('<%= data[i].sk_perpanjangan %>')" role="button" style="margin-right:0;">Download SK</a>
-              </li>
-            <% } %>
-          </ul>
-        </center>
-      </td>
+                    <ul class="list-inline" style="text-align: center;">
+                      <% if (data[i].cek == 'true' && user.is_admin == 1 && data[i].status_tte == 2) { %>
+                        <li>
+                          <a class="btn btn-dark btn-embossed btn-sm" target="_blank" onclick="cetak('<%= data[i].sk_perpanjangan %>')" role="button" style="margin-right:0;">Download SK</a>
+                        </li>
+                      <% } %>
+                    </ul>
+                  </center>
+                </td>
 
-      <td>
-        <% if (data[i].status_tte == 0) { %>
-          <span class="badge badge-dark">Belum disetujui</span>
-        <% } else if (data[i].status_tte == 2) { %>
-          <span class="badge badge-success">Disetujui</span>
-        <% } else { %>
-          <span class="badge badge-danger">Dibatalkan</span>
-        <% } %>
-      </td>
-                <td><%= data[i].inserted_perpanjangan%></td>
+                <td>
+                  <% if (data[i].status_tte == 0) { %>
+                    <center><span class="badge badge-dark">Belum disetujui</span></center>
+                  <% } else if (data[i].status_tte == 2) { %>
+                    <center><span class="badge badge-success">Disetujui</span></center>
+                  <% } else { %>
+                    <center><span class="badge badge-danger">Dibatalkan</span></center>
+                  <% } %>
+                </td>
                 <!-- <td><%= data[i].pin%></td> -->
                 <td><%= data[i].nama_ahli_waris%></td>
                 <td><%= data[i].nama_jenazah%></td>
@@ -98,17 +92,7 @@
                 <td><%= data[i].nama_tpu%></td>
                 <td><%= data[i].blok%></td>
                 <td><%= data[i].sub_blok%></td>
-                <td><%= data[i].retribusi%></td>
-                <td><%= data[i].kode_billing%></td>
-                <td><%= data[i].status_pembayaran%></td>
-                <td><%if(data[i].verifikasi_perpanjangan==2){%>Di setujui<%}else{%>Belum di verifikasi<%}%></td>
-                <td>
-                  <center>
-                    <ul class="list-inline" style="text-align: center;">
-                      <li><a class="btn btn-warning btn-embossed btn-sm" href="/manajemen_pemakaman_special/perpanjangan_pemakaman_tumpang/edit/<%= data[i].juuid%>" role="button" ><i class="fa fa-pencil-square-o" aria-hidden="true"></i></a></li>
-                    </ul>
-                  </center>
-                </td>
+                <td>Value masa berlaku ijin</td>
               </tr>
               <%}%>
             </tbody>
@@ -126,7 +110,7 @@
       <form action="#" method="post"   enctype="application/x-www-form-urlencoded" class="form-horizontal">
         <div class="modal-header">
           <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-          <h4 class="modal-title" id="myModalLabel">Login Esign BSrE</h4>
+          <h4 class="modal-title" id="myModalLabel">Pengesahan Dokumen Dengan TTE</h4>
         </div>
         <div class="modal-body">
           <!-- NIK diambil dari data user (tabel user), tidak diisi manual -->
@@ -135,39 +119,45 @@
           <div class="form-group">
             <label for="" class="col-sm-3 control-label">Passphrase</label>
             <div class="col-sm-9">
-                <input type="password" class="form-control" id="passphrase" aria-describedby="" autocomplete="off" required>
+              <div style="width: 100%;position: relative;">
+                 <input type="password" class="form-control" id="passphrase" aria-describedby="" autocomplete="off" required>
+                 <i class="fa fa-eye-slash" id="iconne" aria-hidden="true" style="position: absolute;right:10px;top:8px;font-size: 16px;cursor: pointer;" onclick="myFunction()"></i>
+              </div>
+               
             </div>
           </div>
         </div>
         <div class="modal-footer">
           <!-- <button type="button" class="btn btn-default" data-dismiss="modal">Close</button> -->
-          <button type="button" class="btn btn-primary" onclick="cetak_2()">Simpan</button>
+          <button type="button" class="btn btn-success btn-embossed" onclick="cetak_2()">Simpan</button>
         </div>
       </form>
     </div>
   </div>
 </div>
 <div class="modal fade modalInfo" tabindex="-1" role="dialog" aria-labelledby="myLargeModalLabel">
-  <div class="modal-dialog" role="document">
+  <div class="modal-dialog modal-lg" role="document">
     <div class="modal-content modal-dialog-centered">
         <div class="modal-header">
           <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-          <h4 class="modal-title">Riwayat Dokumen</h4>
+           <h4 class="modal-title" id="myModalLabel">Riwayat Pengesahan Dokumen</h4>
         </div>
         <div class="modal-body">
           <div class="row">
-            <div class="col-md-12 col-lg-12">
-              <table class="table table-bordered" id="table_log">
-                <thead>
-                  <tr>
-                    <th>No.</th>
-                    <th>Tanggal/Waktu</th>
-                    <th>Riwayat</th>
-                    <th>Pengguna</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
+            <div class="col-md-12 col-lg-12" id="table-scroll">
+              <div class="table-responsive pagination2">
+                <table class="table table-bordered" id="table_log">
+                  <thead>
+                    <tr>
+                      <th class="text-center">No.</th>
+                      <th class="text-center">Tanggal/Waktu</th>
+                      <th class="text-center">Riwayat Aktifitas</th>
+                      <th class="text-center">User</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>  
             </div>
           </div>
         </div>
@@ -183,9 +173,7 @@
 <script type="text/javascript">
   let nomor_sk_id = ''
 let file =''
-
-  $(document).ready(function() {
-     function myFunction() {
+  function myFunction() {
       $("#iconne").toggleClass("fa fa-eye-slash fa fa-eye");
       var x = document.getElementById("passphrase");
       if (x.type === "password") {
@@ -194,6 +182,8 @@ let file =''
         x.type = "password";
       }
     }
+  $(document).ready(function() {
+     
     
     // $(`.upload_sk`).click(function () {
     //   let x = $('.upload_sk').data('dokument')

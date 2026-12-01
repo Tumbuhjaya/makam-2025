@@ -8,6 +8,10 @@
   .pagination{
     margin:0;
   }
+
+  #table-scroll .force-table-responsive {
+    overflow: hidden;
+  }
 </style>
 <!-- BEGIN PAGE CONTENT -->
 <div class="page-content">
@@ -263,7 +267,7 @@
             <div class="col-sm-9">
             </div>
           </div> -->
-                          <input type="hidden" class="form-control" id="NIK" aria-describedby="" value="<%=user.NIK%>" autocomplete="off" required>
+          <input type="hidden" class="form-control" id="NIK" aria-describedby="" value="<%=user.NIK%>" autocomplete="off" required>
 
           <div class="form-group">
             <label for="" class="col-sm-3 control-label">Passphrase</label>
@@ -277,7 +281,7 @@
         </div>
         <div class="modal-footer">
           <!-- <button type="button" class="btn btn-default" data-dismiss="modal">Close</button> -->
-          <button type="button" class="btn btn-primary btn-embossed" onclick="cetak_2()">Setujui</button>
+          <button type="button" class="btn btn-success btn-embossed" onclick="cetak_2()">Simpan</button>
         </div>
       </form>
     </div>
@@ -285,33 +289,35 @@
 </div>
 
 <div class="modal fade modalInfo" tabindex="-1" role="dialog" aria-labelledby="myLargeModalLabel">
-  <div class="modal-dialog" role="document">
+  <div class="modal-dialog modal-lg" role="document">
     <div class="modal-content modal-dialog-centered">
         <div class="modal-header">
           <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-          <h4 class="modal-title" id="myModalLabel">Riwayat Dokumen</h4>
+          <h4 class="modal-title" id="myModalLabel">Riwayat Pengesahan Dokumen</h4>
         </div>
         <div class="modal-body">
           <div class="row">
-            <div class="col-md-12 col-lg-12">
-              <table class="table table-bordered" id="table_log">
-                <thead>
-                  <tr>
-                    <th>No.</th>
-                    <th>Tanggal/Waktu</th>
-                    <th>Riwayat</th>
-                    <th>Pengguna</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>1.</td>
-                    <td>-</td>
-                    <td>-</td>
-                    <td>-</td>
-                  </tr>
-                </tbody>
-              </table>
+            <div class="col-md-12 col-lg-12" id="table-scroll">
+              <div class="table-responsive pagination2">
+                <table class="table table-bordered" id="table_log">
+                  <thead>
+                    <tr>
+                      <th class="text-center">No.</th>
+                      <th class="text-center">Tanggal/Waktu</th>
+                      <th class="text-center">Riwayat Aktifitas</th>
+                      <th class="text-center">User</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>1.</td>
+                      <td>-</td>
+                      <td>-</td>
+                      <td>-</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>
