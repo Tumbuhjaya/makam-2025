@@ -540,6 +540,8 @@ router.post('/perpanjangan/pemakaman_special', cek_login, async function(req, re
         WHEN p2.status = 3 THEN 'Dibatalkan'
         WHEN p2.status = 4 THEN 'Telah di revisi user'
     END AS status_permohonan,
+    DATE_FORMAT(p2.tanggal_berlaku_surat, '%d-%m-%Y') AS tanggal_berlaku_surat,
+    NOW() > p2.tanggal_berlaku_surat AS kadaluarsa,
     DATE_FORMAT(j.inserted, '%d-%m-%Y') AS inserted,
     DATE_FORMAT(j.tanggal_meninggal, '%d-%m-%Y') AS tanggal_meninggal,
     DATE_FORMAT(j.tanggal_dimakamkan, '%d-%m-%Y') AS tanggal_dimakamkan,

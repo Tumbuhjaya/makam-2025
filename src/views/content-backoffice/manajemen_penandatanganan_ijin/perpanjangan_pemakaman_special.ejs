@@ -93,7 +93,11 @@
                 <td><%= data[i].nama_tpu||''%></td>
                 <td><%= data[i].blok||''%></td>
                 <td><%= data[i].sub_blok||''%></td>
-                <td>Value masa berlaku ijin</td>
+                <td>
+                  <% if (data[i].tanggal_berlaku_surat) { %>
+                    <span class="label label-<%= data[i].kadaluarsa ? 'danger' : 'success' %>"><%= data[i].tanggal_berlaku_surat %></span>
+                  <% } %>
+                </td>
               </tr>
               <%}%>
             </tbody>
