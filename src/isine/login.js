@@ -58,7 +58,9 @@ function(req, username, password, done) {
 }));
 
 // ========== Google Strategy ==========
-passport.use(new GoogleStrategy({
+// Hanya aktif jika kredensial Google diisi di environment
+const googleEnabled = !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && process.env.GOOGLE_CALLBACK_URL);
+if (googleEnabled) passport.use(new GoogleStrategy({
     clientID: process.env.GOOGLE_CLIENT_ID,
     clientSecret: process.env.GOOGLE_CLIENT_SECRET,
     callbackURL: process.env.GOOGLE_CALLBACK_URL
@@ -105,16 +107,18 @@ passport.deserializeUser(function(user, done) {
 });
 
 // ========== Routes ==========
-router.get('/auth/google',
-    passport.authenticate('google', { scope: ['https://www.googleapis.com/auth/userinfo.email'] })
-);
+if (googleEnabled) {
+    router.get('/auth/google',
+        passport.authenticate('google', { scope: ['https://www.googleapis.com/auth/userinfo.email'] })
+    );
 
-router.get('/auth/google/callback',
-    passport.authenticate('google', { failureRedirect: '/' }),
-    function(req, res) {
-        res.redirect("/izin_pemanfaatan_ruang");
-    }
-);
+    router.get('/auth/google/callback',
+        passport.authenticate('google', { failureRedirect: '/' }),
+        function(req, res) {
+            res.redirect("/izin_pemanfaatan_ruang");
+        }
+    );
+}
 
 router.get('/', function(req, res) {
     var tujuan = req.flash('tujuan');
