@@ -573,6 +573,7 @@ app.get('/',async function (req, res) {
       AND EXISTS (
         SELECT 1 FROM perpanjangan p2
         WHERE p2.dokument_id = d.id
+          AND p2.deleted = 0
           AND p2.status = 2
           AND p2.tanggal_berlaku_surat ${operator} CURRENT_DATE()
       )`
@@ -632,33 +633,29 @@ app.get('/getJumlahLiang',async function (req,res) {
       LEFT JOIN jenazah j ON j.permohonan_id = p.id
       LEFT JOIN dokument d ON d.jenazah_id = j.id
       LEFT JOIN makam m ON m.id = j.makam_id
-      LEFT JOIN perpanjangan p2 ON p2.dokument_id = d.id AND p2.status = 2 AND p2.tanggal_berlaku_surat >= '${date}'
-       left join master_makam mm on mm.id = m.master_makam_id WHERE mm.kategori_tpu =0 and  m.status_makam = 2
+      left join master_makam mm on mm.id = m.master_makam_id WHERE mm.kategori_tpu =0 and  m.status_makam = 2
           AND p.jns_pemakaman = 0
           AND m.deleted = 0
-          AND p2.dokument_id IS NOT NULL ${x})+(SELECT count(*) as total FROM makam_tambahan mt left join makam m on m.id = mt.makam_id  left join jenazah j on j.makam_id = mt.id and j.kategori_tpu = 1
+          AND EXISTS (SELECT 1 FROM perpanjangan p2 WHERE p2.dokument_id = d.id AND p2.deleted = 0 AND p2.status = 2 AND p2.tanggal_berlaku_surat >= '${date}') ${x})+(SELECT count(*) as total FROM makam_tambahan mt left join makam m on m.id = mt.makam_id  left join jenazah j on j.makam_id = mt.id and j.kategori_tpu = 1
 left join permohonan p on p.jenazah_id = j.id and p.deleted = 0
 left join dokument d on d.jenazah_id = j.id and d.deleted = 0 
-      LEFT JOIN perpanjangan p2 ON p2.dokument_id = d.id AND p2.status = 2 AND p2.tanggal_berlaku_surat >= '${date}'
       WHERE  p.jns_pemakaman = 0
           AND m.deleted = 0
-          AND p2.dokument_id IS NOT NULL) AS total`,async function (err, liang_berlaku, fields) {
+          AND EXISTS (SELECT 1 FROM perpanjangan p2 WHERE p2.dokument_id = d.id AND p2.deleted = 0 AND p2.status = 2 AND p2.tanggal_berlaku_surat >= '${date}')) AS total`,async function (err, liang_berlaku, fields) {
         connection.query(`SELECT (SELECT COUNT(*) 
         FROM permohonan p
         LEFT JOIN jenazah j ON j.permohonan_id = p.id
         LEFT JOIN dokument d ON d.jenazah_id = j.id
         LEFT JOIN makam m ON m.id = j.makam_id
-        LEFT JOIN perpanjangan p2 ON p2.dokument_id = d.id AND p2.status = 2 AND p2.tanggal_berlaku_surat < '${date}'
-         left join master_makam mm on mm.id = m.master_makam_id WHERE mm.kategori_tpu =0 and  m.status_makam = 2
+        left join master_makam mm on mm.id = m.master_makam_id WHERE mm.kategori_tpu =0 and  m.status_makam = 2
             AND p.jns_pemakaman = 0
             AND m.deleted = 0
-            AND p2.dokument_id IS NOT NULL ${x})+(SELECT count(*) as total FROM makam_tambahan mt left join makam m on m.id = mt.makam_id  left join jenazah j on j.makam_id = mt.id and j.kategori_tpu = 1
+            AND EXISTS (SELECT 1 FROM perpanjangan p2 WHERE p2.dokument_id = d.id AND p2.deleted = 0 AND p2.status = 2 AND p2.tanggal_berlaku_surat < '${date}') ${x})+(SELECT count(*) as total FROM makam_tambahan mt left join makam m on m.id = mt.makam_id  left join jenazah j on j.makam_id = mt.id and j.kategori_tpu = 1
 left join permohonan p on p.jenazah_id = j.id and p.deleted = 0
 left join dokument d on d.jenazah_id = j.id and d.deleted = 0 
-      LEFT JOIN perpanjangan p2 ON p2.dokument_id = d.id AND p2.status = 2 AND p2.tanggal_berlaku_surat < CURRENT_DATE()
       WHERE  p.jns_pemakaman = 0
           AND m.deleted = 0
-          AND p2.dokument_id IS NOT NULL) AS total`,async function (err, liang_kadaluarsa, fields) {         
+          AND EXISTS (SELECT 1 FROM perpanjangan p2 WHERE p2.dokument_id = d.id AND p2.deleted = 0 AND p2.status = 2 AND p2.tanggal_berlaku_surat < CURRENT_DATE())) AS total`,async function (err, liang_kadaluarsa, fields) {         
               res.json( {
                 liang_kosong,liang_isi,
                 liang_berlaku,
@@ -686,7 +683,7 @@ app.get('/api/permohonan', cek_login, async function (req, res) {
             LEFT JOIN dokument d ON d.jenazah_id = j.id
             LEFT JOIN makam m ON m.id = j.makam_id
                 left join master_makam mm on mm.id  = j.tpu 
-            LEFT JOIN perpanjangan p2 ON p2.dokument_id = d.id AND p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id) AND p2.status != 2
+            LEFT JOIN perpanjangan p2 ON p2.dokument_id = d.id AND p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) AND p2.status != 2
             WHERE j.deleted = 0 and j.kategori_tpu =0 AND p.deleted = 0 AND p2.status != 2 AND j.verifikasi_perpanjangan = 0 AND p2.status != 3 AND p.deleted = 0 ${o}`);
         const totalItems = countResult[0][0].jml;
         const totalPages = Math.ceil(totalItems / limit);
@@ -702,7 +699,7 @@ app.get('/api/permohonan', cek_login, async function (req, res) {
             LEFT JOIN dokument d ON d.jenazah_id = j.id
             LEFT JOIN makam m ON m.id = j.makam_id
                 left join master_makam mm on mm.id  = j.tpu 
-            LEFT JOIN perpanjangan p2 ON p2.dokument_id = d.id AND p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id) AND p2.status != 2
+            LEFT JOIN perpanjangan p2 ON p2.dokument_id = d.id AND p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) AND p2.status != 2
             WHERE j.deleted = 0 and j.kategori_tpu =0 AND p.deleted = 0 AND p2.status != 2 AND j.verifikasi_perpanjangan = 0 AND p2.status != 3 AND p.deleted = 0 ${o}
             ORDER BY p.id DESC LIMIT ${limit} OFFSET ${startIndex}
         `);
@@ -736,7 +733,7 @@ app.get('/api/permohonan_khusus', cek_login, async function (req, res) {
             LEFT JOIN dokument d ON d.jenazah_id = j.id
             LEFT join makam_tambahan mt on mt.id = j.makam_id and mt.deleted = 0
             LEFT JOIN makam m ON m.id = mt.makam_id
-            LEFT JOIN perpanjangan p2 ON p2.dokument_id = d.id AND p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id) AND p2.status != 2
+            LEFT JOIN perpanjangan p2 ON p2.dokument_id = d.id AND p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) AND p2.status != 2
             WHERE j.deleted = 0 and j.kategori_tpu = 1 AND p.deleted = 0 AND p2.status != 2 AND j.verifikasi_perpanjangan = 0 AND p2.status != 3 AND p.deleted = 0 ${o}
         `);
         const totalItems = countResult[0][0].jml;
@@ -753,7 +750,7 @@ app.get('/api/permohonan_khusus', cek_login, async function (req, res) {
             LEFT join makam_tambahan mt on mt.id = j.makam_id and mt.deleted = 0
             LEFT JOIN makam m ON m.id = mt.makam_id
             left join master_makam mm on mm.id = j.tpu
-            LEFT JOIN perpanjangan p2 ON p2.dokument_id = d.id AND p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id) AND p2.status != 2
+            LEFT JOIN perpanjangan p2 ON p2.dokument_id = d.id AND p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) AND p2.status != 2
             WHERE j.deleted = 0  and j.kategori_tpu = 1  AND p.deleted = 0 AND p2.status != 2 AND j.verifikasi_perpanjangan = 0 AND p2.status != 3 AND p.deleted = 0 ${o}
             ORDER BY p.id DESC LIMIT ${limit} OFFSET ${startIndex}
         `);
@@ -789,7 +786,7 @@ app.get('/api/perpanjangan_khusus', cek_login, async function (req, res) {
             LEFT JOIN dokument d ON d.jenazah_id = j.id
             LEFT join makam_tambahan mt on mt.id = j.makam_id and mt.deleted = 0
             LEFT JOIN makam m ON m.id = mt.makam_id
-            LEFT JOIN perpanjangan p2 ON p2.dokument_id = d.id AND p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id)
+            LEFT JOIN perpanjangan p2 ON p2.dokument_id = d.id AND p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0)
             WHERE j.deleted = 0   and j.kategori_tpu = 1  AND p.deleted = 0 AND j.verifikasi_perpanjangan = 1 ${o} AND p.id = p2.permohonan_id
         `);
         const totalItems = countResult[0][0].jml;
@@ -809,7 +806,7 @@ app.get('/api/perpanjangan_khusus', cek_login, async function (req, res) {
             LEFT join makam_tambahan mt on mt.id = j.makam_id and mt.deleted = 0
             LEFT JOIN makam m ON m.id = mt.makam_id
                         left join master_makam mm on mm.id = j.tpu
-            LEFT JOIN perpanjangan p2 ON p2.dokument_id = d.id AND p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id)
+            LEFT JOIN perpanjangan p2 ON p2.dokument_id = d.id AND p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0)
             WHERE j.deleted = 0   and j.kategori_tpu = 1  AND p.deleted = 0 AND j.verifikasi_perpanjangan = 1 ${o} AND p.id = p2.permohonan_id
             ORDER BY p.id DESC LIMIT ${limit} OFFSET ${startIndex}
         `);
@@ -842,7 +839,7 @@ app.get('/api/perpanjangan', cek_login, async function (req, res) {
             LEFT JOIN permohonan p ON p.jenazah_id = j.id AND p.id = (SELECT MAX(p3.id) FROM permohonan p3 WHERE p3.jenazah_id = j.id AND p3.deleted = 0)
             LEFT JOIN dokument d ON d.jenazah_id = j.id
             LEFT JOIN makam m ON m.id = j.makam_id
-            LEFT JOIN perpanjangan p2 ON p2.dokument_id = d.id AND p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id)
+            LEFT JOIN perpanjangan p2 ON p2.dokument_id = d.id AND p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0)
             WHERE j.deleted = 0 AND p.deleted = 0 AND j.verifikasi_perpanjangan = 1 ${o} AND p.id = p2.permohonan_id
         `);
         const totalItems = countResult[0][0].jml;
@@ -861,7 +858,7 @@ app.get('/api/perpanjangan', cek_login, async function (req, res) {
             LEFT JOIN dokument d ON d.jenazah_id = j.id
             LEFT JOIN makam m ON m.id = j.makam_id
                         left join master_makam mm on mm.id = j.tpu
-            LEFT JOIN perpanjangan p2 ON p2.dokument_id = d.id AND p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id)
+            LEFT JOIN perpanjangan p2 ON p2.dokument_id = d.id AND p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0)
             WHERE j.deleted = 0 AND p.deleted = 0 AND j.verifikasi_perpanjangan = 1 ${o} AND p.id = p2.permohonan_id
             ORDER BY p.id DESC LIMIT ${limit} OFFSET ${startIndex}
         `);
@@ -1024,7 +1021,7 @@ if (req.user[0].is_admin==0) {
   LEFT JOIN master_makam mm ON mm.id = j.tpu
   AND mm.deleted = 0
     LEFT JOIN kecamatan k5 ON k5.id_kecamatan = mm.id_kec 
-      left join perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id)`
+      left join perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0)`
   let sql_non_aktif_khusus = `${sql_a} and p2.status !=2 `
    let sql_aktif_khusus = `${sql_a} and p2.status =2 `
 let permohonan_tumpang_khusus = await sql_enak.raw(`${sql_non_aktif_khusus}
@@ -1048,29 +1045,29 @@ WHERE p.jns_pemakaman =  0 and j.deleted = 0 and p.deleted = 0 and j.kategori_tp
 let ijin_perpanjangan_pemakaman_tumpang_khusus = await sql_enak.raw(`${sql_aktif_khusus}
 WHERE p.jns_pemakaman =  4 and j.deleted = 0 and p.deleted = 0 and j.kategori_tpu = 1  AND p2.status = 2 and (j.verifikasi_perpanjangan =2 or p2.status_perpanjangan = 1)   and p.deleted = 0 ${o}    and p.id = p2.permohonan_id  order by p.id desc`) 
 
-let q = `SELECT COUNT(*) as count from  jenazah j  left join permohonan p on j.id = p.jenazah_id   LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join master_makam m on m.id = j.tpu LEFT JOIN   perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id) 
+let q = `SELECT COUNT(*) as count from  jenazah j  left join permohonan p on j.id = p.jenazah_id   LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join master_makam m on m.id = j.tpu LEFT JOIN   perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) 
  AND p2.status != 2  WHERE p.jns_pemakaman =  0 and j.kategori_tpu = 0  and j.deleted = 0  and p.deleted = 0  AND p2.status != 2 and j.verifikasi_perpanjangan = 0  and j.deleted = 0  and p.deleted = 0 ${o2}  and p2.status !=3  and p.id = p2.permohonan_id  order by p.id desc `
 let permohonan = await sql_enak.raw(q) ;
-  let permohonan_tumpang = await sql_enak.raw(`SELECT COUNT(*) as count  from  jenazah j  left join permohonan p on j.id = p.jenazah_id   LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id LEFT JOIN   perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id) 
+  let permohonan_tumpang = await sql_enak.raw(`SELECT COUNT(*) as count  from  jenazah j  left join permohonan p on j.id = p.jenazah_id   LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id LEFT JOIN   perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) 
  AND p2.status != 2   WHERE p.jns_pemakaman =  4  and j.deleted = 0  and p.deleted = 0  AND p2.status != 2 and j.verifikasi_perpanjangan = 0   and j.deleted = 0  and p.deleted = 0 ${o}  and p2.status !=3   and p.id = p2.permohonan_id  order by p.id desc`)
   let perijinan = await sql_enak.raw(`SELECT COUNT(*) as count   from jenazah j  left join permohonan p on j.id = p.jenazah_id LEFT JOIN dokument d on d.jenazah_id = j.id 
-LEFT JOIN  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id) 
+LEFT JOIN  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) 
   LEFT join makam m on m.id = j.makam_id LEFT JOIN kecamatan k on k.id_kecamatan = m.id_kec  WHERE p.jns_pemakaman = 0 and j.kategori_tpu = 0 and p.deleted = 0 and j.deleted = 0 and p2.status = 2  and p.id = p2.permohonan_id  and p.deleted = 0 ${o} order by p.id desc`)
   let perijinan_tumpang = await sql_enak.raw(`SELECT COUNT(*) as count from jenazah j  left join permohonan p on j.id = p.jenazah_id LEFT JOIN dokument d on d.jenazah_id = j.id 
-LEFT JOIN  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id) 
+LEFT JOIN  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) 
  LEFT join makam m on m.id = j.makam_id LEFT JOIN kecamatan k on k.id_kecamatan = m.id_kec  WHERE p.jns_pemakaman = 4 and  j.kategori_tpu = 0   and p.deleted = 0 and p2.status != 0  and p.id = p2.permohonan_id   and j.deleted = 0 and p.deleted = 0 ${o} order by p.id desc `)
-  let perijinan_pesan = await sql_enak.raw(`SELECT COUNT(*) as count   from  jenazah j  left join permohonan p on j.id = p.jenazah_id   LEFT JOIN dokument d on d.jenazah_id = j.id left join  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id) 
+  let perijinan_pesan = await sql_enak.raw(`SELECT COUNT(*) as count   from  jenazah j  left join permohonan p on j.id = p.jenazah_id   LEFT JOIN dokument d on d.jenazah_id = j.id left join  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) 
    LEFT join makam m on m.id = j.makam_id WHERE p.jns_pemakaman =  2  and j.deleted = 0  and p.deleted = 0 and p2.status = 2   and j.deleted = 0  and p.deleted = 0 ${o}   and p2.status !=3  and p.id = p2.permohonan_id  order by p.id desc`)
-  let perpanjangan =  await sql_enak.raw(`SELECT COUNT(*) as count   from  jenazah j  left join permohonan p on j.id = p.jenazah_id    LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id LEFT JOIN   perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id) 
+  let perpanjangan =  await sql_enak.raw(`SELECT COUNT(*) as count   from  jenazah j  left join permohonan p on j.id = p.jenazah_id    LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id LEFT JOIN   perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) 
    WHERE p.jns_pemakaman =  0  and j.deleted = 0  and p.deleted = 0  and j.verifikasi_perpanjangan =1 ${o}   and p.id = p2.permohonan_id   and p2.status =0 order by p.id desc`)
-  let perpanjangan_tumpang =  await sql_enak.raw(`SELECT COUNT(*) as count   from  jenazah j  left join permohonan p on j.id = p.jenazah_id    LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id LEFT JOIN   perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id) 
+  let perpanjangan_tumpang =  await sql_enak.raw(`SELECT COUNT(*) as count   from  jenazah j  left join permohonan p on j.id = p.jenazah_id    LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id LEFT JOIN   perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) 
    WHERE p.jns_pemakaman =  4  and j.deleted = 0  and p.deleted = 0 and j.verifikasi_perpanjangan =1 ${o}    and p.id = p2.permohonan_id  and  p2.status =0 order by p.id desc`)
-  let perpanjangan_pesan =  await sql_enak.raw(`SELECT COUNT(*) as count   from  jenazah j  left join permohonan p on j.id = p.jenazah_id    LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id LEFT JOIN   perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id) 
+  let perpanjangan_pesan =  await sql_enak.raw(`SELECT COUNT(*) as count   from  jenazah j  left join permohonan p on j.id = p.jenazah_id    LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id LEFT JOIN   perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) 
    WHERE p.jns_pemakaman =  2  and j.deleted = 0  and p.deleted = 0 and j.verifikasi_perpanjangan =1 ${o}    and p.id = p2.permohonan_id  and p2.status !=3 order by p.id desc`)
-    let izin_perpanjangan_makam = await sql_enak.raw(`select count(*) as count from jenazah j  left join permohonan p on j.id = p.jenazah_id LEFT JOIN dokument d on d.jenazah_id = j.id  LEFT JOIN  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id) LEFT join makam m on m.id = j.makam_id LEFT JOIN kecamatan k on k.id_kecamatan = m.id_kec  WHERE p.jns_pemakaman =  0  and j.kategori_tpu = 0  ${o} and p.deleted = 0 and p2.status = 2  and (j.verifikasi_perpanjangan =2 or p2.status_perpanjangan = 1)   and p.id = p2.permohonan_id   and j.deleted = 0 and p.deleted = 0 order by p.id desc `)
-  let izin_perpanjangan_tumpang = await sql_enak.raw(`SELECT count(*) as count from jenazah j  left join permohonan p on j.id = p.jenazah_id LEFT JOIN dokument d on d.jenazah_id = j.id  LEFT JOIN  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id) LEFT join makam m on m.id = j.makam_id LEFT JOIN kecamatan k on k.id_kecamatan = m.id_kec  WHERE p.jns_pemakaman =  4  and j.kategori_tpu = 0  ${o} and p.deleted = 0 and p2.status = 2  and (j.verifikasi_perpanjangan =2 or p2.status_perpanjangan = 1)   and p.id = p2.permohonan_id   and j.deleted = 0 and p.deleted = 0 order by p.id desc `)
+    let izin_perpanjangan_makam = await sql_enak.raw(`select count(*) as count from jenazah j  left join permohonan p on j.id = p.jenazah_id LEFT JOIN dokument d on d.jenazah_id = j.id  LEFT JOIN  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) LEFT join makam m on m.id = j.makam_id LEFT JOIN kecamatan k on k.id_kecamatan = m.id_kec  WHERE p.jns_pemakaman =  0  and j.kategori_tpu = 0  ${o} and p.deleted = 0 and p2.status = 2  and (j.verifikasi_perpanjangan =2 or p2.status_perpanjangan = 1)   and p.id = p2.permohonan_id   and j.deleted = 0 and p.deleted = 0 order by p.id desc `)
+  let izin_perpanjangan_tumpang = await sql_enak.raw(`SELECT count(*) as count from jenazah j  left join permohonan p on j.id = p.jenazah_id LEFT JOIN dokument d on d.jenazah_id = j.id  LEFT JOIN  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) LEFT join makam m on m.id = j.makam_id LEFT JOIN kecamatan k on k.id_kecamatan = m.id_kec  WHERE p.jns_pemakaman =  4  and j.kategori_tpu = 0  ${o} and p.deleted = 0 and p2.status = 2  and (j.verifikasi_perpanjangan =2 or p2.status_perpanjangan = 1)   and p.id = p2.permohonan_id   and j.deleted = 0 and p.deleted = 0 order by p.id desc `)
  
-  let izin_pesan_tempat = await sql_enak.raw(`SELECT count(*) as count from jenazah j  left join permohonan p on j.id = p.jenazah_id LEFT JOIN dokument d on d.jenazah_id = j.id LEFT JOIN  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id) 
+  let izin_pesan_tempat = await sql_enak.raw(`SELECT count(*) as count from jenazah j  left join permohonan p on j.id = p.jenazah_id LEFT JOIN dokument d on d.jenazah_id = j.id LEFT JOIN  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) 
   LEFT join makam m on m.id = j.makam_id LEFT JOIN kecamatan k on k.id_kecamatan = m.id_kec  WHERE p.jns_pemakaman =  2 and p.deleted = 0 and p2.status = 2  and (j.verifikasi_perpanjangan =2 or p2.status_perpanjangan = 1)  and p2.status !=3  and p.id = p2.permohonan_id ${o} and p.deleted = 0 order by p.id desc`)
   res.json({ijin_permohonan_tumpang_khusus:ijin_permohonan_tumpang_khusus[0],
 ijin_permohonan_khusus:ijin_permohonan_khusus[0],
@@ -1359,7 +1356,7 @@ app.get(`/getJmlJenazahMakamGroup`,async function (req,res) {
     val.push(req.query.tahun)
   }
   let data = await sql_enak.raw(`SELECT COUNT(*) as y , mm.nama_tpu as label   from jenazah j  left join permohonan p on j.id = p.jenazah_id LEFT JOIN dokument d on d.jenazah_id = j.id 
-LEFT JOIN  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id) 
+LEFT JOIN  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) 
   LEFT join makam m on m.id = j.makam_id left join master_makam mm on mm.id = m.master_makam_id  LEFT JOIN kecamatan k on k.id_kecamatan = m.id_kec  WHERE p.jns_pemakaman = 0 and p.deleted = 0 and p2.status = 2  and p.id = p2.permohonan_id and mm.nama_tpu  is not null  and p.deleted = 0 
  ${a} group by m.master_makam_id `,val)
   res.json({data:data[0]})
