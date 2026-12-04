@@ -234,9 +234,7 @@ try {
 from jenazah j  
 left join permohonan p on j.id = p.jenazah_id and p.deleted = 0
 LEFT JOIN dokument d on d.jenazah_id = j.id  and d.deleted = 0
-LEFT JOIN  (SELECT *  from (SELECT  MAX(x.id) as idx    FROM 
-    perpanjangan x where  x.deleted = 0 GROUP BY x.dokument_id ) as y 
-    left join perpanjangan x2 on x2.id = y.idx and x2.deleted = 0 ) as  p2 on p2.dokument_id =d.id 
+LEFT JOIN perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) 
   LEFT join makam m on m.id = j.makam_id 
   LEFT JOIN kecamatan k on k.id_kecamatan = m.id_kec  
   where j.id = ${jenazah_id} and j.deleted = 0`)

@@ -55,12 +55,7 @@ router.post('/async_jenazah', upload.fields([{ name: 'foto_1', maxCount: 1 }, { 
             FROM jenazah j  
             LEFT JOIN permohonan p ON j.id = p.jenazah_id AND p.deleted = 0
             LEFT JOIN dokument d ON d.jenazah_id = j.id AND d.deleted = 0
-            LEFT JOIN (
-                SELECT * FROM (
-                    SELECT MAX(x.id) as idx FROM perpanjangan x WHERE x.deleted = 0 GROUP BY x.dokument_id
-                ) as y 
-                LEFT JOIN perpanjangan x2 ON x2.id = y.idx AND x2.deleted = 0 
-            ) as p2 ON p2.dokument_id = d.id 
+            LEFT JOIN perpanjangan p2 ON p2.dokument_id = d.id AND p2.deleted = 0 AND p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) 
             LEFT JOIN makam m ON m.id = j.makam_id 
             LEFT JOIN kecamatan k ON k.id_kecamatan = m.id_kec  
             WHERE j.id = ? AND j.deleted = 0
@@ -218,11 +213,11 @@ router.get('/pemakaman_khusus', cek_login, async function (req, res) {
     // Kondisi dari req.query.s
     if (req.query.s === 'a') {
         t_condition += ' AND p2.status = ?';
-        t2_condition += ' AND x2.status = ?';
+        t2_condition += ' AND p2.status = ?';
         params.push(2);
     } else if (req.query.s === 'ta') {
         t_condition += ' AND p2.status != ?';
-        t2_condition += ' AND x2.status != ?';
+        t2_condition += ' AND p2.status != ?';
         params.push(2);
     }
 
@@ -274,12 +269,7 @@ router.get('/pemakaman_khusus', cek_login, async function (req, res) {
         LEFT JOIN dokument d ON d.jenazah_id = j.id AND d.deleted = 0
         LEFT JOIN master_makam mm ON mm.id = j.tpu AND mm.deleted = 0
         LEFT JOIN kecamatan k5 ON k5.id_kecamatan = mm.id_kec 
-        LEFT JOIN (
-            SELECT * FROM (
-                SELECT MAX(x.id) as idx FROM perpanjangan x GROUP BY x.dokument_id
-            ) as y 
-            LEFT JOIN perpanjangan x2 ON x2.id = y.idx AND x2.deleted = 0 ${t2_condition}
-        ) as p2 ON p2.dokument_id = d.id  
+        LEFT JOIN perpanjangan p2 ON p2.dokument_id = d.id AND p2.deleted = 0 ${t2_condition} AND p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id)  
         LEFT JOIN kecamatan k ON k.id_kecamatan = p.kec_id 
         LEFT JOIN kecamatan k2 ON k2.id_kecamatan = j.kec_id 
         LEFT JOIN kelurahan k3 ON k3.id_kelurahan = p.kel_id 
