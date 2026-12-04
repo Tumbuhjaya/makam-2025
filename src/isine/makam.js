@@ -146,8 +146,7 @@ router.get('/list_makam_special',cek_login,async function(req, res) {
   LEFT join makam_tambahan  mt on mt.id = j.makam_id and mt.deleted =0
   LEFT join makam m on m.id = mt.makam_id and m.deleted =0
   left join master_makam mm on mm.id = m.master_makam_id and mm.deleted =0
-  left join  (SELECT *  from (SELECT  MAX(x.id) as idx    FROM 
-  perpanjangan x  GROUP BY x.dokument_id ) as y left join perpanjangan x2 on x2.id = y.idx and x2.deleted = 0 and x2.status !=2 ) as  p2 on p2.dokument_id =d.id  
+  left join  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.status != 2 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id)  
 left join kecamatan k on k.id_kecamatan = p.kec_id 
 left join kecamatan k2 on k2.id_kecamatan = j.kec_id 
 left join kelurahan k3 on k3.id_kelurahan = p.kel_id 

@@ -152,8 +152,7 @@ router.get('/pemakaman', cek_login,async function(req, res) {
   LEFT JOIN master_makam mm ON mm.id = j.tpu
   AND mm.deleted = 0
     LEFT JOIN kecamatan k5 ON k5.id_kecamatan = mm.id_kec 
-      left join  (SELECT *  from (SELECT  MAX(x.id) as idx    FROM 
-  perpanjangan x  GROUP BY x.dokument_id ) as y left join perpanjangan x2 on x2.id = y.idx and x2.deleted = 0 and x2.status !=2 ) as  p2 on p2.dokument_id =d.id  
+      left join  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.status != 2 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id)  
    left join kecamatan k on k.id_kecamatan = p.kec_id 
 left join kecamatan k2 on k2.id_kecamatan = j.kec_id 
 left join kelurahan k3 on k3.id_kelurahan = p.kel_id 
@@ -237,8 +236,7 @@ router.get('/pemakaman_tumpang', cek_login,async function(req, res) {
   LEFT JOIN master_makam mm ON mm.id = j.tpu
   AND mm.deleted = 0
     LEFT JOIN kecamatan k5 ON k5.id_kecamatan = mm.id_kec 
-  left join  (SELECT *  from (SELECT  MAX(x.id) as idx    FROM 
-  perpanjangan x  GROUP BY x.dokument_id ) as y left join perpanjangan x2 on x2.id = y.idx and x2.deleted = 0 and x2.status !=2 ) as  p2 on p2.dokument_id =d.id  
+  left join  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.status != 2 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id)  
    left join kecamatan k on k.id_kecamatan = p.kec_id 
 left join kecamatan k2 on k2.id_kecamatan = j.kec_id 
 left join kelurahan k3 on k3.id_kelurahan = p.kel_id 
@@ -711,8 +709,7 @@ value.push(`%${cari}%`)
         if (offset) {
           str += ` offset ${offset}`
         }
-  const data = await sql_enak.raw(`SELECT ${b} from jenazah j  left join permohonan p on j.id = p.jenazah_id  and p.deleted = 0 LEFT JOIN dokument d on d.jenazah_id = j.id   and d.deleted = 0 LEFT JOIN  (SELECT *  from (SELECT  MAX(x.id) as idx    FROM 
-    perpanjangan x  GROUP BY x.dokument_id ) as y left join perpanjangan x2 on x2.id = y.idx and x2.deleted = 0 ) as  p2 on p2.dokument_id =d.id   LEFT join makam_tambahan mt  on mt.id = j.makam_id  and mt.deleted = 0
+  const data = await sql_enak.raw(`SELECT ${b} from jenazah j  left join permohonan p on j.id = p.jenazah_id  and p.deleted = 0 LEFT JOIN dokument d on d.jenazah_id = j.id   and d.deleted = 0 LEFT JOIN  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id)   LEFT join makam_tambahan mt  on mt.id = j.makam_id  and mt.deleted = 0
   left join makam m on mt.makam_id = m.id and m.deleted = 0 LEFT JOIN kecamatan k on k.id_kecamatan = m.id_kec  WHERE p.jns_pemakaman =  4 and j.kategori_tpu = 1  ${o} and p.deleted = 0 and p2.status = 2  and (j.verifikasi_perpanjangan =2 or p2.status_perpanjangan = 1)   and p.id = p2.permohonan_id   and j.deleted = 0 and p.deleted = 0 ${a}  order by p.id desc ${str}`,value)
     res.json({data:data[0],user:req.user[0]})
   });
@@ -752,8 +749,7 @@ router.get('/perpanjangan_pemakaman', cek_login,async function(req, res) {
   left join makam m  on m.id = mt.makam_id   AND m.deleted = 0
   LEFT JOIN master_makam mm ON mm.id = m.master_makam_id AND mm.deleted = 0
     LEFT JOIN kecamatan k5 ON k5.id_kecamatan = mm.id_kec 
-      left join  (SELECT *  from (SELECT  MAX(x.id) as idx    FROM 
-  perpanjangan x  GROUP BY x.dokument_id ) as y left join perpanjangan x2 on x2.id = y.idx and x2.deleted = 0 and x2.status !=2  ) as  p2 on p2.dokument_id =d.id  
+      left join  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.status != 2 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id)  
    left join kecamatan k on k.id_kecamatan = p.kec_id 
 left join kecamatan k2 on k2.id_kecamatan = j.kec_id 
 left join kelurahan k3 on k3.id_kelurahan = p.kel_id 
@@ -795,8 +791,7 @@ router.get('/perpanjangan_pemakaman/edit/:id', cek_login,async function(req, res
   left join makam m  on m.id = mt.makam_id   AND m.deleted = 0
   LEFT JOIN master_makam mm ON mm.id = m.master_makam_id AND mm.deleted = 0
     LEFT JOIN kecamatan k5 ON k5.id_kecamatan = mm.id_kec 
-      left join  (SELECT *  from (SELECT  MAX(x.id) as idx    FROM 
-  perpanjangan x  GROUP BY x.dokument_id ) as y left join perpanjangan x2 on x2.id = y.idx and x2.deleted = 0 and x2.status !=2 ) as  p2 on p2.dokument_id =d.id  
+      left join  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.status != 2 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id)  
    left join kecamatan k on k.id_kecamatan = p.kec_id 
 left join kecamatan k2 on k2.id_kecamatan = j.kec_id 
 left join kelurahan k3 on k3.id_kelurahan = p.kel_id 
@@ -871,8 +866,7 @@ LEFT JOIN
     kelurahan k3 ON k3.id_kelurahan = p.kel_id
 LEFT JOIN
     kelurahan k4 ON k4.id_kelurahan = j.kel_id
-     left join  (SELECT *  from (SELECT  MAX(x.id) as idx    FROM 
-  perpanjangan x  GROUP BY x.dokument_id ) as y left join perpanjangan x2 on x2.id = y.idx and x2.deleted = 0 and x2.status !=2  ) as  p2 on p2.dokument_id =d.id  
+     left join  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.status != 2 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id)  
 WHERE
   p.jns_pemakaman =  4 ${o} and j.deleted = 0 and p.deleted = 0 and j.kategori_tpu = 1   and j.verifikasi_perpanjangan = 1 and p.deleted = 0   and p2.status !=2  and p.id = p2.permohonan_id  order by p.id desc`
  const data = await sql_enak.raw(q)
@@ -913,8 +907,7 @@ router.get('/perpanjangan_pemakaman_tumpang/edit/:id', cek_login,async function(
   left join makam m  on m.id = mt.makam_id   AND m.deleted = 0
   LEFT JOIN master_makam mm ON mm.id = m.master_makam_id AND mm.deleted = 0
     LEFT JOIN kecamatan k5 ON k5.id_kecamatan = mm.id_kec 
-      left join  (SELECT *  from (SELECT  MAX(x.id) as idx    FROM 
-  perpanjangan x  GROUP BY x.dokument_id ) as y left join perpanjangan x2 on x2.id = y.idx and x2.deleted = 0 and x2.status !=2 ) as  p2 on p2.dokument_id =d.id  
+      left join  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.status != 2 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id)  
    left join kecamatan k on k.id_kecamatan = p.kec_id 
 left join kecamatan k2 on k2.id_kecamatan = j.kec_id 
 left join kelurahan k3 on k3.id_kelurahan = p.kel_id 
@@ -1186,8 +1179,7 @@ value.push(`%${cari}%`)
         if (offset) {
           str += ` offset ${offset}`
         }
- let sql = `SELECT ${b} from jenazah j  left join permohonan p on j.id = p.jenazah_id  and p.deleted = 0 LEFT JOIN dokument d on d.jenazah_id = j.id  and d.deleted = 0  LEFT JOIN  (SELECT *  from (SELECT  MAX(x.id) as idx    FROM 
-  perpanjangan x  GROUP BY x.dokument_id ) as y left join perpanjangan x2 on x2.id = y.idx and x2.deleted = 0 ) as  p2 on p2.dokument_id =d.id   LEFT join makam_tambahan mt  on mt.id = j.makam_id  and mt.deleted = 0
+ let sql = `SELECT ${b} from jenazah j  left join permohonan p on j.id = p.jenazah_id  and p.deleted = 0 LEFT JOIN dokument d on d.jenazah_id = j.id  and d.deleted = 0  LEFT JOIN  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id)   LEFT join makam_tambahan mt  on mt.id = j.makam_id  and mt.deleted = 0
   left join makam m on mt.makam_id = m.id and m.deleted = 0 LEFT JOIN kecamatan k on k.id_kecamatan = m.id_kec  WHERE p.jns_pemakaman =  0 and j.kategori_tpu = 1  ${o} and p.deleted = 0 and p2.status = 2  and (j.verifikasi_perpanjangan =2 or p2.status_perpanjangan = 1) ${a}  and p.id = p2.permohonan_id   and j.deleted = 0 and p.deleted = 0 order by p.id desc ${str}`
   const data = await sql_enak.raw(sql,value)
   console.log(sql,'sql');
@@ -1247,8 +1239,7 @@ value.push(`%${cari}%`)
   let sql_query = `SELECT ${sql} from jenazah j  
   left join permohonan p on j.id = p.jenazah_id and p.deleted = 0
   LEFT JOIN dokument d on d.jenazah_id = j.id and d.deleted = 0
-LEFT JOIN  (SELECT *  from (SELECT  MAX(x.id) as idx    FROM 
-    perpanjangan x  GROUP BY x.dokument_id ) as y left join perpanjangan x2 on x2.id = y.idx and x2.deleted = 0 ) as  p2 on p2.dokument_id =d.id 
+LEFT JOIN  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id) 
    LEFT join makam_tambahan mt  on mt.id = j.makam_id  and mt.deleted = 0
   left join makam m on mt.makam_id = m.id and m.deleted = 0 LEFT JOIN kecamatan k on k.id_kecamatan = m.id_kec  WHERE p.jns_pemakaman = ${jns_pemakaman||0} and  j.kategori_tpu = 1   and p.deleted = 0 and j.deleted = 0 and p2.status = 2  and p.id = p2.permohonan_id  and p.deleted = 0 ${o} order by p.id desc ${str}`
   console.log(sql_query,value);
