@@ -560,67 +560,44 @@ app.get('/kecamatan',async function (req, res) {
   res.json({data:kecamatan[0]})
 })
 app.get('/',async function (req, res) {
-  let date = moment().format('YYYY-MM-DD')
-  console.log(new Date());
-      let luas = await sql_enak.raw("SELECT sum(luas) as luas from master_makam")
-console.log(luas[0],'ini luas');
+  // query dijalankan berurutan lewat satu pool (knex) supaya tidak menghabiskan koneksi,
+  // dan error ditangkap supaya request tidak menggantung
+  const hitungLiangBerlaku = (operator) => `SELECT COUNT(*) AS total
+    FROM permohonan p
+    INNER JOIN jenazah j ON j.permohonan_id = p.id
+    INNER JOIN dokument d ON d.jenazah_id = j.id
+    INNER JOIN makam m ON m.id = j.makam_id
+    WHERE m.status_makam = 2
+      AND p.jns_pemakaman = 0
+      AND m.deleted = 0
+      AND EXISTS (
+        SELECT 1 FROM perpanjangan p2
+        WHERE p2.dokument_id = d.id
+          AND p2.status = 2
+          AND p2.tanggal_berlaku_surat ${operator} CURRENT_DATE()
+      )`
+  try {
+    const luas = (await sql_enak.raw("SELECT sum(luas) as luas from master_makam"))[0]
+    const kec = (await sql_enak.raw("SELECT id_kecamatan, kecamatan from kecamatan"))[0]
+    const makam = (await sql_enak.raw(`SELECT  nama_tpu,id, (select ST_X(ST_Centroid(ST_SRID(SHAPE, 0))) from makam where master_makam_id =mm.id limit 1 ) as x, (select ST_Y(ST_Centroid(ST_SRID(SHAPE, 0))) from makam where master_makam_id=mm.id limit 1 ) as y FROM master_makam mm  where mm.deleted = 0  GROUP by nama_tpu`))[0]
+    const liang_kosong = (await sql_enak.raw(`SELECT COUNT(*) as total  FROM makam m WHERE  m.jumlah_jenazah  =0  and m.deleted = 0`))[0]
+    const liang_isi = (await sql_enak.raw(`SELECT COUNT(*) as total  FROM makam m WHERE  m.jumlah_jenazah  >0   and m.deleted = 0`))[0]
+    const liang_berlaku1 = (await sql_enak.raw(hitungLiangBerlaku('>=')))[0]
+    const liang_kadaluarsa1 = (await sql_enak.raw(hitungLiangBerlaku('<')))[0]
 
-  connection.query("SELECT id_kecamatan, kecamatan from kecamatan",async function (err, kec, fields) {
-    connection.query(`SELECT  nama_tpu,id, (select ST_X(ST_Centroid(ST_SRID(SHAPE, 0))) from makam where master_makam_id =mm.id limit 1 ) as x, (select ST_Y(ST_Centroid(ST_SRID(SHAPE, 0))) from makam where master_makam_id=mm.id limit 1 ) as y FROM master_makam mm  where mm.deleted = 0  GROUP by nama_tpu`,async function (err, makam , fields) {
-      connection.query("SELECT id_kecamatan, kecamatan from kecamatan",async function (err, kecamatan, fields) {
-        connection.query(`SELECT COUNT(*) as total  FROM makam m WHERE  m.jumlah_jenazah  =0  and m.deleted = 0`,async function (err, liang_kosong, fields) {
-            connection.query(`SELECT COUNT(*) as total  FROM makam m WHERE  m.jumlah_jenazah  >0   and m.deleted = 0`,async function (err, liang_isi, fields) {
-              connection.query(`SELECT COUNT(*) AS total
-              FROM permohonan p
-              LEFT JOIN jenazah j ON j.permohonan_id = p.id
-              LEFT JOIN dokument d ON d.jenazah_id = j.id
-              LEFT JOIN makam m ON m.id = j.makam_id
-              LEFT JOIN (
-                  SELECT DISTINCT  p2.dokument_id,p2.id
-                  FROM perpanjangan p2
-                  WHERE p2.status = 2
-                  AND p2.tanggal_berlaku_surat >=  CURRENT_DATE() 
-                  ORDER BY p2.id DESC
-              ) p2 ON p2.dokument_id = d.id
-              WHERE m.status_makam = 2
-                  AND p.jns_pemakaman = 0
-                  AND m.deleted = 0
-                  AND p2.dokument_id IS NOT NULL`,async function (err, liang_berlaku1, fields) {
-                connection.query(`SELECT COUNT(*) AS total
-                FROM permohonan p
-                LEFT JOIN jenazah j ON j.permohonan_id = p.id
-                LEFT JOIN dokument d ON d.jenazah_id = j.id
-                LEFT JOIN makam m ON m.id = j.makam_id
-                LEFT JOIN (
-                    SELECT DISTINCT  p2.dokument_id,p2.id
-                    FROM perpanjangan p2
-                    WHERE p2.status = 2
-                    AND p2.tanggal_berlaku_surat <  CURRENT_DATE() 
-                    ORDER BY p2.id DESC
-                ) p2 ON p2.dokument_id = d.id
-                WHERE m.status_makam = 2
-                    AND p.jns_pemakaman = 0
-                    AND m.deleted = 0
-                    AND p2.dokument_id IS NOT NULL`,async function (err, liang_kadaluarsa1, fields) {            
-                  let liang_berlaku = 0
-                  let liang_kadaluarsa = 0
-                  console.log(liang_berlaku1);
-                  
-                  if (liang_berlaku1[0]) {
-                    liang_berlaku+=liang_berlaku1[0].total
-                  }
-        
-                  if (liang_kadaluarsa1[0]) {
-                    liang_kadaluarsa+=liang_kadaluarsa1[0].total
-                  }
-                  res.render('content/index', {kecamatan,makam,user: req.user,liang_kosong,luas:luas[0][0].luas,liang_isi,liang_berlaku,liang_kadaluarsa,kec})
-              })
-            })
-          })
-        })
-      })
-    })
-  })
+    let liang_berlaku = 0
+    let liang_kadaluarsa = 0
+    if (liang_berlaku1[0]) {
+      liang_berlaku+=liang_berlaku1[0].total
+    }
+    if (liang_kadaluarsa1[0]) {
+      liang_kadaluarsa+=liang_kadaluarsa1[0].total
+    }
+    res.render('content/index', {kecamatan:kec,makam,user: req.user,liang_kosong,luas:luas[0].luas,liang_isi,liang_berlaku,liang_kadaluarsa,kec})
+  } catch (error) {
+    console.log(error);
+    res.status(500).send('Terjadi kesalahan saat memuat dashboard')
+  }
 })
 app.get('/peta_lantai', function (req, res) {
   res.render('content/peta_lantai');
