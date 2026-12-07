@@ -58,6 +58,9 @@
                         <hr>
                         <div class="alert alert-danger" role="alert">
                             <%= data[0].catatan_revisi%>
+                            <%if(data[0].keterangan_verifikasi){%>
+                                <br><strong>Keterangan:</strong> <%= data[0].keterangan_verifikasi%>
+                            <%}%>
                         </div>
                         <form action="/revisi_dokumen/revisi" method="post" enctype="multipart/form-data">
                             <div class="form-group">

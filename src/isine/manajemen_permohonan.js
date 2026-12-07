@@ -348,6 +348,11 @@ router.post(`/submit_verifikasi`,upload.fields([{name:'foto_ktp_pemohon',maxCoun
   const perpanjangan = {}
   const log={}
   const makam = {}
+  // keterangan hasil verifikasi, wajib untuk revisi (1) / dibatalkan (3) supaya pemohon tahu alasannya
+  let keterangan_verifikasi = (req.body.keterangan_verifikasi || '').trim()
+  if ((req.body.verifikasi=='1' || req.body.verifikasi=='3') && !keterangan_verifikasi) {
+    return res.send(`<script>alert('Keterangan hasil verifikasi wajib diisi bila permohonan direvisi / dibatalkan.');history.back();</script>`)
+  }
   dokument["id"] = req.body.dokument_id;  
   dokument.keterangan = req.body.keterangan
   console.log(req.body,'submit_verifikasi');
@@ -368,6 +373,7 @@ router.post(`/submit_verifikasi`,upload.fields([{name:'foto_ktp_pemohon',maxCoun
   perpanjangan.nomor_surat=req.body.nomor_surat
   perpanjangan.status=+req.body.verifikasi
   perpanjangan.catatan_revisi=req.body.catatan_revisi
+  perpanjangan.keterangan_verifikasi=keterangan_verifikasi
 
   if(req.body.verifikasi=='3' && req.body.jns_pemakaman ==0){
         if (req.body.nomor_liang_makam) {
@@ -504,6 +510,9 @@ router.post(`/submit_verifikasi`,upload.fields([{name:'foto_ktp_pemohon',maxCoun
     }
     subject_email = 'Permohonan ijin dibatalkan'
 
+  }
+  if (keterangan_verifikasi && req.body.verifikasi!='0') {
+    text_email += `${req.body.verifikasi=='3' ? ' Alasan' : ' Keterangan'}: ${keterangan_verifikasi}`
   }
   // console.log(req.body.hp,text_email);
   // let hasilWa =await kirimWa(req.body.hp,text_email)

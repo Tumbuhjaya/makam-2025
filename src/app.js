@@ -128,7 +128,7 @@ function kirimWa(hp,text) {
   return new Promise(async(y,t)=>{
     var config = {
       method: 'get',
-      url: `http://survplus.id:8006/kirim_pesan/${hp}?pesan=${text}`,
+      url: `http://survplus.id:8006/kirim_pesan/${hp}?pesan=${encodeURIComponent(text)}`,
       headers: { 
         'Content-Type': 'application/x-www-form-urlencoded'  }
     };
@@ -1074,9 +1074,9 @@ LEFT JOIN  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id
   let perijinan_pesan = await sql_enak.raw(`SELECT COUNT(*) as count   from  jenazah j  left join permohonan p on j.id = p.jenazah_id   LEFT JOIN dokument d on d.jenazah_id = j.id left join  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) 
    LEFT join makam m on m.id = j.makam_id WHERE p.jns_pemakaman =  2  and j.deleted = 0  and p.deleted = 0 and p2.status = 2   and j.deleted = 0  and p.deleted = 0 ${o}   and p2.status !=3  and p.id = p2.permohonan_id  order by p.id desc`)
   let perpanjangan =  await sql_enak.raw(`SELECT COUNT(*) as count   from  jenazah j  left join permohonan p on j.id = p.jenazah_id    LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id LEFT JOIN   perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) 
-   WHERE p.jns_pemakaman =  0  and j.deleted = 0  and p.deleted = 0  and j.verifikasi_perpanjangan =1 ${o}   and p.id = p2.permohonan_id   and p2.status =0 order by p.id desc`)
+   WHERE p.jns_pemakaman =  0  and j.deleted = 0  and p.deleted = 0  and j.verifikasi_perpanjangan =1 ${o}   and p.id = p2.permohonan_id   and p2.status in (0,1,4) order by p.id desc`)
   let perpanjangan_tumpang =  await sql_enak.raw(`SELECT COUNT(*) as count   from  jenazah j  left join permohonan p on j.id = p.jenazah_id    LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id LEFT JOIN   perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) 
-   WHERE p.jns_pemakaman =  4  and j.deleted = 0  and p.deleted = 0 and j.verifikasi_perpanjangan =1 ${o}    and p.id = p2.permohonan_id  and  p2.status =0 order by p.id desc`)
+   WHERE p.jns_pemakaman =  4  and j.deleted = 0  and p.deleted = 0 and j.verifikasi_perpanjangan =1 ${o}    and p.id = p2.permohonan_id  and  p2.status in (0,1,4) order by p.id desc`)
   let perpanjangan_pesan =  await sql_enak.raw(`SELECT COUNT(*) as count   from  jenazah j  left join permohonan p on j.id = p.jenazah_id    LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id LEFT JOIN   perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) 
    WHERE p.jns_pemakaman =  2  and j.deleted = 0  and p.deleted = 0 and j.verifikasi_perpanjangan =1 ${o}    and p.id = p2.permohonan_id  and p2.status !=3 order by p.id desc`)
     let izin_perpanjangan_makam = await sql_enak.raw(`select count(*) as count from jenazah j  left join permohonan p on j.id = p.jenazah_id LEFT JOIN dokument d on d.jenazah_id = j.id  LEFT JOIN  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) LEFT join makam m on m.id = j.makam_id LEFT JOIN kecamatan k on k.id_kecamatan = m.id_kec  WHERE p.jns_pemakaman =  0  and j.kategori_tpu = 0  ${o} and p.deleted = 0 and p2.status = 2  and (j.verifikasi_perpanjangan =2 or p2.status_perpanjangan = 1)   and p.id = p2.permohonan_id   and j.deleted = 0 and p.deleted = 0 order by p.id desc `)
@@ -1091,7 +1091,12 @@ ijin_perpanjangan_pemakaman_tumpang_khusus:ijin_perpanjangan_pemakaman_tumpang_k
 })
 
 app.use(`/update_status_permohonan`,cek_login,async function (req,res) {
-  let perpanjangan ={status:req.body.status, catatan_revisi:req.body.catatan_revisi}
+  // keterangan hasil verifikasi, wajib untuk revisi (1) / dibatalkan (3) supaya pemohon tahu alasannya
+  let keterangan_verifikasi = (req.body.keterangan_verifikasi || '').trim()
+  if ((req.body.status=='1' || req.body.status=='3') && !keterangan_verifikasi) {
+    return res.status(400).send(`<script>alert('Keterangan wajib diisi bila permohonan direvisi / dibatalkan.');history.back();</script>`)
+  }
+  let perpanjangan ={status:req.body.status, catatan_revisi:req.body.catatan_revisi, keterangan_verifikasi}
   let {jenazah_id ,perpanjangan_id,email_pemohon,dokument_id,makam_id ,tpu,pilihan_blok,pilihan_sub_blok} = req.body
   let hp = req.body.hp
   console.log(req.body);
@@ -1157,6 +1162,9 @@ app.use(`/update_status_permohonan`,cek_login,async function (req,res) {
   await sql_enak("perpanjangan")
   .where("id", "=", perpanjangan_id)
   .update(perpanjangan)
+  if (keterangan_verifikasi && req.body.status!='0') {
+    text_email += `${req.body.status=='3' ? ' Alasan' : ' Keterangan'}: ${keterangan_verifikasi}`
+  }
 
  
     let hasilWa =await kirimWa(hp,text_email)
@@ -1185,7 +1193,13 @@ app.use(`/update_status_permohonan`,cek_login,async function (req,res) {
   }
 })
 app.use(`/update_status`,cek_login,async function (req,res) {
+  // keterangan hasil verifikasi, wajib untuk revisi (1) / dibatalkan (3) supaya pemohon tahu alasannya
+  let keterangan_verifikasi = (req.body.keterangan_verifikasi || '').trim()
+  if ((req.body.status=='1' || req.body.status=='3') && !keterangan_verifikasi) {
+    return res.status(400).send(`<script>alert('Keterangan wajib diisi bila permohonan direvisi / dibatalkan.');history.back();</script>`)
+  }
   let perpanjangan =req.body
+  perpanjangan.keterangan_verifikasi = keterangan_verifikasi
   let perpanjangan_id =  req.body.perpanjangan_id
   let jns_pemakaman =  req.body.jns_pemakaman
   let id = await sql_enak.raw(` SELECT j.*  from jenazah j left join  permohonan p  on j.id = p.jenazah_id  LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id LEFT JOIN perpanjangan p2 on p2.dokument_id = d.id and  p2.id = (SELECT p3.id  FROM perpanjangan p3 where p3.dokument_id = d.id ORDER by p3.id DESC  LIMIT 1)   WHERE p2.id = ${perpanjangan_id}   `)
@@ -1231,6 +1245,9 @@ app.use(`/update_status`,cek_login,async function (req,res) {
     subject_email = 'Permohonan ijin anda dibatalkan'
 
   }
+  if (keterangan_verifikasi && req.body.status!='0') {
+    text_email += `${req.body.status=='3' ? ' Alasan' : ' Keterangan'}: ${keterangan_verifikasi}`
+  }
   let mailOption = {
     from: 'noreply@survplus.id',
     // to: 'reikirayuki@gmail.com',
@@ -1253,7 +1270,12 @@ app.use(`/update_status_khusus`,cek_login,async function (req,res) {
   let {perpanjangan_id,email_pemohon,hp,jns_pemakaman,status,dokument_id,tpu,pilihan_blok,pilihan_sub_blok,makam_id,perpanjangan_ke} =req.body
   console.log(req.body);
   
-  let perpanjangan = {status,perpanjangan_ke}
+  // keterangan hasil verifikasi, wajib untuk revisi (1) / dibatalkan (3) supaya pemohon tahu alasannya
+  let keterangan_verifikasi = (req.body.keterangan_verifikasi || '').trim()
+  if ((req.body.status=='1' || req.body.status=='3') && !keterangan_verifikasi) {
+    return res.status(400).send(`<script>alert('Keterangan wajib diisi bila permohonan direvisi / dibatalkan.');history.back();</script>`)
+  }
+  let perpanjangan = {status,perpanjangan_ke,keterangan_verifikasi}
   let id = await sql_enak.raw(` SELECT j.id  from jenazah j left join  permohonan p  on j.id = p.jenazah_id  LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id LEFT JOIN perpanjangan p2 on p2.dokument_id = d.id and  p2.id = (SELECT p3.id  FROM perpanjangan p3 where p3.dokument_id = d.id ORDER by p3.id DESC  LIMIT 1)   WHERE p2.id = ${perpanjangan_id}   `)
 
   const sub_blok = await sql_enak.raw(`SELECT m.id,m.sub_blok as subblok FROM makam m WHERE m.deleted = 0 and m.master_makam_id = '${tpu}'  and m.blok =   '${pilihan_blok}'   and m.sub_blok =   '${pilihan_sub_blok}'  `)
@@ -1324,6 +1346,9 @@ app.use(`/update_status_khusus`,cek_login,async function (req,res) {
     text_email = `Permohonan ijin dibatalkan`
     subject_email = 'Permohonan ijin anda dibatalkan'
 
+  }
+  if (keterangan_verifikasi && req.body.status!='0') {
+    text_email += `${req.body.status=='3' ? ' Alasan' : ' Keterangan'}: ${keterangan_verifikasi}`
   }
   let mailOption = {
     from: 'noreply@survplus.id',

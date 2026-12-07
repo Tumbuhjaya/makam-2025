@@ -74,6 +74,19 @@
 
 
 <script>
+  // keterangan hasil verifikasi: aman ditampilkan di dalam template string
+  function escKeterangan(v) {
+    return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  }
+  // form verifikasi di kartu dashboard: keterangan wajib bila Revisi (1) / Dibatalkan (3)
+  $(document).on('submit', 'form', function (e) {
+    let ket = $(this).find('[name=keterangan_verifikasi]')
+    let status = $(this).find('select[name=status]').val()
+    if (ket.length && (status == '1' || status == '3') && !$.trim(ket.val())) {
+      e.preventDefault()
+      alert('Keterangan wajib diisi bila permohonan direvisi / dibatalkan.')
+    }
+  })
     $(".konten-revisi").hide();
 
   $("#verifikasi").change(function () {
@@ -238,6 +251,10 @@
                                                     <textarea name="catatan_revisi" id="" cols="30" rows="10" class="form-control" placeholder=" ">${item.catatan_revisi}</textarea>
                                                 </div>
                                                 <div class="form-group">
+                                                    <label for="">Keterangan</label>
+                                                    <textarea name="keterangan_verifikasi" rows="3" class="form-control" placeholder="Wajib diisi bila Revisi atau Dibatalkan">${escKeterangan(item.keterangan_verifikasi)}</textarea>
+                                                </div>
+                                                <div class="form-group">
                                                     <button type="submit" class="btn btn-primary btn-block">Simpan</button>
                                                 </div>
                                             </form>
@@ -350,6 +367,10 @@
                                                         <option value="2" ${item.status == 2 ? 'selected' : ''}>Disetujui</option>
                                                         
                                                     </select>
+                                                </div>
+                                                <div class="form-group">
+                                                    <label for="">Keterangan</label>
+                                                    <textarea name="keterangan_verifikasi" rows="3" class="form-control" placeholder="Keterangan hasil verifikasi">${escKeterangan(item.keterangan_verifikasi)}</textarea>
                                                 </div>
                                                  <div class="form-group">
                                                     <label for="">Perpanjangan Ke ?</label>

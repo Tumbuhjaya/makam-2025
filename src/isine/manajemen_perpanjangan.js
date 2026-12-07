@@ -68,7 +68,7 @@ function kirimWa(hp,text) {
   return new Promise(async(y,t)=>{
     var config = {
       method: 'get',
-      url: `http://survplus.id:8006/kirim_pesan/${hp}?pesan=${text}`,
+      url: `http://survplus.id:8006/kirim_pesan/${hp}?pesan=${encodeURIComponent(text)}`,
       headers: { 
         'Content-Type': 'application/x-www-form-urlencoded'  }
     };
@@ -148,13 +148,19 @@ router.get('/pemakaman', cek_login,async function(req, res) {
   const data = await sql_enak.raw(`SELECT *,DATE_FORMAT(p2.inserted_perpanjangan , '%d-%m-%Y') as inserted_perpanjangan,m.kecamatan as kecamatan_tpu,k.kecamatan as kecamatan_pemohon,k3.desa as kelurahan_pemohon,k2.kecamatan as kecamatan_jenazah,k4.desa as kelurahan_jenazah,NOW()>p2.tanggal_berlaku_surat  as kadaluarsa,CASE 
   when p2.status_pembayaran = 0  then 'Belum Dibayar'
   when p2.status_pembayaran = 1  then 'Sudah Dibayar'
-  END as status_pembayaran,DATE_FORMAT(p2.tanggal_surat , '%d-%m-%Y') as tanggal_surat,DATE_FORMAT(p2.tanggal_berlaku_surat , '%d-%m-%Y') as tanggal_berlaku_surat
+  END as status_pembayaran,CASE 
+  when p2.status = 1  then 'Revisi (dikembalikan ke pemohon)'
+  when p2.status = 2  then 'Disetujui'
+  when p2.status = 3  then 'Ditolak / Dibatalkan'
+  when p2.status = 4  then 'Telah di revisi pemohon'
+  else 'Belum Diverifikasi'
+  END as status_verifikasi_perpanjangan,DATE_FORMAT(p2.tanggal_surat , '%d-%m-%Y') as tanggal_surat,DATE_FORMAT(p2.tanggal_berlaku_surat , '%d-%m-%Y') as tanggal_berlaku_surat
   ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted,DATE_FORMAT(j.tanggal_daftar_perpanjangan , '%d-%m-%Y') as tanggal_daftar_perpanjangan  ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id from  jenazah j  left join permohonan p on j.id = p.jenazah_id   LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id   LEFT JOIN  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) 
     left join kecamatan k on k.id_kecamatan = p.kec_id 
 left join kecamatan k2 on k2.id_kecamatan = j.kec_id 
 left join kelurahan k3 on k3.id_kelurahan = p.kel_id 
 left join kelurahan k4 on k4.id_kelurahan = j. kel_id   
-    WHERE p.jns_pemakaman =  0 and p.deleted = 0 and j.deleted = 0 and j.verifikasi_perpanjangan =1 ${o}  and p2.status =0 and p.id = p2.permohonan_id  order by p.id desc`)
+    WHERE p.jns_pemakaman =  0 and p.deleted = 0 and j.deleted = 0 and j.verifikasi_perpanjangan =1 ${o}  and p2.status in (0,1,4) and p.id = p2.permohonan_id  order by p.id desc`)
   res.render('content-backoffice/manajemen_perpanjangan_pemakaman/list',{data:data[0]}); 
 });
 router.get('/pemakaman_tumpang', cek_login,async function(req, res) {
@@ -165,17 +171,23 @@ router.get('/pemakaman_tumpang', cek_login,async function(req, res) {
   const data = await sql_enak.raw(`SELECT *,DATE_FORMAT(p2.inserted_perpanjangan , '%d-%m-%Y') as inserted_perpanjangan,m.kecamatan as kecamatan_tpu,k.kecamatan as kecamatan_pemohon,k3.desa as kelurahan_pemohon,k2.kecamatan as kecamatan_jenazah,k4.desa as kelurahan_jenazah,NOW()>p2.tanggal_berlaku_surat  as kadaluarsa,CASE 
   when p2.status_pembayaran = 0  then 'Belum Dibayar'
   when p2.status_pembayaran = 1  then 'Sudah Dibayar'
-  END as status_pembayaran,DATE_FORMAT(p2.tanggal_surat , '%d-%m-%Y') as tanggal_surat,DATE_FORMAT(p2.tanggal_berlaku_surat , '%d-%m-%Y') as tanggal_berlaku_surat
+  END as status_pembayaran,CASE 
+  when p2.status = 1  then 'Revisi (dikembalikan ke pemohon)'
+  when p2.status = 2  then 'Disetujui'
+  when p2.status = 3  then 'Ditolak / Dibatalkan'
+  when p2.status = 4  then 'Telah di revisi pemohon'
+  else 'Belum Diverifikasi'
+  END as status_verifikasi_perpanjangan,DATE_FORMAT(p2.tanggal_surat , '%d-%m-%Y') as tanggal_surat,DATE_FORMAT(p2.tanggal_berlaku_surat , '%d-%m-%Y') as tanggal_berlaku_surat
   ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted,DATE_FORMAT(j.tanggal_daftar_perpanjangan , '%d-%m-%Y') as tanggal_daftar_perpanjangan  ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id from  jenazah j  left join permohonan p on j.id = p.jenazah_id   LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id LEFT JOIN  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) 
        left join kecamatan k on k.id_kecamatan = p.kec_id 
 left join kecamatan k2 on k2.id_kecamatan = j.kec_id 
 left join kelurahan k3 on k3.id_kelurahan = p.kel_id 
 left join kelurahan k4 on k4.id_kelurahan = j. kel_id  
-    WHERE p.jns_pemakaman =  4 and p.deleted = 0 and j.verifikasi_perpanjangan =1 ${o}  and p2.status =0 and p.id = p2.permohonan_id  order by p.id desc`)
+    WHERE p.jns_pemakaman =  4 and p.deleted = 0 and j.verifikasi_perpanjangan =1 ${o}  and p2.status in (0,1,4) and p.id = p2.permohonan_id  order by p.id desc`)
   res.render('content-backoffice/manajemen_perpanjangan_pemakaman_tumpang/list',{data:data[0]}); 
 });
 router.get('/pemakaman/verifikasi/:id', cek_login,async function(req, res) {
-  const data = await sql_enak.raw(`SELECT *,DATE_FORMAT(p2.inserted_perpanjangan , '%d-%m-%Y') as inserted_perpanjangan,m.kecamatan as kecamatan_tpu,k.id_kecamatan as kecamatan_pemohon_id,k3.id_kelurahan as kelurahan_pemohon_id,k2.id_kecamatan as kecamatan_jenazah_id,k4.id_kelurahan as kelurahan_jenazah_id,k.kecamatan as kecamatan_pemohon,k3.desa as kelurahan_pemohon,k2.kecamatan as kecamatan_jenazah,k4.desa as kelurahan_jenazah,d.keterangan as ket,m.agama as agama_makam, m.id_kec as kecamatan_makam,m.nama_tpu as lokasi_makam , m.blok as blok_makam , m.sub_blok as subblok_makam ,m.no_liang as nomor_liang_makam,j.agama as agama_jenazah ,m.agama as cluster,d.keterangan as ket,j.agama as agama_jenazah,DATE_FORMAT(p2.tanggal_surat , '%Y-%m-%d') as tanggal_surat,p.alamat as alamat_pemohon , j.alamat as alamat_jenazah,p.kec_id as kec_pemohon,p.kel_id as kel_pemohon,m.id as makam_id ,j.kec_id as kec_jenazah,j.kel_id as kel_jenazah ,DATE_FORMAT(j.inserted , '%Y-%m-%d') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%Y-%m-%d') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%Y-%m-%d') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id  ,p2.id as perpanjangan_id from  jenazah j  left join permohonan p on j.id = p.jenazah_id  LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id 
+  const data = await sql_enak.raw(`SELECT *,DATE_FORMAT(p2.inserted_perpanjangan , '%d-%m-%Y') as inserted_perpanjangan,m.kecamatan as kecamatan_tpu,k.id_kecamatan as kecamatan_pemohon_id,k3.id_kelurahan as kelurahan_pemohon_id,k2.id_kecamatan as kecamatan_jenazah_id,k4.id_kelurahan as kelurahan_jenazah_id,k.kecamatan as kecamatan_pemohon,k3.desa as kelurahan_pemohon,k2.kecamatan as kecamatan_jenazah,k4.desa as kelurahan_jenazah,d.keterangan as ket,m.agama as agama_makam, m.id_kec as kecamatan_makam,m.nama_tpu as lokasi_makam , m.blok as blok_makam , m.sub_blok as subblok_makam ,m.no_liang as nomor_liang_makam,j.agama as agama_jenazah ,m.agama as cluster,d.keterangan as ket,j.agama as agama_jenazah,DATE_FORMAT(p2.tanggal_surat , '%Y-%m-%d') as tanggal_surat,p.alamat as alamat_pemohon , j.alamat as alamat_jenazah,p.kec_id as kec_pemohon,p.kel_id as kel_pemohon,m.id as makam_id ,j.kec_id as kec_jenazah,j.kel_id as kel_jenazah ,DATE_FORMAT(j.inserted , '%Y-%m-%d') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%Y-%m-%d') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%Y-%m-%d') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id  ,p2.id as perpanjangan_id ,p2.catatan_revisi as catatan_revisi_perpanjangan from  jenazah j  left join permohonan p on j.id = p.jenazah_id  LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id 
     LEFT JOIN  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) 
        left join kecamatan k on k.id_kecamatan = p.kec_id 
 left join kecamatan k2 on k2.id_kecamatan = j.kec_id 
@@ -194,7 +206,7 @@ left join kelurahan k4 on k4.id_kelurahan = j. kel_id   and  p2.id = (SELECT p3.
 });
 router.get('/pemakaman_tumpang/verifikasi/:id', cek_login,async function(req, res) {
   const data = await sql_enak.raw(`SELECT *,DATE_FORMAT(p2.inserted_perpanjangan , '%d-%m-%Y') as inserted_perpanjangan,m.kecamatan as kecamatan_tpu,k.id_kecamatan as kecamatan_pemohon_id,k3.id_kelurahan as kelurahan_pemohon_id,k2.id_kecamatan as kecamatan_jenazah_id,k4.id_kelurahan as kelurahan_jenazah_id,
-k.kecamatan as kecamatan_pemohon,k3.desa as kelurahan_pemohon,k2.kecamatan as kecamatan_jenazah,k4.desa as kelurahan_jenazah,d.keterangan as ket, m.id_kec as kecamatan_makam,m.nama_tpu as lokasi_makam , m.blok as blok_makam , m.sub_blok as subblok_makam ,m.no_liang as nomor_liang_makam,j.agama as agama_jenazah ,m.agama as cluster,d.keterangan as ket,j.agama as agama_jenazah,DATE_FORMAT(p2.tanggal_surat , '%Y-%m-%d') as tanggal_surat,p.alamat as alamat_pemohon , j.alamat as alamat_jenazah,p.kec_id as kec_pemohon,p.kel_id as kel_pemohon,m.id as makam_id ,j.kec_id as kec_jenazah,j.kel_id as kel_jenazah ,DATE_FORMAT(j.inserted , '%Y-%m-%d') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%Y-%m-%d') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%Y-%m-%d') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id  ,m.agama as agama_makam ,j.agama as agama_jenazah,DATE_FORMAT(p2.tanggal_surat , '%Y-%m-%d') as tanggal_surat,p.alamat as alamat_pemohon , j.alamat as alamat_jenazah,p.kec_id as kec_pemohon,p.kel_id as kel_pemohon,m.id as makam_id ,j.kec_id as kec_jenazah,j.kel_id as kel_jenazah ,DATE_FORMAT(j.inserted , '%Y-%m-%d') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%Y-%m-%d') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%Y-%m-%d') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id  ,p2.id as perpanjangan_id from  jenazah j  left join permohonan p on j.id = p.jenazah_id  LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id left join  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0)  
+k.kecamatan as kecamatan_pemohon,k3.desa as kelurahan_pemohon,k2.kecamatan as kecamatan_jenazah,k4.desa as kelurahan_jenazah,d.keterangan as ket, m.id_kec as kecamatan_makam,m.nama_tpu as lokasi_makam , m.blok as blok_makam , m.sub_blok as subblok_makam ,m.no_liang as nomor_liang_makam,j.agama as agama_jenazah ,m.agama as cluster,d.keterangan as ket,j.agama as agama_jenazah,DATE_FORMAT(p2.tanggal_surat , '%Y-%m-%d') as tanggal_surat,p.alamat as alamat_pemohon , j.alamat as alamat_jenazah,p.kec_id as kec_pemohon,p.kel_id as kel_pemohon,m.id as makam_id ,j.kec_id as kec_jenazah,j.kel_id as kel_jenazah ,DATE_FORMAT(j.inserted , '%Y-%m-%d') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%Y-%m-%d') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%Y-%m-%d') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id  ,m.agama as agama_makam ,j.agama as agama_jenazah,DATE_FORMAT(p2.tanggal_surat , '%Y-%m-%d') as tanggal_surat,p.alamat as alamat_pemohon , j.alamat as alamat_jenazah,p.kec_id as kec_pemohon,p.kel_id as kel_pemohon,m.id as makam_id ,j.kec_id as kec_jenazah,j.kel_id as kel_jenazah ,DATE_FORMAT(j.inserted , '%Y-%m-%d') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%Y-%m-%d') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%Y-%m-%d') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id  ,p2.id as perpanjangan_id ,p2.catatan_revisi as catatan_revisi_perpanjangan from  jenazah j  left join permohonan p on j.id = p.jenazah_id  LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id left join  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0)  
    left join kecamatan k on k.id_kecamatan = p.kec_id 
 left join kecamatan k2 on k2.id_kecamatan = j.kec_id 
 left join kelurahan k3 on k3.id_kelurahan = p.kel_id 
@@ -220,13 +232,19 @@ router.get('/pesan_tempat_makam', cek_login,async function(req, res) {
   const data = await sql_enak.raw(`SELECT *,DATE_FORMAT(p2.inserted_perpanjangan , '%d-%m-%Y') as inserted_perpanjangan,m.kecamatan as kecamatan_tpu,NOW()>p2.tanggal_berlaku_surat  as kadaluarsa,CASE 
   when p2.status_pembayaran = 0  then 'Belum Dibayar'
   when p2.status_pembayaran = 1  then 'Sudah Dibayar'
-  END as status_pembayaran,DATE_FORMAT(p2.tanggal_surat , '%d-%m-%Y') as tanggal_surat,DATE_FORMAT(p2.tanggal_berlaku_surat , '%d-%m-%Y') as tanggal_berlaku_surat
+  END as status_pembayaran,CASE 
+  when p2.status = 1  then 'Revisi (dikembalikan ke pemohon)'
+  when p2.status = 2  then 'Disetujui'
+  when p2.status = 3  then 'Ditolak / Dibatalkan'
+  when p2.status = 4  then 'Telah di revisi pemohon'
+  else 'Belum Diverifikasi'
+  END as status_verifikasi_perpanjangan,DATE_FORMAT(p2.tanggal_surat , '%d-%m-%Y') as tanggal_surat,DATE_FORMAT(p2.tanggal_berlaku_surat , '%d-%m-%Y') as tanggal_berlaku_surat
   ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted,DATE_FORMAT(j.tanggal_daftar_perpanjangan , '%d-%m-%Y') as tanggal_daftar_perpanjangan  ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id from  jenazah j  left join permohonan p on j.id = p.jenazah_id   LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id LEFT JOIN  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) 
       WHERE p.jns_pemakaman =  2 and p.deleted = 0 and j.verifikasi_perpanjangan =1 ${o}  and p.id = p2.permohonan_id  order by p.id desc`)
   res.render('content-backoffice/manajemen_perpanjangan_pesan_tempat_makam/list',{data:data[0]}); 
 });
 router.get('/pesan_tempat_makam/verifikasi/:id', cek_login,async function(req, res) {
-  const data = await sql_enak.raw(`SELECT *,DATE_FORMAT(p2.inserted_perpanjangan , '%d-%m-%Y') as inserted_perpanjangan,d.keterangan as ket,m.agama as agama_makam, m.id_kec as kecamatan_makam,m.nama_tpu as lokasi_makam , m.blok as blok_makam , m.sub_blok as subblok_makam ,m.no_liang as nomor_liang_makam,j.agama as agama_jenazah ,m.agama as cluster,d.keterangan as ket,j.agama as agama_jenazah,DATE_FORMAT(p2.tanggal_surat , '%Y-%m-%d') as tanggal_surat,p.alamat as alamat_pemohon , j.alamat as alamat_jenazah,p.kec_id as kec_pemohon,p.kel_id as kel_pemohon,m.id as makam_id ,j.kec_id as kec_jenazah,j.kel_id as kel_jenazah ,DATE_FORMAT(j.inserted , '%Y-%m-%d') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%Y-%m-%d') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%Y-%m-%d') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id  ,p2.id as perpanjangan_id from  jenazah j  left join permohonan p on j.id = p.jenazah_id  LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id LEFT JOIN kecamatan k on k.id_kecamatan =  p.kec_id LEFT JOIN kelurahan k2 on k2.id_kelurahan = p.kel_id LEFT JOIN kecamatan k3 on k3.id_kecamatan = j.kec_id LEFT JOIN kelurahan k4 on k4.id_kelurahan = j.kel_id LEFT JOIN perpanjangan p2 on p2.dokument_id = d.id and  p2.id = (SELECT p3.id  FROM perpanjangan p3 where p3.dokument_id = d.id  ORDER by p3.id DESC  LIMIT 1) WHERE p.jns_pemakaman =  2 and p.deleted = 0  and p.id = p2.permohonan_id  and j.juuid ='${req.params.id}'`)
+  const data = await sql_enak.raw(`SELECT *,DATE_FORMAT(p2.inserted_perpanjangan , '%d-%m-%Y') as inserted_perpanjangan,d.keterangan as ket,m.agama as agama_makam, m.id_kec as kecamatan_makam,m.nama_tpu as lokasi_makam , m.blok as blok_makam , m.sub_blok as subblok_makam ,m.no_liang as nomor_liang_makam,j.agama as agama_jenazah ,m.agama as cluster,d.keterangan as ket,j.agama as agama_jenazah,DATE_FORMAT(p2.tanggal_surat , '%Y-%m-%d') as tanggal_surat,p.alamat as alamat_pemohon , j.alamat as alamat_jenazah,p.kec_id as kec_pemohon,p.kel_id as kel_pemohon,m.id as makam_id ,j.kec_id as kec_jenazah,j.kel_id as kel_jenazah ,DATE_FORMAT(j.inserted , '%Y-%m-%d') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%Y-%m-%d') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%Y-%m-%d') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id  ,p2.id as perpanjangan_id ,p2.catatan_revisi as catatan_revisi_perpanjangan from  jenazah j  left join permohonan p on j.id = p.jenazah_id  LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id LEFT JOIN kecamatan k on k.id_kecamatan =  p.kec_id LEFT JOIN kelurahan k2 on k2.id_kelurahan = p.kel_id LEFT JOIN kecamatan k3 on k3.id_kecamatan = j.kec_id LEFT JOIN kelurahan k4 on k4.id_kelurahan = j.kel_id LEFT JOIN perpanjangan p2 on p2.dokument_id = d.id and  p2.id = (SELECT p3.id  FROM perpanjangan p3 where p3.dokument_id = d.id  ORDER by p3.id DESC  LIMIT 1) WHERE p.jns_pemakaman =  2 and p.deleted = 0  and p.id = p2.permohonan_id  and j.juuid ='${req.params.id}'`)
   // console.log(data[0]);
   const kec = await sql_enak.raw("SELECT id_kecamatan, kecamatan from kecamatan")
   const kel_pemohon = await sql_enak.raw(`SELECT * FROM kelurahan k WHERE k.id_kec =${data[0][0].kec_pemohon}`)
@@ -242,6 +260,11 @@ router.get('/pesan_tempat_makam/verifikasi/:id', cek_login,async function(req, r
 
 router.post(`/verifikasi_perpanjangan`,upload.fields([{name:'foto_ktp_pemohon',maxCount:1},{name:'foto_ktp_jenazah',maxCount:1},{name:'surat_pemeriksaan',maxCount:1},{name:'surat_rumah_sakit',maxCount:1},{name:'surat_lurah',maxCount:1},{name:'surat_kematian',maxCount:1},{name:'sk_lama',maxCount:1}]),async function (req,res) {
   // console.log(req.body,'body');
+  // keterangan hasil verifikasi, wajib untuk revisi (1) / ditolak (3) supaya pemohon tahu alasannya
+  let keterangan_verifikasi = (req.body.keterangan_verifikasi || '').trim()
+  if ((req.body.verifikasi=='1' || req.body.verifikasi=='3') && !keterangan_verifikasi) {
+    return res.send(`<script>alert('Keterangan hasil verifikasi wajib diisi bila permohonan direvisi / ditolak.');history.back();</script>`)
+  }
   let data_dokument = await sql_enak.raw(`SELECT * FROM dokument d WHERE d.id =${req.body.dokument_id}`)
   const permohonan = {}
   const jenazah ={}
@@ -265,6 +288,8 @@ router.post(`/verifikasi_perpanjangan`,upload.fields([{name:'foto_ktp_pemohon',m
   // perpanjangan.dokument_id = req.body.dokument_id
   perpanjangan.nomor_surat=req.body.nomor_surat
   perpanjangan.status=req.body.verifikasi
+  perpanjangan.catatan_revisi=req.body.catatan_revisi
+  perpanjangan.keterangan_verifikasi=keterangan_verifikasi
   perpanjangan.perpanjangan_ke=req.body.perpanjangan_ke
 
   if (req.body.tanggal_surat) {
@@ -356,9 +381,12 @@ router.post(`/verifikasi_perpanjangan`,upload.fields([{name:'foto_ktp_pemohon',m
     
     }
 
+  }else   if (req.body.verifikasi=='1') {
+    subject_email = 'Permohonan perpanjangan ijin dikembalikan untuk direvisi'
+    text_email = `Permohonan perpanjangan ijin anda dikembalikan oleh pengelola TPU dengan keterangan: ${keterangan_verifikasi}. Silahkan perbaiki persyaratan permohonan anda melalui link berikut ini : "https://makam.semarangkota.go.id/revisi_dokumen/${req.body.dokument_id}"`
   }else   if (req.body.verifikasi=='3') { 
     subject_email = 'permohonan ijin dibatalkan' 
-    text_email = 'permohonan ijin anda dibatalkan'
+    text_email = `permohonan ijin anda ditolak / dibatalkan dengan alasan: ${keterangan_verifikasi}`
     // if (req.body.jns_pemakaman == 0) {
     //   // text_email = `Permohonan telah di tolak`
     //   text_email = `Permohonan ijin dibatalkan`
@@ -372,6 +400,9 @@ router.post(`/verifikasi_perpanjangan`,upload.fields([{name:'foto_ktp_pemohon',m
     //     text_email = `Permohonan ijin dibatalkan`
     //     subject_email = 'Permohonan ijin anda dibatalkan'
     // }
+  }
+  if (req.body.verifikasi=='2' && keterangan_verifikasi) {
+    text_email += ` Keterangan: ${keterangan_verifikasi}`
   }
   let mailOption = {
     from: 'noreply@survplus.id',

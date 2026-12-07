@@ -283,6 +283,11 @@ router.post('/pemakaman/submit_verifikasi',upload.fields([{name:'foto_ktp_pemoho
   console.log(req.body,'req.body');
     console.log(req.files,'req.files');
         let {subblok_makam,nik_jenazah,alamat_jenazah,kelurahan_jenazah,kecamatan_jenazah,tanggal_dimakamkan,agama,domisili_jenazah,tanggal_meninggal,jenis_kelamin,nama_jenazah,email,hp,kelurahan_pemohon,kecamatan_pemohon,alamat_pemohon,domisili_pemohon,nik,pekerjaan,nama_ahli_waris,dokument_id,keterangan,jns_pemakaman,verifikasi,makam_id,permohonan_id,nomor_surat,catatan_revisi,jenazah_id,perpanjangan_id} = req.body
+  // keterangan hasil verifikasi, wajib untuk revisi (1) / dibatalkan (3) supaya pemohon tahu alasannya
+  let keterangan_verifikasi = (req.body.keterangan_verifikasi || '').trim()
+  if ((verifikasi=='1' || verifikasi=='3') && !keterangan_verifikasi) {
+    return res.send(`<script>alert('Keterangan hasil verifikasi wajib diisi bila permohonan direvisi / dibatalkan.');history.back();</script>`)
+  }
   const permohonan = {}
   const jenazah ={}
   const dokument = {}
@@ -342,6 +347,7 @@ router.post('/pemakaman/submit_verifikasi',upload.fields([{name:'foto_ktp_pemoho
   perpanjangan.nomor_surat=nomor_surat
   perpanjangan.status=+verifikasi
   perpanjangan.catatan_revisi=catatan_revisi
+  perpanjangan.keterangan_verifikasi=keterangan_verifikasi
   if(verifikasi=='3' && jns_pemakaman ==0){
       // await sql_enak("makam")
       // .where("id", "=", nomor_liang_makam)
@@ -452,6 +458,9 @@ router.post('/pemakaman/submit_verifikasi',upload.fields([{name:'foto_ktp_pemoho
 
   }
       // await email_helper(email,subject_email,text_email)
+  if (keterangan_verifikasi && verifikasi!='0') {
+    text_email += `${verifikasi=='3' ? ' Alasan' : ' Keterangan'}: ${keterangan_verifikasi}`
+  }
 let mailOption = {
     from: 'noreply@survplus.id',
     to: req.body.email,
@@ -783,7 +792,7 @@ router.get('/perpanjangan_pemakaman/edit/:id', cek_login,async function(req, res
   when p2.status  = 4  then 'Telah di revisi user'
   END as status_permohonan
   ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan
-   ,DATE_FORMAT(j.tanggal_meninggal  , '%Y-%m-%d') as tanggal_meninggal_2,DATE_FORMAT(j.tanggal_dimakamkan  ,'%Y-%m-%d') as tanggal_dimakamkan_2,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id 
+   ,DATE_FORMAT(j.tanggal_meninggal  , '%Y-%m-%d') as tanggal_meninggal_2,DATE_FORMAT(j.tanggal_dimakamkan  ,'%Y-%m-%d') as tanggal_dimakamkan_2,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id ,p2.catatan_revisi as catatan_revisi_perpanjangan 
   from  jenazah j  
   left join permohonan p on j.id = p.jenazah_id   and p.deleted = 0
   LEFT JOIN dokument d on d.jenazah_id = j.id  and d.deleted = 0
@@ -899,7 +908,7 @@ router.get('/perpanjangan_pemakaman_tumpang/edit/:id', cek_login,async function(
   when p2.status  = 3  then 'Dibatalkan'
   when p2.status  = 4  then 'Telah di revisi user'
   END as status_permohonan
-  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id 
+  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id ,p2.catatan_revisi as catatan_revisi_perpanjangan 
   ,DATE_FORMAT(j.tanggal_meninggal  , '%Y-%m-%d') as tanggal_meninggal_2,DATE_FORMAT(j.tanggal_dimakamkan  , '%Y-%m-%d') as tanggal_dimakamkan_2 from  jenazah j  
   left join permohonan p on j.id = p.jenazah_id   and p.deleted = 0
   LEFT JOIN dokument d on d.jenazah_id = j.id  and d.deleted = 0
@@ -928,6 +937,11 @@ WHERE p.jns_pemakaman =  4 and j.deleted = 0 and p.deleted = 0 and j.kategori_tp
 });
 router.post(`/verifikasi_perpanjangan`,upload.fields([{name:'foto_ktp_pemohon',maxCount:1},{name:'foto_ktp_jenazah',maxCount:1},{name:'surat_pemeriksaan',maxCount:1},{name:'surat_rumah_sakit',maxCount:1},{name:'surat_lurah',maxCount:1},{name:'surat_kematian',maxCount:1},{name:'sk_lama',maxCount:1}]),async function (req,res) {
   // console.log(req.body,'body');
+  // keterangan hasil verifikasi, wajib untuk revisi (1) / ditolak (3) supaya pemohon tahu alasannya
+  let keterangan_verifikasi = (req.body.keterangan_verifikasi || '').trim()
+  if ((req.body.verifikasi=='1' || req.body.verifikasi=='3') && !keterangan_verifikasi) {
+    return res.send(`<script>alert('Keterangan hasil verifikasi wajib diisi bila permohonan direvisi / ditolak.');history.back();</script>`)
+  }
   let data_dokument = await sql_enak.raw(`SELECT * FROM dokument d WHERE d.id =${req.body.dokument_id}`)
   const permohonan = {}
   const jenazah ={}
@@ -951,6 +965,8 @@ router.post(`/verifikasi_perpanjangan`,upload.fields([{name:'foto_ktp_pemohon',m
   // perpanjangan.dokument_id = req.body.dokument_id
   perpanjangan.nomor_surat=req.body.nomor_surat
   perpanjangan.status=req.body.verifikasi
+  perpanjangan.catatan_revisi=req.body.catatan_revisi
+  perpanjangan.keterangan_verifikasi=keterangan_verifikasi
   perpanjangan.perpanjangan_ke=req.body.perpanjangan_ke
 
   if (req.body.tanggal_surat) {
@@ -1038,9 +1054,12 @@ router.post(`/verifikasi_perpanjangan`,upload.fields([{name:'foto_ktp_pemohon',m
     
     }
 
+  }else   if (req.body.verifikasi=='1') {
+    subject_email = 'Permohonan perpanjangan ijin dikembalikan untuk direvisi'
+    text_email = `Permohonan perpanjangan ijin anda dikembalikan oleh pengelola TPU dengan keterangan: ${keterangan_verifikasi}. Silahkan perbaiki persyaratan permohonan anda melalui link berikut ini : "https://makam.semarangkota.go.id/revisi_dokumen/${req.body.dokument_id}"`
   }else   if (req.body.verifikasi=='3') { 
     subject_email = 'permohonan ijin dibatalkan' 
-    text_email = 'permohonan ijin anda dibatalkan'
+    text_email = `permohonan ijin anda ditolak / dibatalkan dengan alasan: ${keterangan_verifikasi}`
     // if (req.body.jns_pemakaman == 0) {
     //   // text_email = `Permohonan telah di tolak`
     //   text_email = `Permohonan ijin dibatalkan`
@@ -1054,6 +1073,9 @@ router.post(`/verifikasi_perpanjangan`,upload.fields([{name:'foto_ktp_pemohon',m
     //     text_email = `Permohonan ijin dibatalkan`
     //     subject_email = 'Permohonan ijin anda dibatalkan'
     // }
+  }
+  if (req.body.verifikasi=='2' && keterangan_verifikasi) {
+    text_email += ` Keterangan: ${keterangan_verifikasi}`
   }
   let mailOption = {
     from: 'noreply@survplus.id',

@@ -203,6 +203,15 @@
                     placeholder=" "
                   ></textarea>
                 </div>
+
+                <label for="keterangan_verifikasi">Keterangan</label>
+                <textarea
+                  name=""
+                  id="keterangan_verifikasi"
+                  rows="5"
+                  class="form-control"
+                  placeholder="Keterangan hasil verifikasi / alasan pengembalian atau penolakan. Wajib diisi bila Revisi atau Dibatalkan."
+                ></textarea>
               </div>
             </div>
           </div>
@@ -224,6 +233,19 @@
   </div>
 </div>
 <script>
+  // keterangan hasil verifikasi: aman ditampilkan di dalam template string
+  function escKeterangan(v) {
+    return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  }
+  // form verifikasi di kartu dashboard: keterangan wajib bila Revisi (1) / Dibatalkan (3)
+  $(document).on('submit', 'form', function (e) {
+    let ket = $(this).find('[name=keterangan_verifikasi]')
+    let status = $(this).find('select[name=status]').val()
+    if (ket.length && (status == '1' || status == '3') && !$.trim(ket.val())) {
+      e.preventDefault()
+      alert('Keterangan wajib diisi bila permohonan direvisi / dibatalkan.')
+    }
+  })
   $(".konten-revisi").hide();
   /**
      * Helper untuk mengisi dropdown
@@ -522,6 +544,10 @@ function populateSelect(elementId, listData, dataKey, selectedValue) {
                                                     </select>
                                                 </div>
                                                 <div class="form-group">
+                                                    <label for="">Keterangan</label>
+                                                    <textarea name="keterangan_verifikasi" rows="3" class="form-control" placeholder="Wajib diisi bila Dibatalkan">${escKeterangan(item.keterangan_verifikasi)}</textarea>
+                                                </div>
+                                                <div class="form-group">
                                                     <label for="">Perpanjangan Ke ?</label>
                                                     <input type="text" class="form-control" name="perpanjangan_ke" placeholder="">
                                                 </div>
@@ -621,7 +647,8 @@ function populateSelect(elementId, listData, dataKey, selectedValue) {
 async function set_jenazah(params) {
     const data = JSON.parse(params);
     data_jenazah = data;
-    
+    $('#keterangan_verifikasi').val(data.keterangan_verifikasi || '')
+
     is_loading = true; // KUNCI: Tandai bahwa kita sedang mengisi data awal
 
     // Reset Dropdown
@@ -707,10 +734,17 @@ $('#makam_id').change(function (params) {
 function submit(params) {
    data_jenazah.status = $('#status').val()
       data_jenazah.catatan_revisi = $('#catatan_revisi').val()
+   data_jenazah.keterangan_verifikasi = $.trim($('#keterangan_verifikasi').val())
    data_jenazah.makam_id = $('#makam_id').val()
+    if ((data_jenazah.status == '1' || data_jenazah.status == '3') && !data_jenazah.keterangan_verifikasi) {
+      alert('Keterangan wajib diisi bila permohonan direvisi / dibatalkan.')
+      return
+    }
 
-    $.post("/update_status_permohonan", data_jenazah) 
+    // reload setelah request selesai, supaya simpan tidak terpotong reload
+    $.post("/update_status_permohonan", data_jenazah).always(function () {
+      location.reload()
+    })
     $('#modalVerifikasi').toggle()
-    location.reload()
 }
 </script>

@@ -68,7 +68,7 @@
                 <td><%= data[i].retribusi||''%></td>
                 <td><%= data[i].kode_billing||''%></td>
                 <td><%= data[i].status_pembayaran||''%></td>
-                <td><%if(data[i].verifikasi_perpanjangan==2){%>Di setujui<%}else{%>Belum di verifikasi<%}%></td>
+                <td><%= data[i].status_verifikasi_perpanjangan||''%><%if(data[i].keterangan_verifikasi){%><br><small><i><%= data[i].keterangan_verifikasi%></i></small><%}%></td>
                 <td>
                   <center>
                     <ul class="list-inline" style="text-align: center;">

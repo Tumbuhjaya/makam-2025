@@ -450,8 +450,22 @@
                     <option value="">-- Pilih --</option>
                     <option value="0">Belum Diverifikasi</option>
                     <option value="2">Disetujui</option>
-                    <option value="3">Dibatalkan</option>
+                    <option value="1">Revisi (Dikembalikan ke Pemohon)</option>
+                    <option value="3">Ditolak / Dibatalkan</option>
                   </select>
+                </div>
+              </div>
+              <div class="form-group konten-catatan-revisi">
+                <label for="catatan_revisi" class="col-sm-3 control-label">Catatan Revisi</label>
+                <div class="col-sm-9">
+                  <textarea name="catatan_revisi" id="catatan_revisi" class="form-control" rows="5"><%= data[0].catatan_revisi_perpanjangan||''%></textarea>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="keterangan_verifikasi" class="col-sm-3 control-label">Keterangan</label>
+                <div class="col-sm-9">
+                  <textarea name="keterangan_verifikasi" id="keterangan_verifikasi" class="form-control" rows="5" placeholder="Keterangan hasil verifikasi / alasan pengembalian atau penolakan. Wajib diisi bila Revisi atau Ditolak, dan dikirimkan ke pemohon."><%= data[0].keterangan_verifikasi||''%></textarea>
                 </div>
               </div>
               <div class="form-group">
@@ -486,6 +500,14 @@
 
 <% include ../../template-backoffice/footer.ejs %>
 <script type="text/javascript">
+      // catatan revisi hanya untuk status Revisi (1); keterangan wajib diisi bila Revisi (1) / Ditolak (3)
+      function toggleCatatanRevisi() {
+        let v = $('#verifikasi').val()
+        $('.konten-catatan-revisi').toggle(v == '1')
+        $('#keterangan_verifikasi').prop('required', v == '1' || v == '3')
+      }
+      $('#verifikasi').change(toggleCatatanRevisi)
+      toggleCatatanRevisi()
        $('#kecamatan_pemohon').change(function () {
         let kecPemohon = $(this).val()
 
