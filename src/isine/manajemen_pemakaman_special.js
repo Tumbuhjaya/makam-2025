@@ -1147,11 +1147,11 @@ router.get('/ijin/pemakaman_tumpang', cek_login,async function(req, res) {
 });
 router.get('/ijin/perpanjangan/pemakaman', cek_login,async function(req, res) { 
  
-    res.render('content-backoffice/manajemen_ijin_khusus/perpanjangan_pemakaman',{cetak:req.query.cetak}); 
+    res.render('content-backoffice/manajemen_ijin_khusus/perpanjangan_pemakaman',{cetak:req.query.cetak,user:req.user[0]}); 
   });
     router.get('/ijin/perpanjangan/pemakaman_tumpang', cek_login,async function(req, res) { 
   
-      res.render('content-backoffice/manajemen_ijin_khusus/perpanjangan_pemakaman_tumpang',{cetak:req.query.cetak}); 
+      res.render('content-backoffice/manajemen_ijin_khusus/perpanjangan_pemakaman_tumpang',{cetak:req.query.cetak,user:req.user[0]}); 
     });
     router.post('/perpanjangan/pemakaman', cek_login,async function(req, res) { 
   let {limit,offset,cari,mulai,akhir,count} = req.body   

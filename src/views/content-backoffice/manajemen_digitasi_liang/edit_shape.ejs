@@ -36,33 +36,29 @@
 
               <div class="col-xs-12 col-sm-12 col-md-4 col-lg-4">
                 <div class="alert alert-info" style="font-size: 13px;">
-                  <ul style="padding-left: 18px;margin: 0;">
-                    <li>Tarik <b>titik sudut</b> (kotak putih) untuk mengubah bentuk.</li>
-                    <li>Tarik <b>bagian dalam shape</b> untuk menggeser seluruh liang.</li>
+                  <b>Liang 1 x 2 m</b>, ukurannya tetap.
+                  <ul style="padding-left: 18px;margin: 4px 0 0;">
+                    <li>Tarik <b>kotak liang</b> atau <b>titik tengah</b> untuk menggeser.</li>
                     <li>Gunakan <b>rotasi</b> untuk memutar liang.</li>
-                    <li><b>Gambar ulang</b> untuk mengganti shape dengan kotak/polygon baru.</li>
+                    <li>Klik peta untuk <b>memindahkan</b> liang ke titik itu.</li>
+                    <li>Garis putus-putus = shape lama (acuan).</li>
                   </ul>
                 </div>
 
                 <div class="form-group">
                   <label>Rotasi (&deg;)</label>
-                  <div style="display:flex;gap:4px;">
+                  <input type="range" id="sudut_range" min="0" max="359" step="1" value="0" style="width:100%">
+                  <div style="display:flex;gap:4px;margin-top:4px;">
                     <button type="button" class="btn btn-default btn-sm" id="putar_kiri" style="margin:0">&#8634; 5&deg;</button>
                     <button type="button" class="btn btn-default btn-sm" id="putar_kiri_1" style="margin:0">&#8634; 1&deg;</button>
+                    <input type="number" id="sudut" min="0" max="359" step="0.5" value="0" class="form-control input-sm" style="width:80px">
                     <button type="button" class="btn btn-default btn-sm" id="putar_kanan_1" style="margin:0">&#8635; 1&deg;</button>
                     <button type="button" class="btn btn-default btn-sm" id="putar_kanan" style="margin:0">&#8635; 5&deg;</button>
                   </div>
                 </div>
 
                 <div class="form-group">
-                  <button type="button" class="btn btn-info btn-sm" id="gambar_kotak" style="margin-left:0">Gambar ulang (kotak)</button>
-                  <button type="button" class="btn btn-info btn-sm" id="gambar_polygon">Gambar ulang (polygon)</button>
-                  <button type="button" class="btn btn-default btn-sm" id="kembalikan" style="margin-left:0">Kembalikan ke semula</button>
-                </div>
-
-                <div class="form-group">
-                  <label>Luas</label>
-                  <div id="luas">-</div>
+                  <button type="button" class="btn btn-default btn-sm" id="kembalikan" style="margin-left:0">Kembalikan ke posisi semula</button>
                 </div>
 
                 <hr>
@@ -101,7 +97,9 @@
       .addTo(layerTetangga)
   })
 
-  var shape = null
+  // liang 1 x 2 meter yang bisa digeser & diputar, sama seperti halaman edit digitasi liang
+  var LIANG_LEBAR = 1, LIANG_PANJANG = 2 // meter
+  var liang = { center: null, sudut: 0, layer: null, marker: null }
 
   // GeoJSON Polygon [lng, lat] -> titik Leaflet (ring luar saja, tanpa titik penutup)
   function titikDariGeojson(g) {
@@ -113,133 +111,130 @@
     return titik
   }
 
-  function titikShape() {
-    var t = shape.getLatLngs()
-    return Array.isArray(t[0]) ? t[0] : t
+  // sudut = derajat searah jarum jam dari utara, sisi panjang (2 m) mengikuti sudut
+  function kotakLiang(center, sudut) {
+    var rad = sudut * Math.PI / 180
+    var mLat = 111320, mLng = 111320 * Math.cos(center.lat * Math.PI / 180)
+    var w = LIANG_LEBAR / 2, h = LIANG_PANJANG / 2
+    return [[-w, -h], [w, -h], [w, h], [-w, h]].map(function (p) {
+      var x = p[0] * Math.cos(rad) + p[1] * Math.sin(rad)
+      var y = -p[0] * Math.sin(rad) + p[1] * Math.cos(rad)
+      return L.latLng(center.lat + y / mLat, center.lng + x / mLng)
+    })
   }
 
-  function toWKT() {
-    var t = titikShape()
-    var coords = t.map(function (p) { return p.lng + ' ' + p.lat })
-    coords.push(t[0].lng + ' ' + t[0].lat)
+  // posisi & sudut awal diambil dari shape lama: titik tengah + arah sisi terpanjangnya
+  function liangDariShape(titik) {
+    var center = L.polygon(titik).getBounds().getCenter()
+    var mLat = 111320, mLng = 111320 * Math.cos(center.lat * Math.PI / 180)
+    var terpanjang = 0, sudut = 0
+    titik.forEach(function (a, i) {
+      var b = titik[(i + 1) % titik.length]
+      var dx = (b.lng - a.lng) * mLng, dy = (b.lat - a.lat) * mLat
+      var panjang = Math.sqrt(dx * dx + dy * dy)
+      if (panjang > terpanjang) {
+        terpanjang = panjang
+        sudut = Math.atan2(dx, dy) * 180 / Math.PI
+      }
+    })
+    return { center: center, sudut: Math.round(((sudut % 180) + 180) % 180 * 10) / 10 }
+  }
+
+  function toWKT(titik) {
+    var coords = titik.map(function (p) { return p.lng + ' ' + p.lat })
+    coords.push(titik[0].lng + ' ' + titik[0].lat)
     return 'POLYGON((' + coords.join(',') + '))'
   }
 
-  function perbarui() {
-    if (!shape) {
-      $('#SHAPE').val('')
-      $('#luas').text('-')
-      return
+  function gambarLiang() {
+    if (!liang.center) return
+    var titik = kotakLiang(liang.center, liang.sudut)
+    if (liang.layer) {
+      liang.layer.setLatLngs(titik)
+    } else {
+      liang.layer = L.polygon(titik, { color: '#bada55', weight: 2, className: 'shape-geser', bubblingMouseEvents: false }).addTo(map)
+      liang.layer.on('mousedown touchstart', mulaiGeser)
     }
-    $('#SHAPE').val(toWKT())
-    var luas = L.GeometryUtil.geodesicArea(titikShape())
-    $('#luas').text(luas.toFixed(2) + ' m²')
+    if (liang.marker) {
+      liang.marker.setLatLng(liang.center)
+    } else {
+      liang.marker = L.marker(liang.center, { draggable: true, title: 'Geser liang' }).addTo(map)
+      liang.marker.on('drag', function (e) {
+        liang.center = e.target.getLatLng()
+        gambarLiang()
+      })
+    }
+    $('#SHAPE').val(toWKT(titik))
+    $('#sudut, #sudut_range').val(liang.sudut)
   }
 
-  function pasangShape(titik) {
-    if (shape) map.removeLayer(shape)
-    shape = L.polygon(titik, { color: '#bada55', weight: 2, className: 'shape-geser' }).addTo(map)
-    shape.editing.enable()
-    shape.on('edit', perbarui)
-    shape.on('mousedown touchstart', mulaiGeser)
-    perbarui()
-  }
-
-  // ganti titik shape (geser / putar) lalu pasang ulang handle edit supaya ikut pindah
-  function setTitik(titik) {
-    shape.editing.disable()
-    shape.setLatLngs(titik)
-    shape.editing.enable()
-    perbarui()
-  }
-
+  // geser liang dengan menarik shape-nya langsung
   function mulaiGeser(e) {
-    if (menggambar) return
     L.DomEvent.stop(e)
-    var awal = e.latlng, titikAwal = titikShape().map(function (p) { return L.latLng(p.lat, p.lng) })
+    var awal = e.latlng, pusatAwal = liang.center
     var bisaGeserPeta = map.dragging.enabled()
     map.dragging.disable()
-    shape.editing.disable()
     function geser(ev) {
       var t = ev.touches && ev.touches.length ? ev.touches[0] : ev
       var posisi = map.mouseEventToLatLng(t)
-      var dLat = posisi.lat - awal.lat, dLng = posisi.lng - awal.lng
-      shape.setLatLngs(titikAwal.map(function (p) { return L.latLng(p.lat + dLat, p.lng + dLng) }))
+      liang.center = L.latLng(pusatAwal.lat + posisi.lat - awal.lat, pusatAwal.lng + posisi.lng - awal.lng)
+      gambarLiang()
       L.DomEvent.preventDefault(ev)
     }
     function selesai() {
       L.DomEvent.off(document, 'mousemove touchmove', geser)
       L.DomEvent.off(document, 'mouseup touchend', selesai)
       if (bisaGeserPeta) map.dragging.enable()
-      shape.editing.enable()
-      perbarui()
     }
     L.DomEvent.on(document, 'mousemove touchmove', geser)
     L.DomEvent.on(document, 'mouseup touchend', selesai)
   }
 
-  // putar searah jarum jam (derajat) terhadap titik tengah, dihitung dalam meter
-  function putar(derajat) {
-    if (!shape) return
-    var pusat = shape.getBounds().getCenter()
-    var rad = derajat * Math.PI / 180
-    var mLat = 111320, mLng = 111320 * Math.cos(pusat.lat * Math.PI / 180)
-    setTitik(titikShape().map(function (p) {
-      var x = (p.lng - pusat.lng) * mLng, y = (p.lat - pusat.lat) * mLat
-      var x2 = x * Math.cos(rad) + y * Math.sin(rad)
-      var y2 = -x * Math.sin(rad) + y * Math.cos(rad)
-      return L.latLng(pusat.lat + y2 / mLat, pusat.lng + x2 / mLng)
-    }))
+  function setSudut(nilai) {
+    nilai = parseFloat(nilai)
+    if (isNaN(nilai)) return
+    liang.sudut = ((nilai % 360) + 360) % 360
+    gambarLiang()
   }
-  $('#putar_kiri').click(function () { putar(-5) })
-  $('#putar_kiri_1').click(function () { putar(-1) })
-  $('#putar_kanan_1').click(function () { putar(1) })
-  $('#putar_kanan').click(function () { putar(5) })
+  $('#sudut_range, #sudut').on('input change', function () { setSudut($(this).val()) })
+  $('#putar_kiri').click(function () { setSudut(liang.sudut - 5) })
+  $('#putar_kiri_1').click(function () { setSudut(liang.sudut - 1) })
+  $('#putar_kanan_1').click(function () { setSudut(liang.sudut + 1) })
+  $('#putar_kanan').click(function () { setSudut(liang.sudut + 5) })
 
-  // gambar ulang
-  var menggambar = false
-  var drawAktif = null
-  function mulaiGambar(Handler, opsi) {
-    if (drawAktif) drawAktif.disable()
-    drawAktif = new Handler(map, opsi)
-    drawAktif.enable()
+  // klik peta = pindahkan liang ke titik itu (atau taruh liang kalau belum punya shape)
+  map.on('click', function (e) {
+    liang.center = e.latlng
+    gambarLiang()
+  })
+
+  // shape lama sebagai acuan (garis putus-putus)
+  var titikLama = titikDariGeojson(shapeAwal)
+  var awal = titikLama ? liangDariShape(titikLama) : null
+  if (titikLama) {
+    L.polygon(titikLama, { color: '#ff7800', weight: 1, dashArray: '4 4', fillOpacity: 0, interactive: false }).addTo(map)
   }
-  $('#gambar_kotak').click(function () {
-    mulaiGambar(L.Draw.Rectangle, { shapeOptions: { color: '#bada55' } })
-  })
-  $('#gambar_polygon').click(function () {
-    mulaiGambar(L.Draw.Polygon, { allowIntersection: false, showArea: true, shapeOptions: { color: '#bada55' } })
-  })
-  map.on('draw:drawstart', function () { menggambar = true })
-  map.on('draw:drawstop', function () { menggambar = false; drawAktif = null })
-  map.on(L.Draw.Event.CREATED, function (e) {
-    var t = e.layer.getLatLngs()
-    pasangShape(Array.isArray(t[0]) ? t[0] : t)
-  })
 
   $('#kembalikan').click(function () {
-    var t = titikDariGeojson(shapeAwal)
-    if (t) {
-      pasangShape(t)
-    } else if (shape) {
-      map.removeLayer(shape)
-      shape = null
-      perbarui()
-    }
+    if (!awal) return
+    liang.center = awal.center
+    liang.sudut = awal.sudut
+    gambarLiang()
   })
 
   $('#form_shape').submit(function (e) {
-    if (!shape || titikShape().length < 3) {
+    if (!liang.center) {
       e.preventDefault()
-      alert('Shape liang belum ada. Gambar shape terlebih dahulu.')
+      alert('Liang belum ditempatkan. Klik peta untuk menaruh liang.')
     }
   })
 
   // posisi awal peta
-  var titikAwal = titikDariGeojson(shapeAwal)
-  if (titikAwal) {
-    pasangShape(titikAwal)
-    map.fitBounds(shape.getBounds(), { maxZoom: 21 })
+  if (awal) {
+    liang.center = awal.center
+    liang.sudut = awal.sudut
+    gambarLiang()
+    map.fitBounds(liang.layer.getBounds(), { maxZoom: 21 })
   } else if (layerTetangga.getLayers().length) {
     map.fitBounds(layerTetangga.getBounds(), { maxZoom: 20 })
   }

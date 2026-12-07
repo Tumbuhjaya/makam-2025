@@ -130,4 +130,4 @@ async function riwayatJenazah(jenazah_id) {
   }
 }
 
-module.exports = { catatRiwayat, catatPerubahanJenazah, teksVerifikasi, riwayatJenazah, STATUS_VERIFIKASI }
+module.exports = { catatRiwayat, catatPerubahanJenazah, teksVerifikasi, riwayatJenazah, STATUS_VERIFIKASI, JENIS_PEMAKAMAN }

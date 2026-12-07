@@ -9,7 +9,7 @@ var passport = require('passport')
   , path = require('path')
   ,  sha1 = require('sha1');
   var sql_enak = require('../database/mysql_enak.js').connection;
-  var { riwayatJenazah, catatPerubahanJenazah } = require('../helpper/riwayat.js');
+  var { riwayatJenazah, catatPerubahanJenazah, catatRiwayat, JENIS_PEMAKAMAN } = require('../helpper/riwayat.js');
   var axios = require('axios');
 const crypto = require('crypto');
 global.crypto = crypto.webcrypto;
@@ -638,7 +638,7 @@ router.post('/perpanjangan/pemakaman_special', cek_login, async function(req, re
 });
 router.get('/perpanjangan/pemakaman', cek_login,async function(req, res) { 
  
-    res.render('content-backoffice/manajemen_ijin/perpanjangan_pemakaman',{cetak:req.query.cetak}); 
+    res.render('content-backoffice/manajemen_ijin/perpanjangan_pemakaman',{cetak:req.query.cetak,user:req.user[0]}); 
   });
   router.post('/perpanjangan/pemakaman_tumpang', cek_login,async function(req, res) { 
     let a = ''
@@ -708,7 +708,7 @@ value.push(`%${cari}%`)
 
   router.get('/perpanjangan/pemakaman_tumpang', cek_login,async function(req, res) { 
   
-      res.render('content-backoffice/manajemen_ijin/perpanjangan_pemakaman_tumpang',{cetak:req.query.cetak}); 
+      res.render('content-backoffice/manajemen_ijin/perpanjangan_pemakaman_tumpang',{cetak:req.query.cetak,user:req.user[0]}); 
     });
     // router.post('/perpanjangan/pemakaman', cek_login,async function(req, res) { 
     //   let {limit,offset,count} = req.body
@@ -738,7 +738,7 @@ value.push(`%${cari}%`)
 
 // router.get('/perpanjangan/pemakaman', cek_login,async function(req, res) { 
 
-//   res.render('content-backoffice/manajemen_ijin/perpanjangan_pemakaman',{cetak:req.query.cetak}); 
+//   res.render('content-backoffice/manajemen_ijin/perpanjangan_pemakaman',{cetak:req.query.cetak,user:req.user[0]}); 
 // });
 router.get(`/pemakaman/cetak/:id`,/* idKeJuuid, */async function (req,res) {
   const data = await sql_enak.raw(`SELECT *,kp.kecamatan as kecamatan_pemohon , kj.kecamatan as kecamatan_jenazah , kp2.desa as kelurahan_pemohon , kj2.desa as kelurahan_jenazah ,DATE_FORMAT(p2.inserted_perpanjangan , '%d-%m-%Y') as inserted_perpanjangan,NOW()>p2.tanggal_berlaku_surat  as kadaluarsa,CASE 
@@ -1171,7 +1171,7 @@ END as status_pembayaran,DATE_FORMAT(p2.tanggal_surat , '%d-%m-%Y') as tanggal_s
 ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,k.kecamatan , p2.id as perpanjangan_id from jenazah j  left join permohonan p on j.id = p.jenazah_id LEFT JOIN dokument d on d.jenazah_id = j.id LEFT JOIN  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) 
      LEFT join makam m on m.id = j.makam_id LEFT JOIN kecamatan k on k.id_kecamatan = m.id_kec  WHERE p.jns_pemakaman =  2 and p.deleted = 0 and p2.status = 2  and p.id = p2.permohonan_id  and p.deleted = 0 ${o}  and p2.status !=3 order by p.id desc`)
 
-  res.render('content-backoffice/manajemen_ijin/pesan_tempat_makam',{data:data[0]}); 
+  res.render('content-backoffice/manajemen_ijin/pesan_tempat_makam',{data:data[0],user:req.user[0]}); 
 });
 router.get('/perpanjangan/pesan_tempat_makam', cek_login,async function(req, res) { 
   let o = ''
@@ -1185,7 +1185,7 @@ router.get('/perpanjangan/pesan_tempat_makam', cek_login,async function(req, res
   ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,k.kecamatan , p2.id as perpanjangan_id from jenazah j  left join permohonan p on j.id = p.jenazah_id LEFT JOIN dokument d on d.jenazah_id = j.id LEFT JOIN  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) 
   LEFT join makam m on m.id = j.makam_id LEFT JOIN kecamatan k on k.id_kecamatan = m.id_kec  WHERE p.jns_pemakaman =  2 and p.deleted = 0 and p2.status = 2  and (j.verifikasi_perpanjangan =2 or p2.status_perpanjangan = 1)  and p2.status !=3  and p.id = p2.permohonan_id   and j.deleted = 0 and p.deleted = 0 ${o} order by p.id desc`)
 
-  res.render('content-backoffice/manajemen_ijin/perpanjangan_pesan_tempat_makam',{data:data[0]}); 
+  res.render('content-backoffice/manajemen_ijin/perpanjangan_pesan_tempat_makam',{data:data[0],user:req.user[0]}); 
 });
 router.get(`/pesan_tempat_makam/cetak/:id`,async function (req,res) {
 // const data = await sql_enak.raw(`SELECT *,NOW()>p2.tanggal_berlaku_surat  as kadaluarsa,CASE 
@@ -1351,6 +1351,70 @@ router.get('/riwayat/:jenazah_id', cek_login, async function (req, res) {
   } catch (e) {
     console.log(e, 'riwayat jenazah')
     res.status(500).json({ message: 'Gagal memuat riwayat' })
+  }
+})
+
+// koreksi tanggal permohonan (modal "Koreksi Tanggal" di menu perijinan).
+// hanya admin TPU (is_admin 0 + master_makam_id), dan hanya untuk jenazah di TPU-nya sendiri
+function bolehKoreksiTanggal(user) {
+  return !!(user && user.is_admin == 0 && user.master_makam_id)
+}
+async function permohonanDiTpu(jenazah_id, master_makam_id) {
+  return (await sql_enak.raw(`SELECT p.id, p.jns_pemakaman, p.nama_ahli_waris, DATE_FORMAT(p.inserted, '%Y-%m-%d') AS inserted
+    FROM jenazah j
+    JOIN permohonan p ON p.jenazah_id = j.id AND p.deleted = 0
+    LEFT JOIN makam_tambahan mt ON j.kategori_tpu = '1' AND mt.id = j.makam_id
+    LEFT JOIN makam m ON m.id = IF(j.kategori_tpu = '1', mt.makam_id, j.makam_id)
+    WHERE j.id = ? AND (m.master_makam_id = ? OR j.tpu = ?)
+    ORDER BY p.id DESC`, [jenazah_id, master_makam_id, String(master_makam_id)]))[0]
+}
+function formatTanggal(t) {
+  return moment(t, 'YYYY-MM-DD', true).isValid() ? moment(t, 'YYYY-MM-DD').format('DD-MM-YYYY') : '-'
+}
+router.get('/koreksi_tanggal/:jenazah_id', cek_login, async function (req, res) {
+  const user = req.user[0]
+  if (!bolehKoreksiTanggal(user)) return res.status(403).json({ message: 'Koreksi tanggal hanya untuk admin TPU' })
+  try {
+    const permohonan = await permohonanDiTpu(req.params.jenazah_id, user.master_makam_id)
+    if (!permohonan.length) return res.status(404).json({ message: 'Permohonan tidak ditemukan di TPU Anda' })
+    const histori = (await sql_enak.raw(`SELECT permohonan_id, DATE_FORMAT(tanggal_sebelum, '%d-%m-%Y') AS tanggal_sebelum,
+        DATE_FORMAT(tanggal_sesudah, '%d-%m-%Y') AS tanggal_sesudah, alasan, nama_petugas, DATE_FORMAT(inserted, '%d-%m-%Y %H:%i') AS waktu
+      FROM koreksi_tanggal_permohonan WHERE permohonan_id IN (?) ORDER BY id DESC`, [permohonan.map(p => p.id)]))[0]
+    res.json({
+      permohonan: permohonan.map(p => ({ id: p.id, jenis: JENIS_PEMAKAMAN[p.jns_pemakaman] || '-', nama_ahli_waris: p.nama_ahli_waris, inserted: p.inserted, inserted_tampil: formatTanggal(p.inserted) })),
+      histori
+    })
+  } catch (e) {
+    console.log(e, 'koreksi tanggal permohonan')
+    res.status(500).json({ message: 'Gagal memuat data koreksi tanggal' })
+  }
+})
+router.post('/koreksi_tanggal', cek_login, async function (req, res) {
+  const user = req.user[0]
+  if (!bolehKoreksiTanggal(user)) return res.status(403).json({ message: 'Koreksi tanggal hanya untuk admin TPU' })
+  const jenazah_id = req.body.jenazah_id
+  const tanggal = String(req.body.tanggal || '').trim()
+  const alasan = String(req.body.alasan || '').trim()
+  if (!moment(tanggal, 'YYYY-MM-DD', true).isValid()) return res.status(400).json({ message: 'Tanggal baru tidak valid' })
+  if (moment(tanggal, 'YYYY-MM-DD').isAfter(moment(), 'day')) return res.status(400).json({ message: 'Tanggal permohonan tidak boleh melebihi hari ini' })
+  if (alasan.length < 10) return res.status(400).json({ message: 'Alasan koreksi wajib diisi (minimal 10 karakter)' })
+  try {
+    const p = (await permohonanDiTpu(jenazah_id, user.master_makam_id)).find(x => x.id == req.body.permohonan_id)
+    if (!p) return res.status(404).json({ message: 'Permohonan tidak ditemukan di TPU Anda' })
+    if (p.inserted == tanggal) return res.status(400).json({ message: 'Tanggal baru sama dengan tanggal permohonan saat ini' })
+    const sebelum = moment(p.inserted, 'YYYY-MM-DD', true).isValid() ? p.inserted : null
+    await sql_enak.transaction(async trx => {
+      await trx('permohonan').where('id', p.id).update({ inserted: tanggal })
+      await trx('koreksi_tanggal_permohonan').insert({
+        permohonan_id: p.id, jenazah_id: jenazah_id, tanggal_sebelum: sebelum, tanggal_sesudah: tanggal, alasan: alasan,
+        user_id: user.id_user, nama_petugas: user.fullname || user.username, master_makam_id: user.master_makam_id, inserted: new Date()
+      })
+    })
+    await catatRiwayat(jenazah_id, `Tanggal permohonan dikoreksi: ${formatTanggal(sebelum)} -> ${formatTanggal(tanggal)}. Alasan: ${alasan}`, user.id_user)
+    res.json({ message: 'Tanggal permohonan berhasil dikoreksi' })
+  } catch (e) {
+    console.log(e, 'simpan koreksi tanggal permohonan')
+    res.status(500).json({ message: 'Gagal menyimpan koreksi tanggal' })
   }
 })
 module.exports = router;

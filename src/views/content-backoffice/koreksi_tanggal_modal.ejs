@@ -1,0 +1,122 @@
+<!-- modal koreksi tanggal permohonan; tombol: <li class="li-koreksi-tanggal"><button class="btn-koreksi-tanggal" data-toggle="modal" data-target="#modalKoreksiTanggal" data-jenazah_id="..." data-permohonan_id="..."></li> -->
+<!-- hanya admin TPU (is_admin 0 + master_makam_id); selain itu tombolnya disembunyikan (server tetap menolak lewat route) -->
+<% if (typeof user != 'undefined' && user && user.is_admin == 0 && user.master_makam_id) { %>
+<div class="modal fade" id="modalKoreksiTanggal" tabindex="-1" role="dialog" aria-labelledby="modalKoreksiTanggalLabel">
+  <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <button type="button" class="close" data-dismiss="modal" aria-label="Tutup"><span aria-hidden="true">&times;</span></button>
+        <h4 class="modal-title" id="modalKoreksiTanggalLabel"><strong>Koreksi Tanggal Permohonan</strong></h4>
+      </div>
+      <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+        <div id="koreksiTanggalPesan"></div>
+        <form id="formKoreksiTanggal" class="form-horizontal" onsubmit="return false;">
+          <input type="hidden" name="jenazah_id" id="koreksiJenazahId">
+          <div class="form-group">
+            <label class="col-sm-3 control-label">Permohonan</label>
+            <div class="col-sm-9"><select class="form-control" name="permohonan_id" id="koreksiPermohonan"></select></div>
+          </div>
+          <div class="form-group">
+            <label class="col-sm-3 control-label">Tanggal Saat Ini</label>
+            <div class="col-sm-9"><p class="form-control-static" id="koreksiTanggalLama">-</p></div>
+          </div>
+          <div class="form-group">
+            <label class="col-sm-3 control-label">Tanggal Baru</label>
+            <div class="col-sm-9"><input type="date" class="form-control" name="tanggal" id="koreksiTanggalBaru"></div>
+          </div>
+          <div class="form-group">
+            <label class="col-sm-3 control-label">Alasan Koreksi</label>
+            <div class="col-sm-9">
+              <textarea class="form-control" name="alasan" id="koreksiAlasan" rows="3" placeholder="Jelaskan ketidaksesuaian tanggal (minimal 10 karakter)"></textarea>
+              <span class="help-block">Tanggal sebelumnya, tanggal baru, petugas, dan waktu perubahan dicatat otomatis.</span>
+            </div>
+          </div>
+        </form>
+        <h5><strong>Riwayat Koreksi</strong></h5>
+        <div id="koreksiTanggalHistori"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-default btn-embossed" data-dismiss="modal">Tutup</button>
+        <button type="button" class="btn btn-primary btn-embossed" id="btnSimpanKoreksiTanggal">Simpan Koreksi</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="text/javascript">
+  (function () {
+    var permohonan = []
+    function esc(v) {
+      return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+    }
+    function pesan(jenis, teks) {
+      $('#koreksiTanggalPesan').html(teks ? '<div class="alert alert-' + jenis + '">' + esc(teks) + '</div>' : '')
+    }
+    function terpilih() {
+      var id = $('#koreksiPermohonan').val()
+      return permohonan.filter(function (p) { return p.id == id })[0]
+    }
+    function tampilTanggalLama() {
+      var p = terpilih()
+      $('#koreksiTanggalLama').text(p ? p.inserted_tampil : '-')
+    }
+    function tampilHistori(histori) {
+      if (!histori.length) return $('#koreksiTanggalHistori').html('<p class="text-muted">Belum pernah dikoreksi.</p>')
+      var html = '<table class="table table-condensed table-bordered"><thead><tr><th>Waktu</th><th>Permohonan</th><th>Sebelum</th><th>Sesudah</th><th>Alasan</th><th>Petugas</th></tr></thead><tbody>'
+      histori.forEach(function (h) {
+        html += '<tr><td>' + esc(h.waktu) + '</td><td>#' + esc(h.permohonan_id) + '</td><td>' + esc(h.tanggal_sebelum || '-') + '</td><td>' + esc(h.tanggal_sesudah) +
+          '</td><td>' + esc(h.alasan) + '</td><td>' + esc(h.nama_petugas) + '</td></tr>'
+      })
+      $('#koreksiTanggalHistori').html(html + '</tbody></table>')
+    }
+    function muat(jenazah_id, permohonan_id) {
+      $('#koreksiPermohonan').empty()
+      $('#koreksiTanggalLama').text('-')
+      $('#koreksiTanggalHistori').html('<p class="text-center">Memuat...</p>')
+      $.getJSON('/manajemen_perijinan/koreksi_tanggal/' + encodeURIComponent(jenazah_id)).done(function (data) {
+        permohonan = data.permohonan
+        permohonan.forEach(function (p) {
+          $('#koreksiPermohonan').append('<option value="' + esc(p.id) + '">#' + esc(p.id) + ' - ' + esc(p.jenis) + ' - ' + esc(p.nama_ahli_waris || '-') + ' (' + esc(p.inserted_tampil) + ')</option>')
+        })
+        if (permohonan.some(function (p) { return p.id == permohonan_id })) $('#koreksiPermohonan').val(String(permohonan_id))
+        tampilTanggalLama()
+        tampilHistori(data.histori)
+      }).fail(function (x) {
+        $('#koreksiTanggalHistori').empty()
+        pesan('danger', (x.responseJSON && x.responseJSON.message) || 'Gagal memuat data permohonan.')
+      })
+    }
+    // modal dibuka lewat data-toggle (bootstrap 3), sama seperti modal riwayat
+    $(document).on('click', '.btn-koreksi-tanggal', function () {
+      var id = $(this).data('jenazah_id')
+      $('#formKoreksiTanggal')[0].reset()
+      $('#koreksiJenazahId').val(id)
+      $('#koreksiTanggalBaru').attr('max', new Date().toISOString().slice(0, 10))
+      pesan()
+      muat(id, $(this).data('permohonan_id'))
+    })
+    $(document).on('change', '#koreksiPermohonan', tampilTanggalLama)
+    $(document).on('click', '#btnSimpanKoreksiTanggal', function () {
+      var p = terpilih()
+      var baru = $('#koreksiTanggalBaru').val()
+      var alasan = $.trim($('#koreksiAlasan').val())
+      if (!p) return pesan('warning', 'Pilih permohonan terlebih dahulu.')
+      if (!baru) return pesan('warning', 'Tanggal baru wajib diisi.')
+      if (alasan.length < 10) return pesan('warning', 'Alasan koreksi wajib diisi (minimal 10 karakter).')
+      var tampilBaru = baru.split('-').reverse().join('-')
+      if (!confirm('Ubah tanggal permohonan #' + p.id + ' dari ' + p.inserted_tampil + ' menjadi ' + tampilBaru + '?')) return
+      var tombol = $(this).prop('disabled', true)
+      $.post('/manajemen_perijinan/koreksi_tanggal', $('#formKoreksiTanggal').serialize()).done(function (data) {
+        pesan('success', data.message)
+        $('#koreksiTanggalBaru, #koreksiAlasan').val('')
+        muat($('#koreksiJenazahId').val(), p.id)
+      }).fail(function (x) {
+        pesan('danger', (x.responseJSON && x.responseJSON.message) || 'Gagal menyimpan koreksi tanggal.')
+      }).always(function () {
+        tombol.prop('disabled', false)
+      })
+    })
+  })()
+</script>
+<% } else { %>
+<style>.li-koreksi-tanggal { display: none !important; }</style>
+<% } %>

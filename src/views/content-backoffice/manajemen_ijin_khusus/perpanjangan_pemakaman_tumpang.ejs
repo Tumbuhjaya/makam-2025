@@ -431,7 +431,7 @@ $.get(`/manajemen_perijinan/getPerpanjanganById?dokument=${dokument_id}`,functio
     let e =   hsl2.data[i].sk_perpanjangan!= null&&hsl2.data[i].status_tte==2?`<li><a href="/foto/${hsl2.data[i].sk_perpanjangan}" class="btn btn-dark btn-sm btn-embossed" download>Download SK (TTE)</a></li>`:''
     // Upload SK TTE: muncul setelah draft SK disetujui Ka. UPTD (status_tte = 2), untuk pengelola TPU / superadmin -> kirim email "SK terbit"
     let upload_tte = hsl2.data[i].sk_perpanjangan && hsl2.data[i].status_tte==2 && hsl2.user.is_admin==0 ?`<li><button class="btn btn-success btn-embossed btn-sm upload_sk_tte" role="button" style="margin-right: 0;" data-perpanjangan_id="${ hsl2.data[i].perpanjangan_id}" data-toggle="modal" data-target="#modalUploadSkTte">Upload SK TTE</button></li>`:''
-    let g = `<li><a class="btn btn-danger btn-embossed btn-sm" target="_blank" href="/manajemen_master/data_jenazah_khusus/edit/${hsl2.data[i].jenazah_id}/4" role="button" >Edit Jenazah</a></li><li><button type="button" class="btn btn-default btn-embossed btn-sm btn-riwayat" style="margin-right: 0;" data-toggle="modal" data-target="#modalRiwayatJenazah" data-jenazah_id="${hsl2.data[i].jenazah_id}">Riwayat</button></li>`
+    let g = `<li><a class="btn btn-danger btn-embossed btn-sm" target="_blank" href="/manajemen_master/data_jenazah_khusus/edit/${hsl2.data[i].jenazah_id}/4" role="button" >Edit Jenazah</a></li><li><button type="button" class="btn btn-default btn-embossed btn-sm btn-riwayat" style="margin-right: 0;" data-toggle="modal" data-target="#modalRiwayatJenazah" data-jenazah_id="${hsl2.data[i].jenazah_id}">Riwayat</button></li><li class="li-koreksi-tanggal"><button type="button" class="btn btn-default btn-embossed btn-sm btn-koreksi-tanggal" style="margin-right: 0;" data-toggle="modal" data-target="#modalKoreksiTanggal" data-jenazah_id="${hsl2.data[i].jenazah_id}" data-permohonan_id="${hsl2.data[i].permohonan_id}">Koreksi Tanggal</button></li>`
     let f1 = hsl2.data[i].foto_ktp_pemohon?`<li><a href="/foto/${hsl2.data[i].foto_ktp_pemohon}" target="_blank">KTP Ahli Waris</a></li>`:''
     let f2 = hsl2.data[i].foto_ktp_jenazah?`<li><a href="/foto/${hsl2.data[i].foto_ktp_jenazah}" target="_blank">KTP Jenazah</a></li>`:''
     let f3 = hsl2.data[i].surat_kematian?`<li><a href="/foto/${hsl2.data[i].surat_kematian}" target="_blank">Surat Kematian Rumah Sakit/RW/RT</a></li>`:''
@@ -498,3 +498,4 @@ function reset() {
 }
 </script>
 <% include ../riwayat_jenazah_modal.ejs %>
+<% include ../koreksi_tanggal_modal.ejs %>

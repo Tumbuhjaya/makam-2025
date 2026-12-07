@@ -235,7 +235,7 @@
                       <%}%>
                       <%if(data[i].periode == 0&&data[i].status != 2){%>
                       <li><a href="/manajemen_perijinan/pemakaman/edit/<%= data[i].jenazah_id%>" class="btn btn-warning btn-sm btn-embossed">Edit</a></li>
-                      <li><button type="button" class="btn btn-default btn-embossed btn-sm btn-riwayat" style="margin-right: 0;" data-toggle="modal" data-target="#modalRiwayatJenazah" data-jenazah_id="<%= data[i].jenazah_id%>">Riwayat</button></li>
+                      <li><button type="button" class="btn btn-default btn-embossed btn-sm btn-riwayat" style="margin-right: 0;" data-toggle="modal" data-target="#modalRiwayatJenazah" data-jenazah_id="<%= data[i].jenazah_id%>">Riwayat</button></li><li class="li-koreksi-tanggal"><button type="button" class="btn btn-default btn-embossed btn-sm btn-koreksi-tanggal" style="margin-right: 0;" data-toggle="modal" data-target="#modalKoreksiTanggal" data-jenazah_id="<%= data[i].jenazah_id%>" data-permohonan_id="<%= data[i].permohonan_id%>">Koreksi Tanggal</button></li>
                       <%}%>
 
                     </ul>
@@ -476,7 +476,7 @@
                             ${f1}${f2}${f3}${f4}
                           </ul>
                         </div></li>`
-                        let g =`<li><a class="btn btn-danger btn-embossed btn-sm" href="/manajemen_master/data_jenazah/edit/${ hsl2.data[i].jenazah_id}/1" role="button" >Edit Jenazah</a></li><li><button type="button" class="btn btn-default btn-embossed btn-sm btn-riwayat" style="margin-right: 0;" data-toggle="modal" data-target="#modalRiwayatJenazah" data-jenazah_id="${hsl2.data[i].jenazah_id}">Riwayat</button></li>`
+                        let g =`<li><a class="btn btn-danger btn-embossed btn-sm" href="/manajemen_master/data_jenazah/edit/${ hsl2.data[i].jenazah_id}/1" role="button" >Edit Jenazah</a></li><li><button type="button" class="btn btn-default btn-embossed btn-sm btn-riwayat" style="margin-right: 0;" data-toggle="modal" data-target="#modalRiwayatJenazah" data-jenazah_id="${hsl2.data[i].jenazah_id}">Riwayat</button></li><li class="li-koreksi-tanggal"><button type="button" class="btn btn-default btn-embossed btn-sm btn-koreksi-tanggal" style="margin-right: 0;" data-toggle="modal" data-target="#modalKoreksiTanggal" data-jenazah_id="${hsl2.data[i].jenazah_id}" data-permohonan_id="${hsl2.data[i].permohonan_id}">Koreksi Tanggal</button></li>`
 
 
       $('#list_data').append(`<tr>
@@ -611,3 +611,4 @@ function reset() {
   }
 </script>
 <% include ../riwayat_jenazah_modal.ejs %>
+<% include ../koreksi_tanggal_modal.ejs %>
