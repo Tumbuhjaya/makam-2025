@@ -144,6 +144,63 @@ router.post('/digitasi_liang/keterangan', cek_login,async function(req, res) {
   res.redirect(`/manajemen_master/digitasi_liang/edit/`+post.master_makam_id)
 });
 
+// edit shape (polygon) satu liang; hal & cari dibawa supaya kembali ke halaman list yang sama
+function urlKembaliDigitasi(master_makam_id, q, tambahan) {
+  const p = new URLSearchParams()
+  if (q.hal) p.set('hal', q.hal)
+  if (q.cari) p.set('cari', q.cari)
+  if (tambahan) p.set('pesan', tambahan)
+  const s = p.toString()
+  return `/manajemen_master/digitasi_liang/edit/${master_makam_id}${s ? '?' + s : ''}`
+}
+async function ambilLiangUntukShape(req, id) {
+  const liang = (await sql_enak.raw(`SELECT m.id, m.blok, m.sub_blok, m.no_liang, m.nama_tpu, m.master_makam_id, ST_AsGeoJSON(ST_SRID(m.SHAPE, 0)) AS geojson
+    FROM makam m WHERE m.id = ? AND m.deleted = 0`, [id]))[0][0]
+  // admin TPU hanya boleh mengubah liang di TPU-nya sendiri
+  if (liang && req.user[0].is_admin == 0 && liang.master_makam_id != req.user[0].master_makam_id) return null
+  return liang
+}
+router.get('/digitasi_liang/edit_shape/:id', cek_login, async function(req, res) {
+  const liang = await ambilLiangUntukShape(req, req.params.id)
+  if (!liang) {
+    return res.status(404).send(`<h3>Data liang tidak ditemukan</h3><p><a href="/manajemen_master/digitasi_liang">Kembali ke daftar Digitasi Liang</a></p>`)
+  }
+  // liang lain di sub blok yang sama sebagai acuan posisi
+  const tetangga = await sql_enak.raw(`SELECT m.id, m.no_liang, ST_AsGeoJSON(ST_SRID(m.SHAPE, 0)) AS geojson FROM makam m
+    WHERE m.deleted = 0 AND m.master_makam_id = ? AND m.blok = ? AND m.sub_blok = ? AND m.id <> ? AND m.SHAPE IS NOT NULL`,
+    [liang.master_makam_id, liang.blok, liang.sub_blok, liang.id])
+  res.render('content-backoffice/manajemen_digitasi_liang/edit_shape', {
+    liang,
+    tetangga: tetangga[0],
+    hal: req.query.hal || '',
+    cari: req.query.cari || '',
+    url_kembali: urlKembaliDigitasi(liang.master_makam_id, req.query)
+  });
+});
+router.post('/digitasi_liang/edit_shape', cek_login, async function(req, res) {
+  const { id, SHAPE } = req.body
+  const liang = await ambilLiangUntukShape(req, id)
+  if (!liang) {
+    return res.status(404).send(`<script>alert('Data liang tidak ditemukan.');history.back();</script>`)
+  }
+  let valid = false
+  if (/^POLYGON\s*\(\(/i.test(SHAPE || '')) {
+    try {
+      valid = (await sql_enak.raw(`SELECT ST_IsValid(ST_GeomFromText(?, 4326, 'axis-order=long-lat')) AS v`, [SHAPE]))[0][0].v == 1
+    } catch (e) {
+      valid = false
+    }
+  }
+  if (!valid) {
+    return res.status(400).send(`<script>alert('Shape liang tidak valid. Pastikan polygon tidak saling memotong.');history.back();</script>`)
+  }
+  // disimpan sama seperti saat insert liang (submit_insert_makam)
+  await sql_enak('makam').where('id', '=', liang.id).update({
+    SHAPE: sql_enak.raw("ST_GeomFromText(?, 4326, 'axis-order=long-lat')", [SHAPE])
+  })
+  res.redirect(urlKembaliDigitasi(liang.master_makam_id, req.body, 'shape_tersimpan'))
+});
+
 router.get('/lokasi_pemakaman', cek_login,async function(req, res) {
   res.render('content-backoffice/manajemen_lokasi_pemakaman/list'); 
 });

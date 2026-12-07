@@ -33,6 +33,10 @@
     <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
       <div class="panel">
         <div class="panel-content">
+          <div class="alert alert-success alert-dismissible" id="pesan_shape" style="display:none">
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            Shape liang berhasil disimpan.
+          </div>
           <form role="form" action="/manajemen_master/submit_insert_makam" method="POST">
             <div class="row">
               <div class="col-xs-12 col-sm-12 col-md-7 col-lg-7">
@@ -332,6 +336,7 @@
                     <center>
                       <ul class="list-inline" style="text-align: center;">
                         <li><button class="btn btn-info btn-embossed btn-sm" role="button" style="margin-right: 0;" onclick="ganti_id(${ hsl2.data[i].id})"   data-toggle="modal"  data-target="#exampleModal">Keterangan Liang</button></li>
+                        <li><a class="btn btn-primary btn-embossed btn-sm" style="margin-right: 0;" href="/manajemen_master/digitasi_liang/edit_shape/${hsl2.data[i].id}?hal=${hal}&cari=${encodeURIComponent($('#cari').val() || '')}" role="button">Edit Shape</a></li>
                         ${hsl2.data[i].jml_jenazah==0?`<li><a class="btn btn-danger btn-embossed btn-sm" href="/manajemen_master/digitasi_liang/hapus/${hsl2.data[i].id}/<%= nama_makam%>" role="button" onclick="return confirm('Apakah anda yakin untuk menghapus data ini ?');"><i class="fa fa-trash-o" aria-hidden="true"></i></a></li>`:''}
                       </ul>
                       </center>
@@ -344,7 +349,11 @@
   
   }
   
-  ubah_page(1)
+  // kembali dari halaman Edit Shape: buka lagi halaman & pencarian yang sama
+  let paramAwal = new URLSearchParams(window.location.search)
+  if (paramAwal.get('cari')) $('#cari').val(paramAwal.get('cari'))
+  if (paramAwal.get('pesan') == 'shape_tersimpan') $('#pesan_shape').show()
+  ubah_page(parseInt(paramAwal.get('hal')) || 1)
   function pencarian() {
     hal = 1
     ubah_page(1)
