@@ -88,7 +88,7 @@
                   <li><a href="/foto/<%= data[i].sk%>" class="btn btn-success btn-sm btn-embossed" download>Download SK</a></li>
                   <%}%>
                   <li><a class="btn btn-success btn-embossed btn-sm" target="_blank" href="/manajemen_master/data_jenazah/edit/<%= data[i].jenazah_id%>/3" role="button" >Edit Jenazah</a></li>
-                  <li><button type="button" class="btn btn-default btn-embossed btn-sm btn-riwayat" style="margin-right: 0;" data-toggle="modal" data-target="#modalRiwayatJenazah" data-jenazah_id="<%= data[i].jenazah_id%>">Riwayat</button></li><li class="li-koreksi-tanggal"><button type="button" class="btn btn-default btn-embossed btn-sm btn-koreksi-tanggal" style="margin-right: 0;" data-toggle="modal" data-target="#modalKoreksiTanggal" data-jenazah_id="<%= data[i].jenazah_id%>" data-permohonan_id="<%= data[i].permohonan_id%>">Koreksi Tanggal</button></li>
+                  <li><button type="button" class="btn btn-default btn-embossed btn-sm btn-riwayat" style="margin-right: 0;" data-toggle="modal" data-target="#modalRiwayatJenazah" data-jenazah_id="<%= data[i].jenazah_id%>">Riwayat</button></li><li class="li-koreksi-tanggal"><button type="button" class="btn btn-default btn-embossed btn-sm btn-koreksi-tanggal" style="margin-right: 0;" data-toggle="modal" data-target="#modalKoreksiTanggal" data-jenazah_id="<%= data[i].jenazah_id%>" data-jenis="permohonan" data-id="<%= data[i].permohonan_id%>">Koreksi Tanggal</button></li>
                 </ul>
                 </center>
               </td>

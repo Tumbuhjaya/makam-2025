@@ -1354,19 +1354,37 @@ router.get('/riwayat/:jenazah_id', cek_login, async function (req, res) {
   }
 })
 
-// koreksi tanggal permohonan (modal "Koreksi Tanggal" di menu perijinan).
+// koreksi tanggal (modal "Koreksi Tanggal" di menu perijinan):
+// - halaman ijin pemakaman/tumpang/pesan tempat -> tanggal permohonan (permohonan.inserted)
+// - halaman ijin perpanjangan -> tanggal permintaan perpanjangan (perpanjangan.inserted_perpanjangan)
 // hanya admin TPU (is_admin 0 + master_makam_id), dan hanya untuk jenazah di TPU-nya sendiri
 function bolehKoreksiTanggal(user) {
   return !!(user && user.is_admin == 0 && user.master_makam_id)
 }
+const SYARAT_TPU = `LEFT JOIN makam_tambahan mt ON j.kategori_tpu = '1' AND mt.id = j.makam_id
+    LEFT JOIN makam m ON m.id = IF(j.kategori_tpu = '1', mt.makam_id, j.makam_id)
+    WHERE j.id = ? AND (m.master_makam_id = ? OR j.tpu = ?)`
 async function permohonanDiTpu(jenazah_id, master_makam_id) {
-  return (await sql_enak.raw(`SELECT p.id, p.jns_pemakaman, p.nama_ahli_waris, DATE_FORMAT(p.inserted, '%Y-%m-%d') AS inserted
+  const data = (await sql_enak.raw(`SELECT p.id, p.jns_pemakaman, p.nama_ahli_waris, DATE_FORMAT(p.inserted, '%Y-%m-%d') AS inserted
     FROM jenazah j
     JOIN permohonan p ON p.jenazah_id = j.id AND p.deleted = 0
-    LEFT JOIN makam_tambahan mt ON j.kategori_tpu = '1' AND mt.id = j.makam_id
-    LEFT JOIN makam m ON m.id = IF(j.kategori_tpu = '1', mt.makam_id, j.makam_id)
-    WHERE j.id = ? AND (m.master_makam_id = ? OR j.tpu = ?)
+    ${SYARAT_TPU}
     ORDER BY p.id DESC`, [jenazah_id, master_makam_id, String(master_makam_id)]))[0]
+  return data.map(p => ({ id: p.id, permohonan_id: p.id, inserted: p.inserted, label: `#${p.id} - ${JENIS_PEMAKAMAN[p.jns_pemakaman] || '-'} - ${p.nama_ahli_waris || '-'}` }))
+}
+// perpanjangan_ke 0 = ijin awal (bukan permintaan perpanjangan), jadi tidak ikut
+async function perpanjanganDiTpu(jenazah_id, master_makam_id) {
+  const data = (await sql_enak.raw(`SELECT p2.id, p2.permohonan_id, p2.perpanjangan_ke, DATE_FORMAT(p2.inserted_perpanjangan, '%Y-%m-%d') AS inserted
+    FROM jenazah j
+    JOIN dokument d ON d.jenazah_id = j.id AND d.deleted = 0
+    JOIN perpanjangan p2 ON p2.dokument_id = d.id AND p2.deleted = 0 AND p2.perpanjangan_ke > 0
+    ${SYARAT_TPU}
+    ORDER BY p2.id DESC`, [jenazah_id, master_makam_id, String(master_makam_id)]))[0]
+  return data.map(p => ({ id: p.id, permohonan_id: p.permohonan_id, inserted: p.inserted, perpanjangan_ke: p.perpanjangan_ke, label: `#${p.id} - Perpanjangan ke-${p.perpanjangan_ke}` }))
+}
+const JENIS_KOREKSI = {
+  permohonan: { nama: 'tanggal permohonan', tabel: 'permohonan', kolom: 'inserted', kolom_log: 'permohonan_id', ambil: permohonanDiTpu },
+  perpanjangan: { nama: 'tanggal permintaan perpanjangan', tabel: 'perpanjangan', kolom: 'inserted_perpanjangan', kolom_log: 'perpanjangan_id', ambil: perpanjanganDiTpu }
 }
 function formatTanggal(t) {
   return moment(t, 'YYYY-MM-DD', true).isValid() ? moment(t, 'YYYY-MM-DD').format('DD-MM-YYYY') : '-'
@@ -1374,46 +1392,54 @@ function formatTanggal(t) {
 router.get('/koreksi_tanggal/:jenazah_id', cek_login, async function (req, res) {
   const user = req.user[0]
   if (!bolehKoreksiTanggal(user)) return res.status(403).json({ message: 'Koreksi tanggal hanya untuk admin TPU' })
+  const jenis = JENIS_KOREKSI[req.query.jenis] ? req.query.jenis : 'permohonan'
+  const k = JENIS_KOREKSI[jenis]
   try {
-    const permohonan = await permohonanDiTpu(req.params.jenazah_id, user.master_makam_id)
-    if (!permohonan.length) return res.status(404).json({ message: 'Permohonan tidak ditemukan di TPU Anda' })
-    const histori = (await sql_enak.raw(`SELECT permohonan_id, DATE_FORMAT(tanggal_sebelum, '%d-%m-%Y') AS tanggal_sebelum,
+    const data = await k.ambil(req.params.jenazah_id, user.master_makam_id)
+    if (!data.length) return res.status(404).json({ message: jenis == 'perpanjangan' ? 'Belum ada permintaan perpanjangan di TPU Anda untuk jenazah ini' : 'Permohonan tidak ditemukan di TPU Anda' })
+    const histori = (await sql_enak.raw(`SELECT ${k.kolom_log} AS ref_id, DATE_FORMAT(tanggal_sebelum, '%d-%m-%Y') AS tanggal_sebelum,
         DATE_FORMAT(tanggal_sesudah, '%d-%m-%Y') AS tanggal_sesudah, alasan, nama_petugas, DATE_FORMAT(inserted, '%d-%m-%Y %H:%i') AS waktu
-      FROM koreksi_tanggal_permohonan WHERE permohonan_id IN (?) ORDER BY id DESC`, [permohonan.map(p => p.id)]))[0]
+      FROM koreksi_tanggal_permohonan WHERE jenis = ? AND ${k.kolom_log} IN (?) ORDER BY id DESC`, [jenis, data.map(x => x.id)]))[0]
     res.json({
-      permohonan: permohonan.map(p => ({ id: p.id, jenis: JENIS_PEMAKAMAN[p.jns_pemakaman] || '-', nama_ahli_waris: p.nama_ahli_waris, inserted: p.inserted, inserted_tampil: formatTanggal(p.inserted) })),
+      jenis, nama: k.nama,
+      data: data.map(x => ({ id: x.id, label: x.label, inserted: x.inserted, inserted_tampil: formatTanggal(x.inserted) })),
       histori
     })
   } catch (e) {
-    console.log(e, 'koreksi tanggal permohonan')
+    console.log(e, 'koreksi tanggal')
     res.status(500).json({ message: 'Gagal memuat data koreksi tanggal' })
   }
 })
 router.post('/koreksi_tanggal', cek_login, async function (req, res) {
   const user = req.user[0]
   if (!bolehKoreksiTanggal(user)) return res.status(403).json({ message: 'Koreksi tanggal hanya untuk admin TPU' })
+  const jenis = req.body.jenis
+  const k = JENIS_KOREKSI[jenis]
+  if (!k) return res.status(400).json({ message: 'Jenis koreksi tidak dikenal' })
   const jenazah_id = req.body.jenazah_id
   const tanggal = String(req.body.tanggal || '').trim()
   const alasan = String(req.body.alasan || '').trim()
   if (!moment(tanggal, 'YYYY-MM-DD', true).isValid()) return res.status(400).json({ message: 'Tanggal baru tidak valid' })
-  if (moment(tanggal, 'YYYY-MM-DD').isAfter(moment(), 'day')) return res.status(400).json({ message: 'Tanggal permohonan tidak boleh melebihi hari ini' })
+  if (moment(tanggal, 'YYYY-MM-DD').isAfter(moment(), 'day')) return res.status(400).json({ message: 'Tanggal tidak boleh melebihi hari ini' })
   if (alasan.length < 10) return res.status(400).json({ message: 'Alasan koreksi wajib diisi (minimal 10 karakter)' })
   try {
-    const p = (await permohonanDiTpu(jenazah_id, user.master_makam_id)).find(x => x.id == req.body.permohonan_id)
-    if (!p) return res.status(404).json({ message: 'Permohonan tidak ditemukan di TPU Anda' })
-    if (p.inserted == tanggal) return res.status(400).json({ message: 'Tanggal baru sama dengan tanggal permohonan saat ini' })
-    const sebelum = moment(p.inserted, 'YYYY-MM-DD', true).isValid() ? p.inserted : null
+    const x = (await k.ambil(jenazah_id, user.master_makam_id)).find(r => r.id == req.body.id)
+    if (!x) return res.status(404).json({ message: 'Data tidak ditemukan di TPU Anda' })
+    if (x.inserted == tanggal) return res.status(400).json({ message: `Tanggal baru sama dengan ${k.nama} saat ini` })
+    const sebelum = moment(x.inserted, 'YYYY-MM-DD', true).isValid() ? x.inserted : null
     await sql_enak.transaction(async trx => {
-      await trx('permohonan').where('id', p.id).update({ inserted: tanggal })
+      await trx(k.tabel).where('id', x.id).update({ [k.kolom]: tanggal })
       await trx('koreksi_tanggal_permohonan').insert({
-        permohonan_id: p.id, jenazah_id: jenazah_id, tanggal_sebelum: sebelum, tanggal_sesudah: tanggal, alasan: alasan,
+        jenis, permohonan_id: x.permohonan_id || null, perpanjangan_id: jenis == 'perpanjangan' ? x.id : null,
+        jenazah_id: jenazah_id, tanggal_sebelum: sebelum, tanggal_sesudah: tanggal, alasan: alasan,
         user_id: user.id_user, nama_petugas: user.fullname || user.username, master_makam_id: user.master_makam_id, inserted: new Date()
       })
     })
-    await catatRiwayat(jenazah_id, `Tanggal permohonan dikoreksi: ${formatTanggal(sebelum)} -> ${formatTanggal(tanggal)}. Alasan: ${alasan}`, user.id_user)
-    res.json({ message: 'Tanggal permohonan berhasil dikoreksi' })
+    const nama = jenis == 'perpanjangan' ? `Tanggal permintaan perpanjangan ke-${x.perpanjangan_ke}` : 'Tanggal permohonan'
+    await catatRiwayat(jenazah_id, `${nama} dikoreksi: ${formatTanggal(sebelum)} -> ${formatTanggal(tanggal)}. Alasan: ${alasan}`, user.id_user)
+    res.json({ message: `${nama} berhasil dikoreksi` })
   } catch (e) {
-    console.log(e, 'simpan koreksi tanggal permohonan')
+    console.log(e, 'simpan koreksi tanggal')
     res.status(500).json({ message: 'Gagal menyimpan koreksi tanggal' })
   }
 })
