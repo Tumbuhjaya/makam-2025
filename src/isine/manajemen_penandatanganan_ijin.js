@@ -76,7 +76,7 @@ router.get('/umum/pt', cek_login,async function(req, res) {
 router.get('/umum/ppj', cek_login,async function(req, res) {
   let o = ''
   if (req.user[0].is_admin==0) {
-    o+=` and  (m.master_makam_id = ${req.user[0].master_makam_id} or j.tpu  = ${req.user[0].master_makam_id})`
+    o+=` and  (m.master_makam_id = ${req.user[0].master_makam_id} or j.tpu  = '${req.user[0].master_makam_id}')`
   }
     let penandatangan = await sql_enak.raw(`SELECT * FROM penandatangan p WHERE p.deleted  = 0`)
   const data = await sql_enak.raw(`SELECT *,DATE_FORMAT(p2.inserted_perpanjangan , '%d-%m-%Y') as inserted_perpanjangan,m.kecamatan as kecamatan_tpu,k.kecamatan as kecamatan_pemohon,k3.desa as kelurahan_pemohon,k2.kecamatan as kecamatan_jenazah,k4.desa as kelurahan_jenazah,NOW()>p2.tanggal_berlaku_surat  as kadaluarsa,CASE 
@@ -99,7 +99,7 @@ left join kelurahan k4 on k4.id_kelurahan = j. kel_id
 router.get('/umum/ppt', cek_login,async function(req, res) {
   let o = ''
   if (req.user[0].is_admin==0) {
-    o+=` and  (m.master_makam_id = ${req.user[0].master_makam_id} or j.tpu  = ${req.user[0].master_makam_id})`
+    o+=` and  (m.master_makam_id = ${req.user[0].master_makam_id} or j.tpu  = '${req.user[0].master_makam_id}')`
   }
   const data = await sql_enak.raw(`SELECT *,DATE_FORMAT(p2.inserted_perpanjangan , '%d-%m-%Y') as inserted_perpanjangan,m.kecamatan as kecamatan_tpu,k.kecamatan as kecamatan_pemohon,k3.desa as kelurahan_pemohon,k2.kecamatan as kecamatan_jenazah,k4.desa as kelurahan_jenazah,NOW()>p2.tanggal_berlaku_surat  as kadaluarsa,CASE 
   when p2.status_pembayaran = 0  then 'Belum Dibayar'

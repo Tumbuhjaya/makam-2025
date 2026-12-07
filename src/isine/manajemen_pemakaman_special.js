@@ -116,7 +116,7 @@ async function idKeJuuid(req, res, next) {
 router.get('/pemakaman', cek_login,async function(req, res) {
   let o = ''
   if (req.user[0].is_admin==0) {
-    o+=` and  j.tpu = ${req.user[0].master_makam_id}`
+    o+=` and  j.tpu = '${req.user[0].master_makam_id}'`
   }
   let t =''
   if (req.query.status) {
@@ -202,7 +202,7 @@ left join master_makam mm on mm.id = j.tpu  WHERE p.jns_pemakaman =  0 and j.del
 router.get('/pemakaman_tumpang', cek_login,async function(req, res) {
     let o = ''
   if (req.user[0].is_admin==0) {
-    o+=` and  j.tpu = ${req.user[0].master_makam_id}`
+    o+=` and  j.tpu = '${req.user[0].master_makam_id}'`
   }
   if (req.query.status) {
     t = ` AND p2.status = ${req.query.status} `
@@ -660,7 +660,7 @@ let makam_sebelum = {}
   router.post('/perpanjangan/pemakaman_tumpang', cek_login,async function(req, res) { 
     let a = ''
     if (req.user[0].master_makam_id) {
-      a = ` and (m.master_makam_id = ${req.user[0].master_makam_id} or j.tpu = ${req.user[0].master_makam_id})`
+      a = ` and (m.master_makam_id = ${req.user[0].master_makam_id} or j.tpu = '${req.user[0].master_makam_id}')`
     }
     let value = []
     let o = ''
@@ -1128,7 +1128,7 @@ router.post(`/verifikasi_perpanjangan`,upload.fields([{name:'foto_ktp_pemohon',m
 router.get('/ijin/pemakaman', cek_login,async function(req, res) {
     let o = ''
   if (req.user[0].is_admin==0) {
-    o+=` and  (m.master_makam_id = ${req.user[0].master_makam_id} or j.tpu = ${req.user[0].master_makam_id})`
+    o+=` and  (m.master_makam_id = ${req.user[0].master_makam_id} or j.tpu = '${req.user[0].master_makam_id}')`
   }
     let data = [[]]
 
@@ -1161,7 +1161,7 @@ router.get('/ijin/perpanjangan/pemakaman', cek_login,async function(req, res) {
   ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,k.kecamatan , p2.id as perpanjangan_id`
     let str = ''
   if (req.user[0].master_makam_id) {
-    a = ` and (m.master_makam_id = ${req.user[0].master_makam_id} or j.tpu = ${req.user[0].master_makam_id})`
+    a = ` and (m.master_makam_id = ${req.user[0].master_makam_id} or j.tpu = '${req.user[0].master_makam_id}')`
   }
   
   if (cari) {
@@ -1211,7 +1211,7 @@ value.push(`%${cari}%`)
 router.post('/list_pemakaman',cek_login,async function(req, res) {
   let o = ''
   if (req.user[0].is_admin==0) {
-    o+=` and  (m.master_makam_id = ${req.user[0].master_makam_id} or j.tpu = ${req.user[0].master_makam_id})`
+    o+=` and  (m.master_makam_id = ${req.user[0].master_makam_id} or j.tpu = '${req.user[0].master_makam_id}')`
   }
   let {count,limit,jns_pemakaman, offset,cari,mulai,akhir} = req.body
   // console.log(req.body);

@@ -684,7 +684,7 @@ left join dokument d on d.jenazah_id = j.id and d.deleted = 0
 app.get('/api/permohonan', cek_login, async function (req, res) {
     let o = '';
     if (req.user[0].is_admin == 0) {
-        o += ` and ( m.master_makam_id = ${req.user[0].master_makam_id} or j.tpu= ${req.user[0].master_makam_id}) `;
+        o += ` and ( m.master_makam_id = ${req.user[0].master_makam_id} or j.tpu= '${req.user[0].master_makam_id}') `;
     }
 
     const page = parseInt(req.query.page) || 1;
@@ -734,7 +734,7 @@ app.get('/api/permohonan', cek_login, async function (req, res) {
 app.get('/api/permohonan_khusus', cek_login, async function (req, res) {
     let o = '';
     if (req.user[0].is_admin == 0) {
-        o += ` and j.tpu = ${req.user[0].master_makam_id}`;
+        o += ` and j.tpu = '${req.user[0].master_makam_id}'`;
     }
 
     const page = parseInt(req.query.page) || 1;
@@ -1027,7 +1027,7 @@ app.get('/getCount',cek_login,async function (req,res) {
 if (req.user[0].is_admin==0) {
     o+=` and  m.master_makam_id = ${req.user[0].master_makam_id}`
     o2+=` and  m.id = ${req.user[0].master_makam_id}`
-    o3+= `  and j.tpu = ${req.user[0].master_makam_id}  `
+    o3+= `  and j.tpu = '${req.user[0].master_makam_id}'  `
   }
   let sql_a = `SELECT count(*) as count from  jenazah j  left join makam_tambahan mt on mt.id = j.makam_id and mt.deleted =0
   left join makam m on m.id = mt.makam_id 
