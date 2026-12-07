@@ -92,6 +92,7 @@
                         <li><a href="/foto/<%= data[i].sk_perpanjangan%>" class="btn btn-dark btn-sm btn-embossed" download>Download SK</a></li>
                       <%}%>
                       <li><a class="btn btn-success btn-embossed btn-sm" target="_blank" href="/manajemen_master/data_jenazah/edit/<%= data[i].jenazah_id%>/6" role="button" >Edit Jenazah</a></li>
+                      <li><button type="button" class="btn btn-default btn-embossed btn-sm btn-riwayat" style="margin-right: 0;" data-toggle="modal" data-target="#modalRiwayatJenazah" data-jenazah_id="<%= data[i].jenazah_id%>">Riwayat</button></li>
 
                     </ul>
                     </center>
@@ -248,3 +249,4 @@
 
   }
 </script>
+<% include ../riwayat_jenazah_modal.ejs %>

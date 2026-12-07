@@ -9,6 +9,7 @@ var passport = require('passport')
   , path = require('path')
   ,  sha1 = require('sha1');
   var sql_enak = require('../database/mysql_enak.js').connection;
+  var { riwayatJenazah, catatPerubahanJenazah } = require('../helpper/riwayat.js');
   var axios = require('axios');
 const crypto = require('crypto');
 global.crypto = crypto.webcrypto;
@@ -313,9 +314,11 @@ router.post(`/submit_edit`,cek_login,upload.fields([{name:'foto_ktp_pemohon',max
   jenazah.alamat=req.body.alamat_jenazah
   // jenazah.catatan_revisi=req.body.catatan_revisi
   // jenazah.kode_billing= hasil.idbiling
+  const jenazah_lama = (await sql_enak.raw(`SELECT * FROM jenazah WHERE id = ?`, [req.body.jenazah_id]))[0][0]
   await sql_enak("jenazah")
   .where("id", "=", req.body.jenazah_id)
   .update(jenazah)
+  await catatPerubahanJenazah(req.body.jenazah_id, jenazah_lama, jenazah, req.user && req.user[0] ? req.user[0].id_user : null)
   await sql_enak("dokument")
   .where("id", "=", req.body.dokument_id)
   .update(dokument)
@@ -1338,5 +1341,16 @@ router.get(`/getPerpanjanganById`,async function (req,res) {
   const data =await sql_enak.raw(`SELECT *,DATE_FORMAT(p.tanggal_surat , '%Y-%m-%d') as tanggal_surat,DATE_FORMAT(p.tanggal_berlaku_surat , '%Y-%m-%d') as tanggal_berlaku_surat  FROM perpanjangan p WHERE 1 ${a} ORDER by p.id DESC `)
   // console.log(data[0]);
   res.json({data:data[0]})
+})
+// riwayat jenazah (modal "Riwayat" di menu perijinan)
+router.get('/riwayat/:jenazah_id', cek_login, async function (req, res) {
+  try {
+    const data = await riwayatJenazah(req.params.jenazah_id)
+    if (!data) return res.status(404).json({ message: 'Data jenazah tidak ditemukan' })
+    res.json(data)
+  } catch (e) {
+    console.log(e, 'riwayat jenazah')
+    res.status(500).json({ message: 'Gagal memuat riwayat' })
+  }
 })
 module.exports = router;

@@ -9,6 +9,7 @@ var passport = require('passport')
   , path = require('path')
   ,  sha1 = require('sha1');
 var sql_enak = require('../database/mysql_enak.js').connection;
+var { catatRiwayat } = require('../helpper/riwayat.js');
 var cek_login = require('./login').cek_login;
 var cek_login_google = require('./login').cek_login_google;
 var dbgeo = require("dbgeo");
@@ -130,6 +131,7 @@ router.post('/revisi',upload.fields([{name:'surat_pemeriksaan',maxCount:1},{name
   await sql_enak("perpanjangan")
   .where("id", "=",  req.body.perpanjangan_id)
   .update({status:4})
+  await catatRiwayat(req.body.jenazah_id, 'Pemohon mengirim perbaikan dokumen persyaratan (revisi)', null)
   await sql_enak("dokument")
   .where("id", "=", req.body.dokument_id)
   .update(dokument)

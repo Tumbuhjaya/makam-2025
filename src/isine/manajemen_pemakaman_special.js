@@ -11,6 +11,7 @@ var passport = require('passport')
     var email_helper = require('../helpper/email.js').email;
 
   var sql_enak = require('../database/mysql_enak.js').connection;
+var { catatRiwayat, catatPerubahanJenazah, teksVerifikasi } = require('../helpper/riwayat.js');
   var cek_login = require('./login').cek_login;
   var cek_login_google = require('./login').cek_login_google;
   var dbgeo = require("dbgeo");
@@ -434,6 +435,7 @@ router.post('/pemakaman/submit_verifikasi',upload.fields([{name:'foto_ktp_pemoho
   await sql_enak("perpanjangan")
   .where("id", "=", perpanjangan_id)
   .update(perpanjangan)
+  await catatRiwayat(jenazah_id, teksVerifikasi('Permohonan', verifikasi, keterangan_verifikasi), req.user && req.user[0] ? req.user[0].id_user : null)
   let text_email = ''
   let subject_email = ''
   if (verifikasi=='1') {
@@ -615,9 +617,11 @@ let makam_sebelum = {}
 
   // jenazah.catatan_revisi=req.body.catatan_revisi
   // jenazah.kode_billing= hasil.idbiling
+  const jenazah_lama = (await sql_enak.raw(`SELECT * FROM jenazah WHERE id = ?`, [req.body.jenazah_id]))[0][0]
   await sql_enak("jenazah")
   .where("id", "=", req.body.jenazah_id)
   .update(jenazah)
+  await catatPerubahanJenazah(req.body.jenazah_id, jenazah_lama, jenazah, req.user && req.user[0] ? req.user[0].id_user : null)
   await sql_enak("perpanjangan")
   .where("id", "=", req.body.perpanjangan_id)
   .update(perpanjangan)
@@ -1037,6 +1041,7 @@ router.post(`/verifikasi_perpanjangan`,upload.fields([{name:'foto_ktp_pemohon',m
   jenazah.alamat=req.body.alamat_jenazah
   jenazah.nik_jenazah=req.body.nik_jenazah
 
+  await catatRiwayat(req.body.jenazah_id, teksVerifikasi('Perpanjangan', req.body.verifikasi, keterangan_verifikasi), req.user && req.user[0] ? req.user[0].id_user : null)
   let text_email = ''
   let subject_email = ''
   if (req.body.verifikasi=='2') {

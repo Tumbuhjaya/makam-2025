@@ -1,0 +1,67 @@
+<!-- modal riwayat jenazah; tombol: <button class="btn-riwayat" data-toggle="modal" data-target="#modalRiwayatJenazah" data-jenazah_id="..."> -->
+<style>
+  .riwayat-list { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 2px solid #ddd; }
+  .riwayat-list li { position: relative; padding: 0 0 14px 14px; }
+  .riwayat-list li:before { content: ''; position: absolute; left: -25px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid #319DB5; }
+  .riwayat-list li.riwayat-sk:before { border-color: #18A689; background: #18A689; }
+  .riwayat-list li.riwayat-log:before { border-color: #F2A057; }
+  .riwayat-tanggal { font-size: 12px; color: #888; }
+  .riwayat-judul { font-weight: bold; }
+  .riwayat-detail { font-size: 13px; }
+  .riwayat-petugas { font-size: 12px; color: #666; font-style: italic; }
+</style>
+<div class="modal fade" id="modalRiwayatJenazah" tabindex="-1" role="dialog" aria-labelledby="modalRiwayatJenazahLabel">
+  <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <button type="button" class="close" data-dismiss="modal" aria-label="Tutup"><span aria-hidden="true">&times;</span></button>
+        <h4 class="modal-title" id="modalRiwayatJenazahLabel"><strong>Riwayat Jenazah</strong></h4>
+      </div>
+      <div class="modal-body" id="isiRiwayatJenazah" style="max-height: 70vh; overflow-y: auto;"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-default btn-embossed" data-dismiss="modal">Tutup</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="text/javascript">
+  (function () {
+    function esc(v) {
+      return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+    }
+    $(document).on('click', '.btn-riwayat', function () {
+      var id = $(this).data('jenazah_id')
+      var isi = $('#isiRiwayatJenazah')
+      isi.html('<p class="text-center">Memuat riwayat...</p>')
+      // modal dibuka lewat data-toggle (bootstrap 3); jangan pakai .modal('show') karena
+      // $.fn.modal sudah ditimpa bootstrap 5 dari footer -> backdrop transparan menutupi halaman (terlihat hang)
+      $.getJSON('/manajemen_perijinan/riwayat/' + encodeURIComponent(id)).done(function (data) {
+        var j = data.jenazah
+        var html = '<table class="table table-condensed" style="margin-bottom: 15px;"><tbody>' +
+          '<tr><td style="width: 170px;">Nama Jenazah</td><td><b>' + esc(j.nama_jenazah) + '</b></td></tr>' +
+          '<tr><td>Jenis Permohonan</td><td>' + esc(j.jenis) + '</td></tr>' +
+          '<tr><td>Tanggal Meninggal</td><td>' + esc(j.tanggal_meninggal) + '</td></tr>' +
+          '<tr><td>Tanggal Dimakamkan</td><td>' + esc(j.tanggal_dimakamkan) + '</td></tr>' +
+          '<tr><td>Lokasi Makam</td><td>' + esc(j.lokasi) + '</td></tr>' +
+          '</tbody></table>'
+        if (!data.riwayat.length) {
+          html += '<p class="text-center">Belum ada riwayat yang tercatat.</p>'
+        } else {
+          html += '<ul class="riwayat-list">'
+          data.riwayat.forEach(function (r) {
+            html += '<li class="riwayat-' + esc(r.sumber) + '">' +
+              '<div class="riwayat-tanggal">' + esc(r.tanggal) + '</div>' +
+              '<div class="riwayat-judul">' + esc(r.judul) + '</div>' +
+              (r.detail ? '<div class="riwayat-detail">' + esc(r.detail) + '</div>' : '') +
+              (r.petugas ? '<div class="riwayat-petugas">oleh ' + esc(r.petugas) + '</div>' : '') +
+              '</li>'
+          })
+          html += '</ul>'
+        }
+        isi.html(html)
+      }).fail(function () {
+        isi.html('<p class="text-center text-danger">Gagal memuat riwayat jenazah.</p>')
+      })
+    })
+  })()
+</script>

@@ -9,6 +9,7 @@ var passport = require('passport')
   , path = require('path')
   ,  sha1 = require('sha1');
   var sql_enak = require('../database/mysql_enak.js').connection;
+var { catatRiwayat, catatPerubahanJenazah, teksVerifikasi } = require('../helpper/riwayat.js');
   var cek_login = require('./login').cek_login;
   var cek_login_google = require('./login').cek_login_google;
   var dbgeo = require("dbgeo");
@@ -364,6 +365,7 @@ router.post(`/verifikasi_perpanjangan`,upload.fields([{name:'foto_ktp_pemohon',m
   await sql_enak("jenazah")
   .where("id", "=", req.body.jenazah_id)
   .update(jenazah)
+  await catatRiwayat(req.body.jenazah_id, teksVerifikasi('Perpanjangan', req.body.verifikasi, keterangan_verifikasi), req.user && req.user[0] ? req.user[0].id_user : null)
   let text_email = ''
   let subject_email = ''
   if (req.body.verifikasi=='2') {

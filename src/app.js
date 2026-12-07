@@ -56,6 +56,7 @@ var jenazah = require('./isine/jenazah');
 var api = require('./isine/api');
 
 var revisi_dokumen = require('./isine/revisi_dokumen');
+var { catatRiwayat, teksVerifikasi } = require('./helpper/riwayat.js');
 var manajemen_permohonan = require('./isine/manajemen_permohonan');
 var manajemen_perpanjangan = require('./isine/manajemen_perpanjangan');
 var manajemen_perijinan = require('./isine/manajemen_perijinan');
@@ -1162,6 +1163,7 @@ app.use(`/update_status_permohonan`,cek_login,async function (req,res) {
   await sql_enak("perpanjangan")
   .where("id", "=", perpanjangan_id)
   .update(perpanjangan)
+  await catatRiwayat(jenazah_id, teksVerifikasi('Permohonan', req.body.status, keterangan_verifikasi), req.user && req.user[0] ? req.user[0].id_user : null)
   if (keterangan_verifikasi && req.body.status!='0') {
     text_email += `${req.body.status=='3' ? ' Alasan' : ' Keterangan'}: ${keterangan_verifikasi}`
   }
@@ -1245,6 +1247,7 @@ app.use(`/update_status`,cek_login,async function (req,res) {
     subject_email = 'Permohonan ijin anda dibatalkan'
 
   }
+  await catatRiwayat(id[0][0] && id[0][0].id, teksVerifikasi('Perpanjangan', req.body.status, keterangan_verifikasi), req.user && req.user[0] ? req.user[0].id_user : null)
   if (keterangan_verifikasi && req.body.status!='0') {
     text_email += `${req.body.status=='3' ? ' Alasan' : ' Keterangan'}: ${keterangan_verifikasi}`
   }
@@ -1347,6 +1350,7 @@ app.use(`/update_status_khusus`,cek_login,async function (req,res) {
     subject_email = 'Permohonan ijin anda dibatalkan'
 
   }
+  await catatRiwayat(id[0][0] && id[0][0].id, teksVerifikasi('Perpanjangan', req.body.status, keterangan_verifikasi), req.user && req.user[0] ? req.user[0].id_user : null)
   if (keterangan_verifikasi && req.body.status!='0') {
     text_email += `${req.body.status=='3' ? ' Alasan' : ' Keterangan'}: ${keterangan_verifikasi}`
   }

@@ -235,6 +235,7 @@
                       <%}%>
                       <%if(data[i].periode == 0&&data[i].status != 2){%>
                       <li><a href="/manajemen_perijinan/pemakaman/edit/<%= data[i].jenazah_id%>" class="btn btn-warning btn-sm btn-embossed">Edit</a></li>
+                      <li><button type="button" class="btn btn-default btn-embossed btn-sm btn-riwayat" style="margin-right: 0;" data-toggle="modal" data-target="#modalRiwayatJenazah" data-jenazah_id="<%= data[i].jenazah_id%>">Riwayat</button></li>
                       <%}%>
 
                     </ul>
@@ -473,7 +474,7 @@
                             ${f1}${f2}${f3}${f4}
                           </ul>
                         </div></li>`
-                        let g =`<li><a class="btn btn-danger btn-embossed btn-sm" href="/manajemen_master/data_jenazah_khusus/edit/${ hsl2.data[i].jenazah_id}/1" role="button" >Edit Jenazah</a></li>`
+                        let g =`<li><a class="btn btn-danger btn-embossed btn-sm" href="/manajemen_master/data_jenazah_khusus/edit/${ hsl2.data[i].jenazah_id}/1" role="button" >Edit Jenazah</a></li><li><button type="button" class="btn btn-default btn-embossed btn-sm btn-riwayat" style="margin-right: 0;" data-toggle="modal" data-target="#modalRiwayatJenazah" data-jenazah_id="${hsl2.data[i].jenazah_id}">Riwayat</button></li>`
 
 
       $('#list_data').append(`<tr>
@@ -608,3 +609,4 @@ function reset() {
     window.location.reload()
   }
 </script>
+<% include ../riwayat_jenazah_modal.ejs %>
