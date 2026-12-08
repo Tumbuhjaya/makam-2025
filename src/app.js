@@ -417,7 +417,15 @@ async function tteQrcode(req, res, endpoint, updateDb) {
     });
   }
 }
-app.post('/cetak-tte-qrcode', async (req, res) => {
+// Hanya user login (admin / penandatangan) yang boleh minta TTE. Dibalas JSON, bukan redirect seperti cek_login,
+// karena dipanggil lewat $.post: redirect ke halaman login akan terbaca sukses dan SK ditandai sudah TTE.
+function cekPenandatangan(req, res, next) {
+  const user = req.isAuthenticated() && req.user && req.user[0]
+  if (!user || user.google == 1) return res.status(401).json({ status: 'error', message: 'Sesi login habis, silahkan login ulang' })
+  if (![1, 2, 3].includes(Number(user.is_admin))) return res.status(403).json({ status: 'error', message: 'Tidak berhak melakukan TTE' })
+  next()
+}
+app.post('/cetak-tte-qrcode', cekPenandatangan, async (req, res) => {
   await tteQrcode(req, res, '/cetak-tte-qrcode', async (file) => {
     await sql_enak.raw(`UPDATE dokument SET sk = ? WHERE sk = ?`, ['hasil_'+file, file]);
     // (DINONAKTIFKAN) email SK terbit TIDAK dikirim saat TTE disetujui.
@@ -425,7 +433,7 @@ app.post('/cetak-tte-qrcode', async (req, res) => {
     // (/manajemen_perijinan/uploadSKTTE), supaya pemohon tidak menerima email dua kali.
   })
 });
-app.post('/cetak-tte-qrcode-p', async (req, res) => {
+app.post('/cetak-tte-qrcode-p', cekPenandatangan, async (req, res) => {
   await tteQrcode(req, res, '/cetak-tte-qrcode-p', async (file) => {
     await sql_enak.raw(`UPDATE perpanjangan SET sk_perpanjangan = ? WHERE sk_perpanjangan = ?`, ['hasil_'+file, file]);
   })

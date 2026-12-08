@@ -203,7 +203,9 @@ router.post('/digitasi_liang/edit_shape', cek_login, async function(req, res) {
 
 // edit massal: banyak liang satu TPU dalam satu peta, digeser/diputar lalu disimpan sekaligus
 function bolehEditTpu(req, master_makam_id) {
-  return req.user[0].is_admin != 0 || req.user[0].master_makam_id == master_makam_id
+  const user = req.user && req.user[0]
+  if (!user) return false
+  return user.is_admin != 0 || user.master_makam_id == master_makam_id
 }
 router.get('/digitasi_liang/edit_massal/:id', cek_login, async function(req, res) {
   const id = Number(req.params.id)
