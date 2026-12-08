@@ -317,7 +317,8 @@ async function tteQrcode(req, res, endpoint, updateDb) {
   console.log(file, nik);
   const mulai = Date.now()
   const log = { endpoint, file: file && path.basename(String(file)), nik }
-  const selesai = (data) => catatLogTte(req, Object.assign(log, { durasi_ms: Date.now() - mulai }, data))
+  let sudahDicatat = false
+  const selesai = (data) => { sudahDicatat = true; return catatLogTte(req, Object.assign(log, { durasi_ms: Date.now() - mulai }, data)) }
   if (!(file&&nik&&passphrase)) {
     await selesai({ pesan: 'File , Nik dan Passphrase wajib terisi' })
     return res.status(500).json({
@@ -409,7 +410,7 @@ async function tteQrcode(req, res, endpoint, updateDb) {
   } catch (error) {
     console.error('ERROR FULL:', pesanErrorTte(error));
     // error sebelum/sesudah request BSrE (baca/simpan file, database) belum tercatat
-    if (!log.durasi_ms) await selesai({ pesan: pesanErrorTte(error) })
+    if (!sudahDicatat) await selesai({ pesan: pesanErrorTte(error) })
 
     return res.status(500).json({
       status: 'error',

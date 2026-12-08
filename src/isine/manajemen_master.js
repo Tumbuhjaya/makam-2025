@@ -232,8 +232,9 @@ router.get('/digitasi_liang/edit_massal/:id', cek_login, async function(req, res
     }).filter(Boolean)
   })
 })
-// dikirim sebagai text/plain: bodyParser.json() global dibatasi 100kb (sekitar 450 liang)
-router.post('/digitasi_liang/simpan_massal', cek_login, bodyParser.text({ type: 'text/plain', limit: '10mb' }), async function(req, res) {
+// dikirim sebagai text/plain: bodyParser.json() global (router.use di atas) dibatasi 100kb (sekitar 450 liang)
+// dan sudah jalan sebelum middleware route, jadi express.json({ limit }) di sini tidak bisa menaikkan batasnya
+router.post('/digitasi_liang/simpan_massal', cek_login, express.text({ type: 'text/plain', limit: '10mb' }), async function(req, res) {
   let body
   try { body = JSON.parse(req.body) } catch (e) { return res.status(400).json({ message: 'Data tidak valid' }) }
   const master_makam_id = Number(body.master_makam_id)

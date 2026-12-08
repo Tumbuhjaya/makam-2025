@@ -180,9 +180,12 @@ function tumpang(a, b) {
     await d.raw(`INSERT INTO ${tabelBak} (id, SHAPE, waktu) SELECT id, SHAPE, NOW() FROM makam WHERE id IN (?)`, [ids])
   }
   console.log('cadangan:', tabelBak, (await d.raw(`SELECT COUNT(*) n FROM ${tabelBak}`))[0][0].n, 'baris')
+  // satu UPDATE untuk 200 liang supaya transaksi tidak lama mengunci tabel
   await d.transaction(async t => {
-    for (const x of diubah) {
-      await t('makam').where('id', x.r.id).update({ SHAPE: t.raw("ST_GeomFromText(?, 4326, 'axis-order=long-lat')", [wktBaru(x)]) })
+    for (let i = 0; i < diubah.length; i += 200) {
+      const potong = diubah.slice(i, i + 200)
+      await t.raw(`UPDATE makam SET SHAPE = CASE id ${potong.map(() => "WHEN ? THEN ST_GeomFromText(?, 4326, 'axis-order=long-lat')").join(' ')} END WHERE id IN (?)`,
+        potong.flatMap(x => [x.r.id, wktBaru(x)]).concat([potong.map(x => x.r.id)]))
     }
   })
   console.log('selesai, liang diubah:', diubah.length)
