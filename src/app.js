@@ -57,6 +57,7 @@ var api = require('./isine/api');
 
 var revisi_dokumen = require('./isine/revisi_dokumen');
 var { catatRiwayat, teksVerifikasi } = require('./helpper/riwayat.js');
+var { catatLogTte } = require('./helpper/log_tte.js');
 var manajemen_permohonan = require('./isine/manajemen_permohonan');
 var manajemen_perpanjangan = require('./isine/manajemen_perpanjangan');
 var manajemen_perijinan = require('./isine/manajemen_perijinan');
@@ -200,6 +201,7 @@ app.use('/manajemen_basic', manajemen_basic);
 app.use('/jenazah', jenazah);
 app.use('/makam',  require('./isine/makam'));
 app.use('/log',  require('./isine/log'));
+app.use('/log_tte',  require('./isine/log_tte'));
 app.get('/verify-tte', async (req, res) => {
   try {
     const fileBuffer = await storage.getFile('hasil_tte3.pdf');
@@ -308,15 +310,26 @@ app.post('/penandatangan', async (req, res) => {
   let sql = await sql_enak.raw(`SELECT * from user u where u.deleted = 0 and u.is_admin in (2,3)`)
   res.json({status:200,data:sql[0]})
 })
-app.post('/cetak-tte-qrcode', async (req, res) => {
+// Kirim PDF ke BSrE untuk TTE visible + QR code, simpan hasilnya sebagai hasil_<file>, lalu jalankan updateDb.
+// Setiap permintaan dicatat ke log_tte (menu Log TTE BSrE). Passphrase tidak pernah dicatat.
+async function tteQrcode(req, res, endpoint, updateDb) {
   let {file,nik,passphrase} = req.body
   console.log(file, nik);
-  if (file&&nik&&passphrase) {
-    
+  const mulai = Date.now()
+  const log = { endpoint, file: file && path.basename(String(file)), nik }
+  const selesai = (data) => catatLogTte(req, Object.assign(log, { durasi_ms: Date.now() - mulai }, data))
+  if (!(file&&nik&&passphrase)) {
+    await selesai({ pesan: 'File , Nik dan Passphrase wajib terisi' })
+    return res.status(500).json({
+      status: 'error',
+      message: 'File , Nik dan Passphrase wajib terisi'
+    });
+  }
   try {
     // 🔹 1. Path file (AMAN)
     file = path.basename(file);
     if (!(await storage.exists(file))) {
+      await selesai({ pesan: 'File tidak ditemukan' })
       return res.status(400).json({
         status: 'error',
         message: 'File tidak ditemukan'
@@ -324,15 +337,16 @@ app.post('/cetak-tte-qrcode', async (req, res) => {
     }
 
     const fileBuffer = await storage.getFile(file);
+    log.ukuran_kirim = fileBuffer.length
 
     // 🔹 2. Config Basic Auth
     const username = process.env.TTE_USERNAME;
     const password = process.env.TTE_PASSWORD;
     const basicAuth = Buffer.from(`${username}:${password}`).toString('base64');
 
-    // 🔹 3. FormData (FIXED VERSION)
+    // 🔹 3. FormData
     const form = new FormData();
-    form.append('file', fileBuffer, { filename: file });
+    form.append('file', fileBuffer, { filename: file, contentType: 'application/pdf' });
     form.append('nik', nik);
     form.append('passphrase', passphrase);
     form.append('tampilan', 'visible');
@@ -340,36 +354,52 @@ app.post('/cetak-tte-qrcode', async (req, res) => {
     form.append('tag_koordinat', '#');
     form.append('width', '50');
     form.append('height', '50');
+    // dikirim sebagai Buffer supaya ada header Content-Length (seperti Postman).
+    // axios 0.27 mengirim stream FormData secara chunked tanpa Content-Length, dan itu ditolak BSrE (error 500).
+    const body = form.getBuffer();
 
     // 🔹 4. Request ke API
-    const response = await axios.post(
-      process.env.TTE_BASE_URL + '/api/sign/pdf',
-      form,
-      {
-        headers: {
-          Authorization: `Basic ${basicAuth}`,
-          ...form.getHeaders()
-        },
-        responseType: 'arraybuffer' // 🔥 WAJIB biar PDF tidak corrupt
-      }
-    );
+    let response
+    try {
+      response = await axios.post(
+        process.env.TTE_BASE_URL + '/api/sign/pdf',
+        body,
+        {
+          headers: {
+            Authorization: `Basic ${basicAuth}`,
+            ...form.getHeaders(),
+            'Content-Length': body.length
+          },
+          maxBodyLength: Infinity,
+          maxContentLength: Infinity,
+          timeout: 120000,
+          responseType: 'arraybuffer' // 🔥 WAJIB biar PDF tidak corrupt
+        }
+      );
+    } catch (error) {
+      const data = error.response && error.response.data
+      await selesai({
+        http_status: error.response && error.response.status,
+        pesan: pesanErrorTte(error) + (error.code ? ' (' + error.code + ')' : ''),
+        respon: data ? Buffer.from(data).toString('utf8') : null
+      })
+      throw error
+    }
+
+    // BSrE bisa membalas 200 tapi isinya JSON error, bukan PDF -> jangan disimpan sebagai SK
+    const hasil = Buffer.from(response.data)
+    if (hasil.slice(0, 5).toString() !== '%PDF-') {
+      const teks = hasil.toString('utf8')
+      let pesan = teks
+      try { const j = JSON.parse(teks); pesan = j.error || j.message || teks } catch (e) {}
+      await selesai({ http_status: response.status, pesan: 'Respon BSrE bukan PDF: ' + pesan, respon: teks })
+      return res.status(500).json({ status: 'error', message: pesan })
+    }
 
     // 🔹 5. Simpan hasil PDF
-    await storage.putFile('hasil_'+file, Buffer.from(response.data), 'application/pdf');
-    await sql_enak.raw(`UPDATE dokument SET sk = ? WHERE sk = ?`, ['hasil_'+file, file]);
-
-    // 🔹 6. (DINONAKTIFKAN) email SK terbit TIDAK dikirim saat TTE disetujui.
-    //    Notifikasi "SK Terbit" baru dikirim saat pengelola TPU upload SK TTE
-    //    (/manajemen_perijinan/uploadSKTTE), supaya pemohon tidak menerima email dua kali.
-    // const pemohon = await sql_enak.raw(`SELECT p.email FROM dokument d LEFT JOIN jenazah j ON j.id = d.jenazah_id LEFT JOIN permohonan p ON p.jenazah_id = j.id
-    //   WHERE d.sk = ? AND p.deleted = 0 AND j.deleted = 0 AND p.jns_pemakaman = 0 AND j.kategori_tpu = 0 LIMIT 1`, ['hasil_'+file]);
-    // if (pemohon[0][0] && pemohon[0][0].email) {
-    //   const linkSk = process.env.APP_PUBLIC_URL + '/foto/hasil_'+file
-    //   email(pemohon[0][0].email,
-    //     'Surat Keputusan (SK) ijin penggunaan tanah makam/pemakaman jenazah terbit',
-    //     `Surat Keputusan (SK) ijin penggunaan tanah makam/pemakaman jenazah telah terbit. File SK terlampir pada email ini, atau dapat diunduh melalui link berikut : <a href="${linkSk}" target="_blank">${linkSk}</a>`,
-    //     [{ filename: 'hasil_'+file, content: Buffer.from(response.data), contentType: 'application/pdf' }]);
-    // }
+    await storage.putFile('hasil_'+file, hasil, 'application/pdf');
+    await updateDb(file);
+    await selesai({ berhasil: true, http_status: response.status, ukuran_hasil: hasil.length, pesan: 'TTE berhasil, disimpan sebagai hasil_' + file })
 
     return res.json({
       status: 'success',
@@ -378,90 +408,27 @@ app.post('/cetak-tte-qrcode', async (req, res) => {
 
   } catch (error) {
     console.error('ERROR FULL:', pesanErrorTte(error));
+    // error sebelum/sesudah request BSrE (baca/simpan file, database) belum tercatat
+    if (!log.durasi_ms) await selesai({ pesan: pesanErrorTte(error) })
 
     return res.status(500).json({
       status: 'error',
       message: pesanErrorTte(error)
     });
   }
-    }else{
-       return res.status(500).json({
-      status: 'error',
-      message: 'File , Nik dan Passphrase wajib terisi'
-    });
-    }
-
+}
+app.post('/cetak-tte-qrcode', async (req, res) => {
+  await tteQrcode(req, res, '/cetak-tte-qrcode', async (file) => {
+    await sql_enak.raw(`UPDATE dokument SET sk = ? WHERE sk = ?`, ['hasil_'+file, file]);
+    // (DINONAKTIFKAN) email SK terbit TIDAK dikirim saat TTE disetujui.
+    // Notifikasi "SK Terbit" baru dikirim saat pengelola TPU upload SK TTE
+    // (/manajemen_perijinan/uploadSKTTE), supaya pemohon tidak menerima email dua kali.
+  })
 });
 app.post('/cetak-tte-qrcode-p', async (req, res) => {
-  let {file,nik,passphrase} = req.body
-  console.log(file, nik);
-  if (file&&nik&&passphrase) {
-    
-  try {
-    // 🔹 1. Path file (AMAN)
-    file = path.basename(file);
-    if (!(await storage.exists(file))) {
-      return res.status(400).json({
-        status: 'error',
-        message: 'File tidak ditemukan'
-      });
-    }
-
-    const fileBuffer = await storage.getFile(file);
-
-    // 🔹 2. Config Basic Auth
-    const username = process.env.TTE_USERNAME;
-    const password = process.env.TTE_PASSWORD;
-    const basicAuth = Buffer.from(`${username}:${password}`).toString('base64');
-
-    // 🔹 3. FormData (FIXED VERSION)
-    const form = new FormData();
-    form.append('file', fileBuffer, { filename: file });
-    form.append('nik', nik);
-    form.append('passphrase', passphrase);
-    form.append('tampilan', 'visible');
-    form.append('linkQR', process.env.APP_PUBLIC_URL + '/foto/hasil_'+file);
-    form.append('tag_koordinat', '#');
-    form.append('width', '50');
-    form.append('height', '50');
-
-    // 🔹 4. Request ke API
-    const response = await axios.post(
-      process.env.TTE_BASE_URL + '/api/sign/pdf',
-      form,
-      {
-        headers: {
-          Authorization: `Basic ${basicAuth}`,
-          ...form.getHeaders()
-        },
-        responseType: 'arraybuffer' // 🔥 WAJIB biar PDF tidak corrupt
-      }
-    );
-
-    // 🔹 5. Simpan hasil PDF
-    await storage.putFile('hasil_'+file, Buffer.from(response.data), 'application/pdf');
+  await tteQrcode(req, res, '/cetak-tte-qrcode-p', async (file) => {
     await sql_enak.raw(`UPDATE perpanjangan SET sk_perpanjangan = ? WHERE sk_perpanjangan = ?`, ['hasil_'+file, file]);
-
-    return res.json({
-      status: 'success',
-      file: `${'hasil_'+file}`,
-    });
-
-  } catch (error) {
-    console.error('ERROR FULL:', pesanErrorTte(error));
-
-    return res.status(500).json({
-      status: 'error',
-      message: pesanErrorTte(error)
-    });
-  }
-    }else{
-       return res.status(500).json({
-      status: 'error',
-      message: 'File , Nik dan Passphrase wajib terisi'
-    });
-    }
-
+  })
 });
 app.use('/api', api);
 app.get('/getUser',cek_login,function (req, res) {

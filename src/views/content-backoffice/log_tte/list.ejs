@@ -1,0 +1,105 @@
+<% include ../../template-backoffice/header.ejs %>
+
+<!-- BEGIN PAGE CONTENT -->
+<%
+  function q(ubah) {
+    var p = Object.assign({}, filter, { halaman: halaman }, ubah)
+    return '?' + Object.keys(p).filter(function (k) { return p[k] !== '' && p[k] != null }).map(function (k) { return k + '=' + encodeURIComponent(p[k]) }).join('&')
+  }
+  function tgl(d) {
+    var x = new Date(d), n = function (v) { return ('0' + v).slice(-2) }
+    return x.getFullYear() + '-' + n(x.getMonth() + 1) + '-' + n(x.getDate()) + ' ' + n(x.getHours()) + ':' + n(x.getMinutes()) + ':' + n(x.getSeconds())
+  }
+  function kb(v) { return v ? (v / 1024).toFixed(0) + ' KB' : '-' }
+%>
+<div class="page-content">
+  <div class="header">
+    <h2><strong>Log TTE BSrE</strong></h2>
+    <div class="breadcrumb-wrapper">
+      <ol class="breadcrumb">
+        <li><a href="/backoffice">Dashboard</a></li>
+        <li class="active">Log TTE BSrE</li>
+      </ol>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
+      <div class="panel">
+        <div class="panel-header header-line">
+          <form method="get" class="row">
+            <div class="col-md-2"><label>Dari</label><input type="date" class="form-control" name="dari" value="<%= filter.dari%>"></div>
+            <div class="col-md-2"><label>Sampai</label><input type="date" class="form-control" name="sampai" value="<%= filter.sampai%>"></div>
+            <div class="col-md-2">
+              <label>Status</label>
+              <select class="form-control" name="status">
+                <option value="">Semua</option>
+                <option value="1" <%= filter.status == '1' ? 'selected' : ''%>>Berhasil</option>
+                <option value="0" <%= filter.status == '0' ? 'selected' : ''%>>Gagal</option>
+              </select>
+            </div>
+            <div class="col-md-4"><label>Cari (file / NIK / user / pesan)</label><input type="text" class="form-control" name="cari" value="<%= filter.cari%>"></div>
+            <div class="col-md-2"><label>&nbsp;</label><br/>
+              <button class="btn btn-primary btn-embossed" type="submit" style="margin:0">Cari</button>
+              <a class="btn btn-default btn-embossed" href="/log_tte">Reset</a>
+            </div>
+          </form>
+          <p style="margin-top:10px">
+            Total <b><%= total%></b> permintaan, <b style="color:#18a689"><%= jml_berhasil%></b> berhasil, <b style="color:#c75757"><%= total - jml_berhasil%></b> gagal.
+          </p>
+        </div>
+        <div class="panel-content">
+          <div class="table-responsive">
+            <table class="table table-bordered table-striped table-hover" style="font-size:12px">
+              <thead>
+                <tr>
+                  <th>Waktu</th>
+                  <th>User</th>
+                  <th>Jenis</th>
+                  <th>File</th>
+                  <th>NIK</th>
+                  <th>Status</th>
+                  <th>HTTP BSrE</th>
+                  <th>Durasi</th>
+                  <th>Ukuran (kirim / hasil)</th>
+                  <th>Pesan</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% if (!data.length) { %>
+                  <tr><td colspan="10" class="text-center">Belum ada log</td></tr>
+                <% } %>
+                <% data.forEach(function (d) { %>
+                  <tr>
+                    <td style="white-space:nowrap"><%= tgl(d.waktu)%></td>
+                    <td><%= d.username || '-'%><br/><small class="text-muted"><%= d.ip%></small></td>
+                    <td><%= d.endpoint == '/cetak-tte-qrcode-p' ? 'Perpanjangan' : 'Pemakaman'%></td>
+                    <td style="word-break:break-all"><% if (d.file) { %><a href="/foto/<%= encodeURIComponent(d.file)%>" target="_blank"><%= d.file%></a><% } else { %>-<% } %></td>
+                    <td><%= d.nik || '-'%></td>
+                    <td><% if (d.berhasil) { %><span class="label label-success">Berhasil</span><% } else { %><span class="label label-danger">Gagal</span><% } %></td>
+                    <td><%= d.http_status || '-'%></td>
+                    <td style="white-space:nowrap"><%= d.durasi_ms != null ? (d.durasi_ms / 1000).toFixed(1) + ' s' : '-'%></td>
+                    <td style="white-space:nowrap"><%= kb(d.ukuran_kirim)%> / <%= kb(d.ukuran_hasil)%></td>
+                    <td style="word-break:break-word;max-width:400px">
+                      <%= d.pesan || ''%>
+                      <% if (d.ada_respon) { %><br/><a href="/log_tte/respon/<%= d.id%>" target="_blank">Lihat respon BSrE</a><% } %>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+          <div class="text-center">
+            <% if (halaman > 1) { %><a class="btn btn-default btn-sm" href="<%= q({ halaman: halaman - 1 })%>">&laquo; Sebelumnya</a><% } %>
+            Halaman <%= halaman%> dari <%= jml_halaman%>
+            <% if (halaman < jml_halaman) { %><a class="btn btn-default btn-sm" href="<%= q({ halaman: halaman + 1 })%>">Berikutnya &raquo;</a><% } %>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <% include ../../template-backoffice/copyright.ejs %>
+</div>
+<!-- END PAGE CONTENT -->
+
+<% include ../../template-backoffice/footer.ejs %>
