@@ -1,0 +1,347 @@
+<% include ../../template-backoffice/header.ejs %>
+
+<!-- BEGIN PAGE CONTENT -->
+<style>
+  .massal-tombol .btn { margin: 0 4px 4px 0; }
+  .massal-legenda span { display: inline-block; width: 12px; height: 12px; margin-right: 4px; vertical-align: middle; border: 2px solid; }
+</style>
+<div class="page-content">
+  <div class="header">
+    <h2><strong>Edit Massal Posisi Liang<br/><small><%= master_makam.nama_tpu%></small></strong></h2>
+    <div class="breadcrumb-wrapper">
+      <ol class="breadcrumb">
+        <li><a href="/backoffice">Dashboard</a></li>
+        <li><a href="/manajemen_master/digitasi_liang">Data</a></li>
+        <li><a href="/manajemen_master/digitasi_liang/edit/<%= master_makam.id%>">Digitasi Liang</a></li>
+        <li class="active">Edit Massal</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
+      <div class="panel">
+        <div class="panel-content">
+          <div id="massal_pesan"></div>
+          <div class="row">
+            <div class="col-xs-12 col-sm-12 col-md-9 col-lg-9">
+              <div style="width: 100%;height:620px;" id="map"></div>
+            </div>
+
+            <div class="col-xs-12 col-sm-12 col-md-3 col-lg-3">
+              <div class="form-group">
+                <label>Blok</label>
+                <select class="form-control" id="pilih_blok">
+                  <option value="">Semua blok (<%= total%> liang)</option>
+                  <%for(let i = 0; i < daftarBlok.length; i++){%>
+                    <option value="<%= daftarBlok[i].blok%>" <%= String(daftarBlok[i].blok) == String(blok) ? 'selected' : ''%>>Blok <%= daftarBlok[i].blok%> (<%= daftarBlok[i].jml%> liang)</option>
+                  <%}%>
+                </select>
+              </div>
+
+              <div class="alert alert-info" style="font-size: 12px;">
+                <ul style="padding-left: 16px;margin: 0;">
+                  <li><b>Klik</b> liang untuk memilih, <b>Shift + klik</b> untuk menambah/mengurangi pilihan.</li>
+                  <li><b>Shift + tarik</b> di peta untuk memilih banyak liang dengan kotak.</li>
+                  <li><b>Tarik</b> liang yang dipilih untuk menggeser semuanya.</li>
+                  <li>Tombol panah keyboard: geser 10 cm (Shift: 50 cm).</li>
+                </ul>
+              </div>
+
+              <div class="form-group">
+                <label>Dipilih: <span id="jml_pilih">0</span> liang</label>
+                <div class="massal-tombol">
+                  <button type="button" class="btn btn-default btn-sm" id="pilih_semua">Pilih semua</button>
+                  <button type="button" class="btn btn-default btn-sm" id="batal_pilih">Batal pilih</button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Putar yang dipilih</label>
+                <div class="massal-tombol">
+                  <button type="button" class="btn btn-default btn-sm putar" data-derajat="-5">&#8634; 5&deg;</button>
+                  <button type="button" class="btn btn-default btn-sm putar" data-derajat="-1">&#8634; 1&deg;</button>
+                  <button type="button" class="btn btn-default btn-sm putar" data-derajat="1">&#8635; 1&deg;</button>
+                  <button type="button" class="btn btn-default btn-sm putar" data-derajat="5">&#8635; 5&deg;</button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Bentuk yang dipilih</label>
+                <div class="massal-tombol">
+                  <button type="button" class="btn btn-default btn-sm" id="jadikan_kotak">Jadikan kotak 0,8 x 2 m</button>
+                </div>
+              </div>
+
+              <div class="form-group massal-tombol">
+                <button type="button" class="btn btn-default btn-sm" id="kembalikan_pilih">Kembalikan yang dipilih</button>
+                <button type="button" class="btn btn-default btn-sm" id="kembalikan_semua">Batalkan semua perubahan</button>
+              </div>
+
+              <div class="form-group massal-legenda" style="font-size: 12px;">
+                <div><span style="border-color:#bada55;background:rgba(186,218,85,.3)"></span>Liang</div>
+                <div><span style="border-color:#00b0ff;background:rgba(0,176,255,.4)"></span>Dipilih</div>
+                <div><span style="border-color:#ff9800;background:rgba(255,152,0,.3)"></span>Sudah digeser, belum disimpan</div>
+              </div>
+
+              <hr>
+              <div style="margin-bottom: 8px;"><b id="jml_ubah">0</b> liang berubah</div>
+              <button type="button" class="btn btn-primary btn-embossed" id="simpan" style="margin-left:0" disabled>Simpan semua perubahan</button>
+              <a href="/manajemen_master/digitasi_liang/edit/<%= master_makam.id%>" class="btn btn-default btn-embossed">Kembali</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <% include ../../template-backoffice/copyright.ejs %>
+</div>
+<!-- END PAGE CONTENT -->
+
+<% include ../../template-backoffice/footer.ejs %>
+<script type="text/javascript">
+  var MASTER_MAKAM_ID = <%- JSON.stringify(master_makam.id) %>
+  var dataLiang = <%- JSON.stringify(liang).replace(/</g, '\\u003c') %>
+
+  var map = L.map('map', { center: [-7.0135366261313825, 110.39355397224428], zoom: 11, maxZoom: 22, boxZoom: false, preferCanvas: true })
+  var citra = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxNativeZoom: 19, maxZoom: 22, attribution: 'Esri World Imagery'
+  }).addTo(map)
+  var osm = L.tileLayer('https://{s}.tile.osm.org/{z}/{x}/{y}.png', { maxNativeZoom: 19, maxZoom: 22, attribution: 'OpenStreetMap' })
+  L.control.layers({ 'Citra Satelit': citra, 'OpenStreetMap': osm }).addTo(map)
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  }
+  function pesan(jenis, teks) {
+    $('#massal_pesan').html(teks ? '<div class="alert alert-' + jenis + '">' + esc(teks) + '</div>' : '')
+  }
+
+  // titik disimpan sebagai [lng, lat]; asli = posisi terakhir yang tersimpan di database
+  var semua = dataLiang.map(function (d) {
+    var item = { id: d.id, info: d, asli: salin(d.titik), titik: salin(d.titik), dipilih: false, layer: null }
+    item.layer = L.polygon(keLatLng(item.titik), $.extend({ bubblingMouseEvents: false }, gaya(item))).addTo(map)
+    item.layer.bindTooltip('Blok ' + esc(d.blok) + ' / ' + esc(d.sub_blok) + ' / No. ' + esc(d.no_liang) + (d.jml_jenazah > 0 ? ' (terisi)' : ''), { sticky: true })
+    item.layer.on('mousedown', function (e) { mulaiGeser(item, e) })
+    return item
+  })
+
+  function salin(t) { return t.map(function (c) { return [c[0], c[1]] }) }
+  function keLatLng(t) { return t.map(function (c) { return [c[1], c[0]] }) }
+  function berubah(item) {
+    return item.titik.some(function (c, i) { return Math.abs(c[0] - item.asli[i][0]) > 1e-9 || Math.abs(c[1] - item.asli[i][1]) > 1e-9 })
+  }
+  function gaya(item) {
+    if (item.dipilih) return { color: '#00b0ff', weight: 2, fillOpacity: 0.4 }
+    if (berubah(item)) return { color: '#ff9800', weight: 2, fillOpacity: 0.3 }
+    return { color: '#bada55', weight: 1, fillOpacity: 0.25 }
+  }
+  function gambar(item) {
+    item.layer.setLatLngs(keLatLng(item.titik))
+    item.layer.setStyle(gaya(item))
+  }
+  function perbaruiInfo() {
+    var dipilih = semua.filter(function (i) { return i.dipilih }).length
+    var ubah = semua.filter(berubah).length
+    $('#jml_pilih').text(dipilih)
+    $('#jml_ubah').text(ubah)
+    $('#simpan').prop('disabled', ubah == 0)
+  }
+  function pilih(item, nilai) {
+    item.dipilih = nilai
+    item.layer.setStyle(gaya(item))
+  }
+  function terpilih() { return semua.filter(function (i) { return i.dipilih }) }
+
+  // geser semua liang yang dipilih dengan menarik salah satunya
+  function mulaiGeser(item, e) {
+    L.DomEvent.stop(e)
+    var shift = e.originalEvent && e.originalEvent.shiftKey
+    if (shift) {
+      pilih(item, !item.dipilih)
+      perbaruiInfo()
+      return
+    }
+    if (!item.dipilih) {
+      semua.forEach(function (i) { if (i.dipilih) pilih(i, false) })
+      pilih(item, true)
+      perbaruiInfo()
+    }
+    var dipilih = terpilih()
+    var awal = e.latlng
+    var titikAwal = dipilih.map(function (i) { return salin(i.titik) })
+    var bisaGeserPeta = map.dragging.enabled()
+    map.dragging.disable()
+    function geser(ev) {
+      var dLng = ev.latlng.lng - awal.lng, dLat = ev.latlng.lat - awal.lat
+      dipilih.forEach(function (i, n) {
+        i.titik = titikAwal[n].map(function (c) { return [c[0] + dLng, c[1] + dLat] })
+        i.layer.setLatLngs(keLatLng(i.titik))
+      })
+    }
+    function selesai() {
+      map.off('mousemove', geser)
+      L.DomEvent.off(document, 'mouseup', selesai)
+      if (bisaGeserPeta) map.dragging.enable()
+      dipilih.forEach(gambar)
+      perbaruiInfo()
+    }
+    map.on('mousemove', geser)
+    L.DomEvent.on(document, 'mouseup', selesai)
+  }
+
+  // klik di area kosong = batal pilih; shift + tarik = pilih dengan kotak
+  map.on('click', function () {
+    semua.forEach(function (i) { if (i.dipilih) pilih(i, false) })
+    perbaruiInfo()
+  })
+  map.on('mousedown', function (e) {
+    if (!e.originalEvent.shiftKey) return
+    var awal = e.latlng
+    var kotak = L.rectangle([awal, awal], { color: '#00b0ff', weight: 1, dashArray: '4 4', fillOpacity: 0.1, interactive: false }).addTo(map)
+    map.dragging.disable()
+    function ubahKotak(ev) { kotak.setBounds(L.latLngBounds(awal, ev.latlng)) }
+    function selesaiKotak() {
+      map.off('mousemove', ubahKotak)
+      L.DomEvent.off(document, 'mouseup', selesaiKotak)
+      map.dragging.enable()
+      var batas = kotak.getBounds()
+      map.removeLayer(kotak)
+      semua.forEach(function (i) { if (batas.contains(i.layer.getBounds().getCenter())) pilih(i, true) })
+      perbaruiInfo()
+    }
+    map.on('mousemove', ubahKotak)
+    L.DomEvent.on(document, 'mouseup', selesaiKotak)
+  })
+
+  // putar liang yang dipilih bersama-sama terhadap titik tengah kelompoknya (dihitung dalam meter)
+  function putar(derajat) {
+    var dipilih = terpilih()
+    if (!dipilih.length) return pesan('warning', 'Pilih liang terlebih dahulu.')
+    var batas = L.latLngBounds([])
+    dipilih.forEach(function (i) { batas.extend(i.layer.getBounds()) })
+    var pusat = batas.getCenter()
+    var rad = derajat * Math.PI / 180
+    var mLat = 111320, mLng = 111320 * Math.cos(pusat.lat * Math.PI / 180)
+    dipilih.forEach(function (i) {
+      i.titik = i.titik.map(function (c) {
+        var x = (c[0] - pusat.lng) * mLng, y = (c[1] - pusat.lat) * mLat
+        var x2 = x * Math.cos(rad) + y * Math.sin(rad)
+        var y2 = -x * Math.sin(rad) + y * Math.cos(rad)
+        return [pusat.lng + x2 / mLng, pusat.lat + y2 / mLat]
+      })
+      gambar(i)
+    })
+    perbaruiInfo()
+  }
+  $('.putar').click(function () { putar(parseFloat($(this).data('derajat'))) })
+
+  // ubah liang yang dipilih jadi kotak 0,8 x 2 m, sama seperti halaman edit shape digitasi liang:
+  // titik tengah = tengah kotak pembatas shape lama, sisi panjang searah sisi terpanjang shape lama
+  var LIANG_LEBAR = 0.8, LIANG_PANJANG = 2 // meter
+  function kotakLiang(t) {
+    var lngs = t.map(function (c) { return c[0] }), lats = t.map(function (c) { return c[1] })
+    var pLng = (Math.min.apply(null, lngs) + Math.max.apply(null, lngs)) / 2
+    var pLat = (Math.min.apply(null, lats) + Math.max.apply(null, lats)) / 2
+    var mLat = 111320, mLng = 111320 * Math.cos(pLat * Math.PI / 180)
+    var terpanjang = 0, rad = 0
+    t.forEach(function (a, i) {
+      var b = t[(i + 1) % t.length]
+      var dx = (b[0] - a[0]) * mLng, dy = (b[1] - a[1]) * mLat
+      var panjang = Math.sqrt(dx * dx + dy * dy)
+      if (panjang > terpanjang) { terpanjang = panjang; rad = Math.atan2(dx, dy) }
+    })
+    var w = LIANG_LEBAR / 2, h = LIANG_PANJANG / 2
+    return [[-w, -h], [w, -h], [w, h], [-w, h]].map(function (p) {
+      var x = p[0] * Math.cos(rad) + p[1] * Math.sin(rad)
+      var y = -p[0] * Math.sin(rad) + p[1] * Math.cos(rad)
+      return [pLng + x / mLng, pLat + y / mLat]
+    })
+  }
+  $('#jadikan_kotak').click(function () {
+    var dipilih = terpilih()
+    if (!dipilih.length) return pesan('warning', 'Pilih liang terlebih dahulu.')
+    if (!confirm('Ubah ' + dipilih.length + ' liang yang dipilih menjadi kotak ' + LIANG_LEBAR + ' x ' + LIANG_PANJANG + ' m?')) return
+    dipilih.forEach(function (i) {
+      if (i.titik.length < 3) return
+      i.titik = kotakLiang(i.titik)
+      gambar(i)
+    })
+    pesan('', '')
+    perbaruiInfo()
+  })
+
+  // geser dengan tombol panah (meter)
+  $(document).on('keydown', function (e) {
+    if ($(e.target).is('input, textarea, select')) return
+    var arah = { 37: [-1, 0], 38: [0, 1], 39: [1, 0], 40: [0, -1] }[e.which]
+    var dipilih = terpilih()
+    if (!arah || !dipilih.length) return
+    e.preventDefault()
+    var jarak = e.shiftKey ? 0.5 : 0.1
+    var lat0 = dipilih[0].titik[0][1]
+    var dLng = arah[0] * jarak / (111320 * Math.cos(lat0 * Math.PI / 180)), dLat = arah[1] * jarak / 111320
+    dipilih.forEach(function (i) {
+      i.titik = i.titik.map(function (c) { return [c[0] + dLng, c[1] + dLat] })
+      gambar(i)
+    })
+    perbaruiInfo()
+  })
+
+  $('#pilih_semua').click(function () { semua.forEach(function (i) { pilih(i, true) }); perbaruiInfo() })
+  $('#batal_pilih').click(function () { semua.forEach(function (i) { pilih(i, false) }); perbaruiInfo() })
+  $('#kembalikan_pilih').click(function () {
+    terpilih().forEach(function (i) { i.titik = salin(i.asli); gambar(i) })
+    perbaruiInfo()
+  })
+  $('#kembalikan_semua').click(function () {
+    if (!confirm('Batalkan semua perubahan yang belum disimpan?')) return
+    semua.forEach(function (i) { i.titik = salin(i.asli); gambar(i) })
+    perbaruiInfo()
+  })
+
+  $('#simpan').click(function () {
+    var ubah = semua.filter(berubah)
+    if (!ubah.length) return
+    if (!confirm('Simpan perubahan posisi ' + ubah.length + ' liang?')) return
+    var tombol = $(this).prop('disabled', true).text('Menyimpan...')
+    $.ajax({
+      type: 'POST', url: '/manajemen_master/digitasi_liang/simpan_massal', contentType: 'text/plain', dataType: 'json',
+      data: JSON.stringify({ master_makam_id: MASTER_MAKAM_ID, perubahan: ubah.map(function (i) { return { id: i.id, titik: i.titik, asli: i.asli } }) })
+    }).done(function (hasil) {
+      ubah.forEach(function (i) { i.asli = salin(i.titik); gambar(i) })
+      pesan('success', hasil.message)
+    }).fail(function (x) {
+      var r = x.responseJSON || {}
+      // liang yang bentrok (sudah diubah orang lain) dipilih supaya kelihatan di peta
+      if (r.bentrok && r.bentrok.length) {
+        semua.forEach(function (i) { pilih(i, r.bentrok.indexOf(i.id) >= 0) })
+      }
+      pesan('danger', r.message || 'Gagal menyimpan perubahan.')
+    }).always(function () {
+      tombol.text('Simpan semua perubahan')
+      perbaruiInfo()
+    })
+  })
+
+  // ganti blok: muat ulang halaman, peringatkan kalau ada perubahan belum disimpan
+  $('#pilih_blok').change(function () {
+    if (semua.some(berubah) && !confirm('Ada perubahan yang belum disimpan dan akan hilang. Lanjutkan?')) {
+      $(this).val(<%- JSON.stringify(String(blok)) %>)
+      return
+    }
+    window.onbeforeunload = null
+    location.href = '/manajemen_master/digitasi_liang/edit_massal/' + MASTER_MAKAM_ID + '?blok=' + encodeURIComponent($(this).val())
+  })
+  window.onbeforeunload = function () { if (semua.some(berubah)) return 'Ada perubahan yang belum disimpan.' }
+
+  if (semua.length) {
+    var batasAwal = L.latLngBounds([])
+    semua.forEach(function (i) { batasAwal.extend(i.layer.getBounds()) })
+    map.fitBounds(batasAwal, { maxZoom: 20 })
+  } else {
+    pesan('info', 'Belum ada liang dengan shape di pilihan ini.')
+  }
+  perbaruiInfo()
+</script>

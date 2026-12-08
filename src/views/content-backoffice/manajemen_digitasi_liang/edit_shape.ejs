@@ -36,7 +36,7 @@
 
               <div class="col-xs-12 col-sm-12 col-md-4 col-lg-4">
                 <div class="alert alert-info" style="font-size: 13px;">
-                  <b>Liang 1 x 2 m</b>, ukurannya tetap.
+                  <b>Liang 0,8 x 2 m</b>, ukurannya tetap.
                   <ul style="padding-left: 18px;margin: 4px 0 0;">
                     <li>Tarik <b>kotak liang</b> atau <b>titik tengah</b> untuk menggeser.</li>
                     <li>Gunakan <b>rotasi</b> untuk memutar liang.</li>
@@ -97,8 +97,8 @@
       .addTo(layerTetangga)
   })
 
-  // liang 1 x 2 meter yang bisa digeser & diputar, sama seperti halaman edit digitasi liang
-  var LIANG_LEBAR = 1, LIANG_PANJANG = 2 // meter
+  // liang 0,8 x 2 meter yang bisa digeser & diputar, sama seperti halaman edit digitasi liang
+  var LIANG_LEBAR = 0.8, LIANG_PANJANG = 2 // meter
   var liang = { center: null, sudut: 0, layer: null, marker: null }
 
   // GeoJSON Polygon [lng, lat] -> titik Leaflet (ring luar saja, tanpa titik penutup)

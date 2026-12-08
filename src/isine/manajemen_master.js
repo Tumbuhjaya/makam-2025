@@ -201,6 +201,96 @@ router.post('/digitasi_liang/edit_shape', cek_login, async function(req, res) {
   res.redirect(urlKembaliDigitasi(liang.master_makam_id, req.body, 'shape_tersimpan'))
 });
 
+// edit massal: banyak liang satu TPU dalam satu peta, digeser/diputar lalu disimpan sekaligus
+function bolehEditTpu(req, master_makam_id) {
+  return req.user[0].is_admin != 0 || req.user[0].master_makam_id == master_makam_id
+}
+router.get('/digitasi_liang/edit_massal/:id', cek_login, async function(req, res) {
+  const id = Number(req.params.id)
+  const master_makam = (await sql_enak.raw(`SELECT id, nama_tpu FROM master_makam WHERE id = ? AND deleted = 0`, [id]))[0][0]
+  if (!master_makam || !bolehEditTpu(req, id)) {
+    return res.status(404).send(`<h3>Data TPU tidak ditemukan</h3><p><a href="/manajemen_master/digitasi_liang">Kembali ke daftar Digitasi Liang</a></p>`)
+  }
+  const daftarBlok = (await sql_enak.raw(`SELECT blok, COUNT(*) AS jml FROM makam WHERE master_makam_id = ? AND deleted = 0 AND SHAPE IS NOT NULL
+    GROUP BY blok ORDER BY blok`, [id]))[0]
+  const total = daftarBlok.reduce((s, b) => s + b.jml, 0)
+  // TPU besar: default satu blok supaya peta tetap ringan; ?blok= (kosong) berarti semua blok
+  let blok = req.query.blok
+  if (blok === undefined && total > 3000 && daftarBlok.length) blok = daftarBlok[0].blok
+  const liang = (await sql_enak.raw(`SELECT m.id, m.blok, m.sub_blok, m.no_liang, ST_AsGeoJSON(ST_SRID(m.SHAPE, 0), 9) AS g,
+      (SELECT COUNT(*) FROM jenazah j WHERE j.makam_id = m.id AND j.deleted = 0) AS jml_jenazah
+    FROM makam m WHERE m.master_makam_id = ? AND m.deleted = 0 AND m.SHAPE IS NOT NULL ${blok ? 'AND m.blok = ?' : ''}
+    ORDER BY m.blok, m.sub_blok, m.no_liang`, blok ? [id, blok] : [id]))[0]
+  res.render('content-backoffice/manajemen_digitasi_liang/edit_massal', {
+    master_makam, daftarBlok, blok: blok || '', total,
+    liang: liang.map(l => {
+      const g = typeof l.g == 'string' ? JSON.parse(l.g) : l.g
+      const ring = g && g.type == 'Polygon' ? g.coordinates[0] : null
+      return ring && { id: l.id, blok: l.blok, sub_blok: l.sub_blok, no_liang: l.no_liang, jml_jenazah: l.jml_jenazah, titik: ring.slice(0, -1) }
+    }).filter(Boolean)
+  })
+})
+// dikirim sebagai text/plain: bodyParser.json() global dibatasi 100kb (sekitar 450 liang)
+router.post('/digitasi_liang/simpan_massal', cek_login, bodyParser.text({ type: 'text/plain', limit: '10mb' }), async function(req, res) {
+  let body
+  try { body = JSON.parse(req.body) } catch (e) { return res.status(400).json({ message: 'Data tidak valid' }) }
+  const master_makam_id = Number(body.master_makam_id)
+  const perubahan = Array.isArray(body.perubahan) ? body.perubahan : []
+  if (!master_makam_id || !bolehEditTpu(req, master_makam_id)) return res.status(403).json({ message: 'Tidak berhak mengubah liang TPU ini' })
+  if (!perubahan.length) return res.status(400).json({ message: 'Tidak ada perubahan' })
+  if (perubahan.length > 10000) return res.status(400).json({ message: 'Terlalu banyak liang dalam satu simpan' })
+  const angka = v => typeof v == 'number' && isFinite(v)
+  const titikValid = t => Array.isArray(t) && t.length >= 3 && t.every(c => Array.isArray(c) && angka(c[0]) && angka(c[1]) && Math.abs(c[0]) <= 180 && Math.abs(c[1]) <= 90)
+  const wkt = {}, asli = {}
+  for (const p of perubahan) {
+    if (!Number.isInteger(p.id) || !titikValid(p.titik) || !titikValid(p.asli)) {
+      return res.status(400).json({ message: `Shape liang id ${p.id} tidak valid` })
+    }
+    wkt[p.id] = 'POLYGON((' + p.titik.concat([p.titik[0]]).map(c => c[0] + ' ' + c[1]).join(',') + '))'
+    asli[p.id] = p.asli
+  }
+  const ids = Object.keys(wkt).map(Number)
+  // posisi di database harus sama dengan posisi saat halaman dibuka (toleransi ~1 mm),
+  // kalau beda berarti sudah diubah orang lain dan tidak boleh ditimpa
+  const samaDenganAsli = (g, t) => {
+    const ring = g && g.type == 'Polygon' ? g.coordinates[0].slice(0, -1) : null
+    return ring && ring.length == t.length && ring.every((c, i) => Math.abs(c[0] - t[i][0]) < 1e-8 && Math.abs(c[1] - t[i][1]) < 1e-8)
+  }
+  const gagal = (status, isi) => Object.assign(new Error(isi.message), { status, isi })
+  try {
+    await sql_enak.transaction(async trx => {
+      for (let i = 0; i < ids.length; i += 200) {
+        const potong = ids.slice(i, i + 200)
+        // kunci baris liang supaya tidak diubah orang lain sampai simpan selesai
+        const lama = (await trx.raw(`SELECT id, blok, sub_blok, no_liang, ST_AsGeoJSON(ST_SRID(SHAPE, 0), 9) AS g
+          FROM makam WHERE id IN (?) AND master_makam_id = ? AND deleted = 0 FOR UPDATE`, [potong, master_makam_id]))[0]
+        if (lama.length != potong.length) throw gagal(400, { message: 'Sebagian liang tidak ditemukan di TPU ini, muat ulang halaman' })
+        const bentrok = lama.filter(l => !samaDenganAsli(typeof l.g == 'string' ? JSON.parse(l.g) : l.g, asli[l.id]))
+        if (bentrok.length) {
+          const nama = bentrok.slice(0, 5).map(l => `${l.blok}/${l.sub_blok}/${l.no_liang}`).join(', ') + (bentrok.length > 5 ? ` dan ${bentrok.length - 5} lainnya` : '')
+          throw gagal(409, { message: `${bentrok.length} liang sudah diubah orang lain sejak halaman dibuka (${nama}). Muat ulang halaman lalu ulangi perubahan.`, bentrok: bentrok.map(l => l.id) })
+        }
+        // shape harus valid dan tidak pindah lebih dari 100 m dari posisi lama (mencegah salah geser)
+        const sumber = potong.map(() => 'SELECT ? AS id, ? AS wkt').join(' UNION ALL ')
+        const cek = (await trx.raw(`SELECT b.id, ST_IsValid(ST_GeomFromText(b.wkt, 0)) AS valid,
+            ST_Distance_Sphere(ST_Centroid(ST_SRID(m.SHAPE, 0)), ST_Centroid(ST_GeomFromText(b.wkt, 0))) AS geser
+          FROM (${sumber}) b JOIN makam m ON m.id = b.id`, potong.flatMap(id => [id, wkt[id]])))[0]
+        const salah = cek.find(c => c.valid != 1 || c.geser > 100)
+        if (salah) throw gagal(400, { message: salah.valid != 1 ? `Shape liang id ${salah.id} tidak valid (bersilangan)` : `Liang id ${salah.id} bergeser ${Math.round(salah.geser)} m, lebih dari batas 100 m` })
+        // satu UPDATE untuk 200 liang
+        await trx.raw(`UPDATE makam SET SHAPE = CASE id ${potong.map(() => "WHEN ? THEN ST_GeomFromText(?, 4326, 'axis-order=long-lat')").join(' ')} END WHERE id IN (?)`,
+          potong.flatMap(id => [id, wkt[id]]).concat([potong]))
+      }
+    })
+    console.log('edit massal liang', master_makam_id, ids.length, 'liang oleh', req.user[0].username)
+    res.json({ message: `${ids.length} liang berhasil disimpan` })
+  } catch (e) {
+    if (e.status) return res.status(e.status).json(e.isi)
+    console.log(e, 'simpan massal liang')
+    res.status(500).json({ message: 'Gagal menyimpan perubahan' })
+  }
+})
+
 router.get('/lokasi_pemakaman', cek_login,async function(req, res) {
   res.render('content-backoffice/manajemen_lokasi_pemakaman/list'); 
 });

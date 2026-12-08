@@ -37,6 +37,7 @@
             <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
             Shape liang berhasil disimpan.
           </div>
+          <a href="/manajemen_master/digitasi_liang/edit_massal/<%= master_makam[0].id%>" class="btn btn-info btn-embossed btn-sm" style="margin: 0 0 10px 0;">Edit Massal Posisi Liang</a>
           <form role="form" action="/manajemen_master/submit_insert_makam" method="POST">
             <div class="row">
               <div class="col-xs-12 col-sm-12 col-md-7 col-lg-7">
@@ -930,7 +931,7 @@ $("#parsepeta").on("click", function () {
             },
             edit: {
                 featureGroup: drawnItems, //REQUIRED!!
-                edit: false, // vertex tidak boleh diedit supaya ukuran tetap 1x2 m (geser pakai titik tengah)
+                edit: false, // vertex tidak boleh diedit supaya ukuran tetap 0,8 x 2 m (geser pakai titik tengah)
                 remove: true
             }
         };
@@ -973,8 +974,8 @@ $("#parsepeta").on("click", function () {
 var drawControl = new L.Control.Draw(options);
     map.addControl(drawControl);
 
-        // liang 1 x 2 meter yang bisa diputar & digeser
-        var LIANG_LEBAR = 1, LIANG_PANJANG = 2 // meter
+        // liang 0,8 x 2 meter yang bisa diputar & digeser
+        var LIANG_LEBAR = 0.8, LIANG_PANJANG = 2 // meter
         var liang = { center: null, sudut: 0, layer: null, marker: null }
 
         // sudut = derajat searah jarum jam dari utara, sisi panjang (2 m) mengikuti sudut
@@ -1082,7 +1083,7 @@ var drawControl = new L.Control.Draw(options);
         map.on(L.Draw.Event.CREATED, function (event) {
             drawnItems.clearLayers();
             hapusLiang()
-            // posisi liang = titik tengah gambar, ukuran dipaksa 1 x 2 m
+            // posisi liang = titik tengah gambar, ukuran dipaksa 0,8 x 2 m
             liang.center = event.layer.getBounds().getCenter()
             gambarLiang()
             map.setView(liang.center, Math.max(map.getZoom(), 21))
