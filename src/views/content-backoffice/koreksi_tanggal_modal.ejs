@@ -96,7 +96,9 @@
       $('#koreksiJenis').val(jenis)
       $('#koreksiJudul').text(JUDUL[jenis][0])
       $('#koreksiLabelPilihan').text(JUDUL[jenis][1])
-      $('#koreksiTanggalBaru').attr('max', new Date().toISOString().slice(0, 10))
+      // tanggal lokal (WIB); toISOString() memakai UTC sehingga jam 00:00-06:59 masih terhitung kemarin
+      var kini = new Date()
+      $('#koreksiTanggalBaru').attr('max', new Date(kini.getTime() - kini.getTimezoneOffset() * 60000).toISOString().slice(0, 10))
       pesan()
       muat(jenazah_id, jenis, $(this).data('id'))
     })

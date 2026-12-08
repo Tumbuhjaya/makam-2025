@@ -12,6 +12,7 @@ var passport = require('passport')
   var { riwayatJenazah, catatPerubahanJenazah, catatRiwayat, JENIS_PEMAKAMAN } = require('../helpper/riwayat.js');
   var axios = require('axios');
 const crypto = require('crypto');
+const moment = require('moment'); // dipakai formatTanggal() & /koreksi_tanggal
 global.crypto = crypto.webcrypto;
   var cek_login = require('./login').cek_login;
   var cek_login_google = require('./login').cek_login_google;
@@ -22,7 +23,6 @@ global.crypto = crypto.webcrypto;
   path.join(__dirname, '/public/foto')
   router.use(bodyParser.json());
   router.use(bodyParser.urlencoded({ extended: true }));
-  var moment = require("moment");
   var nodemailer = require('nodemailer')
   let transporter = nodemailer.createTransport({
     service: 'Gmail',
@@ -376,6 +376,7 @@ router.get('/pemakaman', cek_login,async function(req, res) {
  // daftar penandatangan dimuat lewat $.post('/penandatangan') di view (tabel user), tidak perlu dikirim dari sini
   // let penandatangan = await sql_enak.raw(`select * from user where deleted = 0 and is_admin in (2,3)`)
  let data = [[]]
+  // user wajib dikirim: dipakai koreksi_tanggal_modal.ejs
   res.render('content-backoffice/manajemen_ijin/pemakaman',{cetak:req.query.cetak,data:data[0],user:req.user[0]}); 
 });
 router.post('/list_pemakaman',cek_login,async function(req, res) {
@@ -916,6 +917,7 @@ console.log(sql_query,value);
 })
 router.get('/pemakaman_tumpang', cek_login,async function(req, res) {
 
+  // user wajib dikirim: dipakai koreksi_tanggal_modal.ejs
   res.render('content-backoffice/manajemen_ijin/pemakaman_tumpang',{cetak:req.query.cetak,user:req.user[0]}); 
 });
 

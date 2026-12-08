@@ -36,7 +36,8 @@
       // modal dibuka lewat data-toggle (bootstrap 3); jangan pakai .modal('show') karena
       // $.fn.modal sudah ditimpa bootstrap 5 dari footer -> backdrop transparan menutupi halaman (terlihat hang)
       $.getJSON('/manajemen_perijinan/riwayat/' + encodeURIComponent(id)).done(function (data) {
-        var j = data.jenazah
+        var j = data.jenazah || {}
+        data.riwayat = data.riwayat || []
         var html = '<table class="table table-condensed" style="margin-bottom: 15px;"><tbody>' +
           '<tr><td style="width: 170px;">Nama Jenazah</td><td><b>' + esc(j.nama_jenazah) + '</b></td></tr>' +
           '<tr><td>Jenis Permohonan</td><td>' + esc(j.jenis) + '</td></tr>' +

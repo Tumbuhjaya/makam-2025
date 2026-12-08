@@ -321,7 +321,7 @@ async function tteQrcode(req, res, endpoint, updateDb) {
   const selesai = (data) => { sudahDicatat = true; return catatLogTte(req, Object.assign(log, { durasi_ms: Date.now() - mulai }, data)) }
   if (!(file&&nik&&passphrase)) {
     await selesai({ pesan: 'File , Nik dan Passphrase wajib terisi' })
-    return res.status(500).json({
+    return res.status(400).json({
       status: 'error',
       message: 'File , Nik dan Passphrase wajib terisi'
     });
