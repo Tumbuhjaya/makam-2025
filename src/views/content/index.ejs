@@ -251,6 +251,18 @@
         transform: translateY(-2px) scale(1.0);
         box-shadow: 0 5px 10px rgba(0, 0, 0, 0.1);
     }
+
+    .login-pemohon-card { display: block; position: relative; overflow: hidden; text-decoration: none !important; border-radius: 16px; padding: 18px 22px; background: linear-gradient(135deg, #1e60b8 0%, #3b8beb 60%, #5fb0ff 100%); box-shadow: 0 6px 18px rgba(30, 96, 184, 0.30); font-family: 'Mukta', sans-serif; transition: transform .25s ease, box-shadow .25s ease; }
+    .login-pemohon-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(30, 96, 184, 0.40); }
+    .login-pemohon-card::before, .login-pemohon-card::after { content: ""; position: absolute; border-radius: 50%; background: rgba(255, 255, 255, 0.10); }
+    .login-pemohon-card::before { width: 140px; height: 140px; top: -50px; right: -30px; }
+    .login-pemohon-card::after { width: 90px; height: 90px; bottom: -40px; right: 90px; }
+    .login-pemohon-card .lp-inner { position: relative; z-index: 1; display: flex; align-items: center; }
+    .login-pemohon-card .lp-icon { width: 58px; height: 58px; min-width: 58px; margin-right: 16px; border-radius: 14px; background: rgba(255, 255, 255, 0.20); border: 2px solid rgba(255, 255, 255, 0.45); display: flex; justify-content: center; align-items: center; transition: transform .25s ease; }
+    .login-pemohon-card:hover .lp-icon { transform: rotate(-8deg) scale(1.05); }
+    .login-pemohon-card .lp-icon i { color: #fff; font-size: 26px; }
+    .login-pemohon-card .lp-title { margin: 0; color: #fff; font-size: 19px; font-weight: 800; letter-spacing: .5px; }
+    .login-pemohon-card .lp-desc { margin: 2px 0 0; color: rgba(255, 255, 255, 0.88); font-size: 14px; line-height: 1.4; }
     </style>
 </head>
 
@@ -342,6 +354,30 @@
                                         </div>
                                     </span> -->
                                 </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-lg-12 col-xl-12">
+                                <hr>
+                            </div>
+                        </div>
+
+
+
+                        <div class="row">
+                            <div class="col-lg-12 col-xl-12">
+                                <a href="#" class="login-pemohon-card" role="alert" data-toggle="modal" data-target="#modalLoginPemohon">
+                                    <div class="lp-inner">
+                                        <div class="lp-icon">
+                                            <i class="fa fa-user-circle" aria-hidden="true"></i>
+                                        </div>
+                                        <div>
+                                            <h6 class="lp-title">LOG IN PEMOHON</h6>
+                                            <p class="lp-desc">Masuk ke akun Anda untuk melihat riwayat izin yang telah Anda ajukan.</p>
+                                        </div>
+                                    </div>
+                                </a>
                             </div>
                         </div>
 
@@ -628,6 +664,35 @@
                 </div>
             </div>
         </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal fade" id="modalLoginPemohon" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+        <div class="modal-header">
+            <h5 class="modal-title" id="exampleModalLabel">Log In Pemohon</h5>
+            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="row">
+                <div class="col-12">
+                    <div class="form-group">
+                        <label for="">Masukan Nomor Identitas Kependudukan (NIK) Anda</label>
+                        <input type="email" class="form-control" id="" aria-describedby="" placeholder="">
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
+            <!-- <button type="button" class="btn btn-primary">Log In</button> -->
+             <a href="/pemohon/dashboard" class="btn btn-primary">Log In</a>
+        </div>
+        </div>
+    </div>
     </div>
 
     <div class="modal fade" id="modalPilihTpu" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">

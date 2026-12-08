@@ -56,6 +56,7 @@ var jenazah = require('./isine/jenazah');
 var api = require('./isine/api');
 
 var revisi_dokumen = require('./isine/revisi_dokumen');
+var pemohon = require('./isine/pemohon');
 var { catatRiwayat, teksVerifikasi } = require('./helpper/riwayat.js');
 var { catatLogTte } = require('./helpper/log_tte.js');
 var manajemen_permohonan = require('./isine/manajemen_permohonan');
@@ -189,6 +190,7 @@ app.use('/permohonan_ijin', permohonan_ijin);
 app.use('/pilihan_permohonan', pilihan_permohonan);
 app.use('/permohonan_bergota', permohonan_bergota);
 app.use('/revisi_dokumen', revisi_dokumen);
+app.use('/pemohon', pemohon);
 app.use('/manajemen_permohonan', manajemen_permohonan);
 app.use('/manajemen_laporan', manajemen_laporan);
 app.use('/manajemen_perpanjangan', manajemen_perpanjangan);

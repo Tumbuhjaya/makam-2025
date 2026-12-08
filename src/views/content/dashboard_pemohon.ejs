@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Sistem Informasi Manajemen Makam Kota Semarang, Makam Kota Semarang, Kota Semarang, Pemerintah Kota Semarang">
+    <meta name="author" content="Pemerintah Kota Semarang, Dinas Perumahan dan Kawasan Permukiman Kota Semarang">
+    <link rel="shortcut icon" href="/images/template/shortcut_icon.ico">
+    <title>Dashboard Pemohon - Sistem Informasi Manajemen Makam Kota Semarang</title>
+
+    <link href="/stylesheets/template/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/stylesheets/template/css/style.css" rel="stylesheet">
+    <link href="/stylesheets/template/font-awesome/css/font-awesome.min.css" rel="stylesheet" type="text/css">
+
+    <!-- Plugin This Page -->
+    <link href="https://cdn.datatables.net/1.10.22/css/dataTables.bootstrap4.min.css" rel="stylesheet"/>
+
+    <script src="/javascripts/template/jquery.min.js"></script>
+
+    <!-- End Plugins This Page -->
+
+    <!-- HTML5 Shim and Respond.js IE8 support of HTML5 elements and media queries -->
+    <!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
+    <!--[if lt IE 9]>
+        <script src="https://oss.maxcdn.com/libs/html5shiv/3.7.0/html5shiv.js"></script>
+        <script src="https://oss.maxcdn.com/libs/respond.js/1.4.2/respond.min.js"></script>
+    <![endif]-->
+    <style type="text/css">
+        body { background-color: #f3f6fb; font-family: 'Mukta', sans-serif; }
+
+        /* ---------- Header ---------- */
+        .dp-header { position: sticky; top: 0; z-index: 1030; background: rgba(255, 255, 255, 0.92); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 2px 12px rgba(15, 40, 80, 0.06); transition: box-shadow .25s ease; }
+        .dp-header.scrolled { box-shadow: 0 6px 20px rgba(15, 40, 80, 0.14); }
+        .dp-header-strip { height: 5px; background: linear-gradient(90deg, #0c2d57 0%, #1e60b8 35%, #3b8beb 70%, #f2b632 100%); }
+        .dp-header-inner { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; transition: padding .25s ease; }
+        .dp-header.scrolled .dp-header-inner { padding: 6px 0; }
+
+        .dp-brand { display: flex; align-items: center; text-decoration: none !important; min-width: 0; }
+        .dp-brand-logo { width: 66px; height: 66px; min-width: 66px; border-radius: 16px; background: #fff; display: flex; justify-content: center; align-items: center; box-shadow: 0 4px 12px rgba(30, 96, 184, 0.18); border: 1px solid #e6eefa; transition: all .25s ease; }
+        .dp-brand-logo img { height: 52px; transition: height .25s ease; }
+        .dp-header.scrolled .dp-brand-logo { width: 52px; height: 52px; min-width: 52px; border-radius: 12px; }
+        .dp-header.scrolled .dp-brand-logo img { height: 40px; }
+        .dp-brand-text { display: flex; flex-direction: column; margin-left: 14px; min-width: 0; }
+        .dp-brand-title { font-size: 18px; font-weight: 800; letter-spacing: .5px; line-height: 1.15; color: #0c2d57; }
+        .dp-brand-sub { font-size: 13px; font-weight: 600; color: #4a5b74; text-transform: uppercase; letter-spacing: .3px; }
+        .dp-brand-app { display: inline-block; align-self: flex-start; margin-top: 4px; padding: 1px 10px; border-radius: 20px; font-size: 11px; font-weight: bold; color: #1e60b8; background: #e8f1fd; }
+        .dp-header.scrolled .dp-brand-app { display: none; }
+
+        @media (max-width: 575.98px) {
+            .dp-brand-logo { width: 52px; height: 52px; min-width: 52px; border-radius: 12px; }
+            .dp-brand-logo img { height: 40px; }
+            .dp-brand-title { font-size: 14px; }
+            .dp-brand-sub { font-size: 11px; }
+            .dp-brand-app { display: none; }
+        }
+
+        /* ---------- Sapaan ---------- */
+        .dp-welcome { position: relative; overflow: hidden; border-radius: 16px; padding: 24px 28px; color: #fff; background: linear-gradient(135deg, #1e60b8 0%, #3b8beb 60%, #5fb0ff 100%); box-shadow: 0 6px 18px rgba(30, 96, 184, 0.25); }
+        .dp-welcome::before, .dp-welcome::after { content: ""; position: absolute; border-radius: 50%; background: rgba(255, 255, 255, 0.10); }
+        .dp-welcome::before { width: 180px; height: 180px; top: -70px; right: -40px; }
+        .dp-welcome::after { width: 110px; height: 110px; bottom: -50px; right: 130px; }
+        .dp-welcome > * { position: relative; z-index: 1; }
+        .dp-welcome h4 { margin: 0; font-weight: 800; }
+        .dp-welcome p { margin: 4px 0 0; color: rgba(255, 255, 255, 0.88); }
+        .dp-welcome .btn-light { border-radius: 25px; font-weight: bold; color: #1e60b8; padding: 6px 20px; }
+
+        /* ---------- Kartu ringkasan ---------- */
+        .dp-stat { display: flex; align-items: center; background: #fff; border-radius: 16px; padding: 20px 18px; height: 100%; box-shadow: 0 4px 14px rgba(15, 40, 80, 0.08); border-left: 6px solid transparent; transition: transform .25s ease, box-shadow .25s ease; }
+        .dp-stat:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(15, 40, 80, 0.14); }
+        .dp-stat .dp-stat-icon { width: 56px; height: 56px; min-width: 56px; margin-right: 14px; border-radius: 16px; display: flex; justify-content: center; align-items: center; font-size: 24px; color: #fff; }
+        .dp-stat .dp-stat-label { margin: 0; font-size: 13px; font-weight: bold; letter-spacing: .5px; color: #6b7a90; text-transform: uppercase; }
+        .dp-stat .dp-stat-value { margin: 0; font-size: 32px; font-weight: 800; line-height: 1.1; color: #0c2d57; }
+        .dp-stat .dp-stat-note { margin: 2px 0 0; font-size: 13px; color: #8a97aa; }
+
+        .dp-stat.total { border-left-color: #1e60b8; }
+        .dp-stat.total .dp-stat-icon { background: linear-gradient(135deg, #1e60b8, #4f9cf0); }
+        .dp-stat.habis { border-left-color: #d9433f; }
+        .dp-stat.habis .dp-stat-icon { background: linear-gradient(135deg, #d9433f, #f27a5e); }
+        .dp-stat.habis .dp-stat-value { color: #c0392b; }
+        .dp-stat.aktif { border-left-color: #1e8a4c; }
+        .dp-stat.aktif .dp-stat-icon { background: linear-gradient(135deg, #1e8a4c, #4cc17b); }
+        .dp-stat.aktif .dp-stat-value { color: #1e8a4c; }
+        .dp-stat.segera { border-left-color: #e69b1e; }
+        .dp-stat.segera .dp-stat-icon { background: linear-gradient(135deg, #e69b1e, #f6c453); }
+        .dp-stat.segera .dp-stat-value { color: #b7791f; }
+
+        /* ---------- Tabel data jenazah ---------- */
+        .dp-card { background: #fff; border-radius: 16px; box-shadow: 0 4px 14px rgba(15, 40, 80, 0.08); overflow: hidden; }
+        .dp-card-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 18px 22px; border-bottom: 1px solid #edf1f7; }
+        .dp-card-header h5 { margin: 0; font-weight: 800; color: #0c2d57; }
+        .dp-card-header h5 i { color: #1e60b8; margin-right: 8px; }
+        .dp-table { margin: 0; font-size: 14px; }
+        .dp-table thead th { border-top: 0; border-bottom: 2px solid #edf1f7; background: #f8faff; color: #4a5b74; font-size: 13px; text-transform: uppercase; letter-spacing: .3px; white-space: nowrap; }
+        .dp-table td { vertical-align: middle; border-top: 1px solid #f0f3f8; }
+        .dp-table tbody tr:hover { background: #f8fbff; }
+        .dp-name { font-weight: bold; color: #0c2d57; }
+        .dp-sub { font-size: 12px; color: #8a97aa; }
+        .dp-table-wrap { padding: 16px 22px 20px; }
+        .dataTables_wrapper .dataTables_length select,
+        .dataTables_wrapper .dataTables_filter input { border-radius: 20px; border: 1px solid #d6deea; padding: 4px 12px; }
+        .dataTables_wrapper .dataTables_filter input:focus { outline: none; border-color: #3b8beb; box-shadow: 0 0 0 3px rgba(59, 139, 235, 0.15); }
+        .dataTables_wrapper .dataTables_info { font-size: 13px; color: #8a97aa; }
+        .dataTables_wrapper .page-item .page-link { border-radius: 8px !important; margin: 0 2px; border: 0; color: #1e60b8; }
+        .dataTables_wrapper .page-item.active .page-link { background: #1e60b8; color: #fff; }
+        .dataTables_wrapper .page-item.disabled .page-link { color: #b5c0d0; }
+        table.dataTable.dp-table { margin-top: 12px !important; margin-bottom: 12px !important; border-collapse: collapse !important; }
+        .dp-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; white-space: nowrap; }
+        .dp-badge.aktif { background: #e3f6ea; color: #1e8a4c; }
+        .dp-badge.segera { background: #fff4de; color: #b7791f; }
+        .dp-badge.habis { background: #fde8e7; color: #c0392b; }
+
+        /* ---------- Tombol & modal riwayat ---------- */
+        .dp-btn-riwayat { border-radius: 20px; padding: 4px 14px; font-size: 13px; font-weight: bold; color: #1e60b8; background: #e8f1fd; border: 1px solid #cfe1fa; white-space: nowrap; transition: all .2s ease; }
+        .dp-btn-riwayat:hover, .dp-btn-riwayat:focus { color: #fff; background: #1e60b8; border-color: #1e60b8; box-shadow: 0 3px 8px rgba(30, 96, 184, 0.30); }
+        #modalRiwayat .modal-content { border: 0; border-radius: 16px; overflow: hidden; }
+        #modalRiwayat .modal-header { color: #fff; border-bottom: 0; padding: 18px 22px; background: linear-gradient(135deg, #1e60b8 0%, #3b8beb 60%, #5fb0ff 100%); }
+        #modalRiwayat .modal-header .close { color: #fff; opacity: .85; text-shadow: none; }
+        #modalRiwayat .modal-title { font-weight: 800; }
+        #modalRiwayat .rw-sub { font-size: 13px; color: rgba(255, 255, 255, 0.88); }
+        #modalRiwayat .modal-body { padding: 22px 26px; background: #fbfcfe; max-height: 65vh; overflow-y: auto; }
+
+        .rw-timeline { list-style: none; margin: 0; padding: 0; position: relative; }
+        .rw-timeline::before { content: ""; position: absolute; left: 19px; top: 6px; bottom: 6px; width: 3px; border-radius: 3px; background: #e3e9f2; }
+        .rw-item { position: relative; padding-left: 56px; margin-bottom: 18px; }
+        .rw-item:last-child { margin-bottom: 0; }
+        .rw-dot { position: absolute; left: 0; top: 0; width: 41px; height: 41px; border-radius: 50%; display: flex; justify-content: center; align-items: center; color: #fff; font-size: 16px; border: 4px solid #fbfcfe; }
+        .rw-box { background: #fff; border-radius: 12px; padding: 12px 16px; box-shadow: 0 2px 10px rgba(15, 40, 80, 0.07); border-left: 4px solid transparent; }
+        .rw-box .rw-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+        .rw-box .rw-title { margin: 0; font-weight: bold; color: #0c2d57; font-size: 15px; }
+        .rw-box .rw-date { font-size: 12px; color: #8a97aa; white-space: nowrap; }
+        .rw-box .rw-desc { margin: 4px 0 0; font-size: 13px; color: #5b6b82; }
+
+        .rw-item.info .rw-dot { background: #1e60b8; }      .rw-item.info .rw-box { border-left-color: #1e60b8; }
+        .rw-item.success .rw-dot { background: #1e8a4c; }   .rw-item.success .rw-box { border-left-color: #1e8a4c; }
+        .rw-item.warning .rw-dot { background: #e69b1e; }   .rw-item.warning .rw-box { border-left-color: #e69b1e; }
+        .rw-item.danger .rw-dot { background: #d9433f; }    .rw-item.danger .rw-box { border-left-color: #d9433f; }
+    </style>
+</head>
+
+<body>
+    <header class="dp-header" id="dp_header">
+        <div class="dp-header-strip"></div>
+        <div class="container">
+            <div class="dp-header-inner">
+                <!-- Identitas instansi -->
+                <a href="/" class="dp-brand">
+                    <span class="dp-brand-logo"><img src="/images/template/logo kota semarang.png" alt="Logo Kota Semarang"></span>
+                    <span class="dp-brand-text">
+                        <span class="dp-brand-title">PEMERINTAH KOTA SEMARANG</span>
+                        <span class="dp-brand-sub">Dinas Perumahan dan Kawasan Permukiman</span>
+                        <span class="dp-brand-app"><i class="fa fa-map-marker" aria-hidden="true"></i> Sistem Informasi Manajemen Makam</span>
+                    </span>
+                </a>
+
+            </div>
+        </div>
+    </header>
+
+    <section class="mt-4 mb-5">
+        <div class="container">
+
+            <!-- Sapaan -->
+            <div class="row">
+                <div class="col-lg-12">
+                    <div class="dp-welcome d-flex align-items-center justify-content-between flex-wrap">
+                        <div class="mb-2 mb-md-0">
+                            <h4>Selamat Datang, Pemohon</h4>
+                            <p>Pantau perizinan makam dan masa berlaku izin keluarga Anda di sini.</p>
+                        </div>
+                        <a href="#" class="btn btn-light"><i class="fa fa-sign-out" aria-hidden="true"></i>&nbsp;Keluar</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ringkasan -->
+            <div class="row mt-4">
+                <div class="col-md-6 col-xl-3 mb-3">
+                    <div class="dp-stat total">
+                        <div class="dp-stat-icon"><i class="fa fa-file-text-o" aria-hidden="true"></i></div>
+                        <div>
+                            <p class="dp-stat-label">Total Perizinan</p>
+                            <p class="dp-stat-value">5</p>
+                            <p class="dp-stat-note">Seluruh permohonan izin yang Anda ajukan</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 col-xl-3 mb-3">
+                    <div class="dp-stat aktif">
+                        <div class="dp-stat-icon"><i class="fa fa-check-circle-o" aria-hidden="true"></i></div>
+                        <div>
+                            <p class="dp-stat-label">Izin Masih Aktif</p>
+                            <p class="dp-stat-value">2</p>
+                            <p class="dp-stat-note">Izin yang masih berlaku</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 col-xl-3 mb-3">
+                    <div class="dp-stat segera">
+                        <div class="dp-stat-icon"><i class="fa fa-hourglass-half" aria-hidden="true"></i></div>
+                        <div>
+                            <p class="dp-stat-label">Akan Habis</p>
+                            <p class="dp-stat-value">1</p>
+                            <p class="dp-stat-note">Berakhir dalam 3 bulan ke depan</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 col-xl-3 mb-3">
+                    <div class="dp-stat habis">
+                        <div class="dp-stat-icon"><i class="fa fa-calendar-times-o" aria-hidden="true"></i></div>
+                        <div>
+                            <p class="dp-stat-label">Masa Berlaku Habis</p>
+                            <p class="dp-stat-value">2</p>
+                            <p class="dp-stat-note">Izin yang perlu segera diperpanjang</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data jenazah -->
+            <div class="row mt-2">
+                <div class="col-lg-12">
+                    <div class="dp-card">
+                        <div class="dp-card-header">
+                            <h5><i class="fa fa-users" aria-hidden="true"></i>Informasi Data Jenazah</h5>
+                            <small class="text-muted">Contoh data (belum terhubung ke server)</small>
+                        </div>
+                        <div class="dp-table-wrap">
+                            <table id="tabel_jenazah" class="table dp-table" style="width:100%">
+                                <thead>
+                                    <tr>
+                                        <th>No</th>
+                                        <th>Nama Jenazah</th>
+                                        <th>Tgl Meninggal</th>
+                                        <th>Tgl Dimakamkan</th>
+                                        <th>Lokasi Makam</th>
+                                        <th>Berlaku Sampai</th>
+                                        <th>Status Izin</th>
+                                        <th class="text-center">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>1</td>
+                                        <td><div class="dp-name">Sutrisno</div><div class="dp-sub">NIK 3374xxxxxxxx0001</div></td>
+                                        <td data-order="2019-03-12">12-03-2019</td>
+                                        <td data-order="2019-03-13">13-03-2019</td>
+                                        <td>TPU Bergota<div class="dp-sub">Blok A / Sub Blok 2 / Liang 15</div></td>
+                                        <td data-order="2022-03-13">13-03-2022</td>
+                                        <td data-order="1"><span class="dp-badge habis"><i class="fa fa-times-circle"></i> Habis</span></td>
+                                        <td class="text-center"><button type="button" class="btn btn-sm dp-btn-riwayat" data-id="1"><i class="fa fa-history" aria-hidden="true"></i>&nbsp;Riwayat</button></td>
+                                    </tr>
+                                    <tr>
+                                        <td>2</td>
+                                        <td><div class="dp-name">Siti Aminah</div><div class="dp-sub">NIK 3374xxxxxxxx0002</div></td>
+                                        <td data-order="2020-08-05">05-08-2020</td>
+                                        <td data-order="2020-08-05">05-08-2020</td>
+                                        <td>TPU Kedungmundu<div class="dp-sub">Blok C / Sub Blok 1 / Liang 08</div></td>
+                                        <td data-order="2023-08-05">05-08-2023</td>
+                                        <td data-order="1"><span class="dp-badge habis"><i class="fa fa-times-circle"></i> Habis</span></td>
+                                        <td class="text-center"><button type="button" class="btn btn-sm dp-btn-riwayat" data-id="2"><i class="fa fa-history" aria-hidden="true"></i>&nbsp;Riwayat</button></td>
+                                    </tr>
+                                    <tr>
+                                        <td>3</td>
+                                        <td><div class="dp-name">Bambang Wijaya</div><div class="dp-sub">NIK 3374xxxxxxxx0003</div></td>
+                                        <td data-order="2024-01-20">20-01-2024</td>
+                                        <td data-order="2024-01-21">21-01-2024</td>
+                                        <td>TPU Bergota<div class="dp-sub">Blok B / Sub Blok 4 / Liang 22</div></td>
+                                        <td data-order="2027-01-21">21-01-2027</td>
+                                        <td data-order="2"><span class="dp-badge segera"><i class="fa fa-clock-o"></i> Segera Habis</span></td>
+                                        <td class="text-center"><button type="button" class="btn btn-sm dp-btn-riwayat" data-id="3"><i class="fa fa-history" aria-hidden="true"></i>&nbsp;Riwayat</button></td>
+                                    </tr>
+                                    <tr>
+                                        <td>4</td>
+                                        <td><div class="dp-name">Rukmini</div><div class="dp-sub">NIK 3374xxxxxxxx0004</div></td>
+                                        <td data-order="2025-06-14">14-06-2025</td>
+                                        <td data-order="2025-06-15">15-06-2025</td>
+                                        <td>TPU Sompok<div class="dp-sub">Blok A / Sub Blok 1 / Liang 03</div></td>
+                                        <td data-order="2028-06-15">15-06-2028</td>
+                                        <td data-order="3"><span class="dp-badge aktif"><i class="fa fa-check-circle"></i> Aktif</span></td>
+                                        <td class="text-center"><button type="button" class="btn btn-sm dp-btn-riwayat" data-id="4"><i class="fa fa-history" aria-hidden="true"></i>&nbsp;Riwayat</button></td>
+                                    </tr>
+                                    <tr>
+                                        <td>5</td>
+                                        <td><div class="dp-name">Hadi Santoso</div><div class="dp-sub">NIK 3374xxxxxxxx0005</div></td>
+                                        <td data-order="2026-10-02">02-10-2026</td>
+                                        <td data-order="2026-10-03">03-10-2026</td>
+                                        <td>TPU Kedungmundu<div class="dp-sub">Blok D / Sub Blok 2 / Liang 11</div></td>
+                                        <td data-order="2029-10-03">03-10-2029</td>
+                                        <td data-order="3"><span class="dp-badge aktif"><i class="fa fa-check-circle"></i> Aktif</span></td>
+                                        <td class="text-center"><button type="button" class="btn btn-sm dp-btn-riwayat" data-id="5"><i class="fa fa-history" aria-hidden="true"></i>&nbsp;Riwayat</button></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Modal riwayat perjalanan perizinan -->
+    <div class="modal fade" id="modalRiwayat" tabindex="-1" role="dialog" aria-labelledby="modalRiwayatLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title" id="modalRiwayatLabel"><i class="fa fa-history" aria-hidden="true"></i>&nbsp; Riwayat Perizinan</h5>
+                        <div class="rw-sub" id="rw_info"></div>
+                    </div>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Tutup"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <ul class="rw-timeline" id="rw_timeline"></ul>
+                </div>
+                <div class="modal-footer" style="border-top: 1px solid #edf1f7;">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" style="border-radius: 20px;">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/javascripts/template/bootstrap.bundle.min.js"></script>
+    <!-- Plugins This Page -->
+    <script src="https://cdn.datatables.net/1.10.22/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.10.22/js/dataTables.bootstrap4.min.js"></script>
+    <!-- End Plugins This Page -->
+    <script type="text/javascript">
+        $(document).ready(function () {
+            // header mengecil & bayangan menebal saat halaman di-scroll
+            $(window).on('scroll', function () {
+                $('#dp_header').toggleClass('scrolled', $(this).scrollTop() > 10);
+            }).trigger('scroll');
+
+            $('#tabel_jenazah').DataTable({
+                scrollX: true,
+                pageLength: 10,
+                lengthMenu: [[5, 10, 25, 50, -1], [5, 10, 25, 50, 'Semua']],
+                order: [[6, 'asc']],          // urutkan status: Habis -> Segera Habis -> Aktif
+                columnDefs: [
+                    { targets: 0, orderable: false, searchable: false, width: '40px' },
+                    { targets: 7, orderable: false, searchable: false }
+                ],
+                language: {
+                    lengthMenu: 'Tampilkan _MENU_ data',
+                    search: '',
+                    searchPlaceholder: 'Cari nama, TPU, status...',
+                    info: 'Menampilkan _START_ - _END_ dari _TOTAL_ data',
+                    infoEmpty: 'Tidak ada data',
+                    infoFiltered: '(disaring dari _MAX_ data)',
+                    zeroRecords: 'Data tidak ditemukan',
+                    emptyTable: 'Belum ada data jenazah',
+                    paginate: { first: 'Awal', last: 'Akhir', next: '&raquo;', previous: '&laquo;' }
+                },
+                // nomor urut tetap 1, 2, 3... setelah diurutkan / dicari
+                drawCallback: function () {
+                    var api = this.api();
+                    var start = api.page.info().start;
+                    api.column(0, { page: 'current' }).nodes().each(function (cell, i) {
+                        cell.innerHTML = start + i + 1;
+                    });
+                }
+            });
+
+            // ---------- Riwayat perizinan (CONTOH DATA, nanti diganti dari backend) ----------
+            // tipe: info (proses), success (disetujui/selesai), warning (revisi/peringatan), danger (ditolak/habis)
+            var dataRiwayat = {
+                1: {
+                    nama: 'Sutrisno', lokasi: 'TPU Bergota - Blok A / Sub Blok 2 / Liang 15',
+                    riwayat: [
+                        { tgl: '12-03-2019 08:15', tipe: 'info', ikon: 'fa-paper-plane', judul: 'Permohonan Diajukan', ket: 'Permohonan izin pemakaman dikirim oleh pemohon.' },
+                        { tgl: '12-03-2019 10:40', tipe: 'success', ikon: 'fa-check', judul: 'Berkas Diverifikasi', ket: 'Berkas dinyatakan lengkap oleh petugas.' },
+                        { tgl: '12-03-2019 13:05', tipe: 'success', ikon: 'fa-certificate', judul: 'Izin Terbit', ket: 'Surat izin pemakaman terbit, berlaku sampai 13-03-2022.' },
+                        { tgl: '13-03-2019 09:00', tipe: 'info', ikon: 'fa-map-marker', judul: 'Jenazah Dimakamkan', ket: 'TPU Bergota, Blok A / Sub Blok 2 / Liang 15.' },
+                        { tgl: '13-03-2022', tipe: 'danger', ikon: 'fa-calendar-times-o', judul: 'Masa Berlaku Habis', ket: 'Izin belum diperpanjang. Silakan ajukan perpanjangan.' }
+                    ]
+                },
+                2: {
+                    nama: 'Siti Aminah', lokasi: 'TPU Kedungmundu - Blok C / Sub Blok 1 / Liang 08',
+                    riwayat: [
+                        { tgl: '05-08-2020 07:30', tipe: 'info', ikon: 'fa-paper-plane', judul: 'Permohonan Diajukan', ket: 'Permohonan izin pemakaman dikirim oleh pemohon.' },
+                        { tgl: '05-08-2020 08:20', tipe: 'warning', ikon: 'fa-pencil', judul: 'Revisi Berkas', ket: 'Foto KTP ahli waris kurang jelas, mohon diunggah ulang.' },
+                        { tgl: '05-08-2020 09:10', tipe: 'info', ikon: 'fa-upload', judul: 'Berkas Diperbaiki', ket: 'Pemohon mengunggah ulang foto KTP ahli waris.' },
+                        { tgl: '05-08-2020 10:00', tipe: 'success', ikon: 'fa-certificate', judul: 'Izin Terbit', ket: 'Surat izin pemakaman terbit, berlaku sampai 05-08-2023.' },
+                        { tgl: '05-08-2020 13:00', tipe: 'info', ikon: 'fa-map-marker', judul: 'Jenazah Dimakamkan', ket: 'TPU Kedungmundu, Blok C / Sub Blok 1 / Liang 08.' },
+                        { tgl: '05-08-2023', tipe: 'danger', ikon: 'fa-calendar-times-o', judul: 'Masa Berlaku Habis', ket: 'Izin belum diperpanjang. Silakan ajukan perpanjangan.' }
+                    ]
+                },
+                3: {
+                    nama: 'Bambang Wijaya', lokasi: 'TPU Bergota - Blok B / Sub Blok 4 / Liang 22',
+                    riwayat: [
+                        { tgl: '20-01-2024 16:45', tipe: 'info', ikon: 'fa-paper-plane', judul: 'Permohonan Diajukan', ket: 'Permohonan izin pemakaman dikirim oleh pemohon.' },
+                        { tgl: '21-01-2024 07:50', tipe: 'success', ikon: 'fa-check', judul: 'Berkas Diverifikasi', ket: 'Berkas dinyatakan lengkap oleh petugas.' },
+                        { tgl: '21-01-2024 08:30', tipe: 'success', ikon: 'fa-certificate', judul: 'Izin Terbit', ket: 'Surat izin pemakaman terbit, berlaku sampai 21-01-2027.' },
+                        { tgl: '21-01-2024 11:00', tipe: 'info', ikon: 'fa-map-marker', judul: 'Jenazah Dimakamkan', ket: 'TPU Bergota, Blok B / Sub Blok 4 / Liang 22.' },
+                        { tgl: '21-10-2026', tipe: 'warning', ikon: 'fa-bell', judul: 'Pengingat Masa Berlaku', ket: 'Izin akan habis pada 21-01-2027. Segera ajukan perpanjangan.' }
+                    ]
+                },
+                4: {
+                    nama: 'Rukmini', lokasi: 'TPU Sompok - Blok A / Sub Blok 1 / Liang 03',
+                    riwayat: [
+                        { tgl: '14-06-2025 19:10', tipe: 'info', ikon: 'fa-paper-plane', judul: 'Permohonan Diajukan', ket: 'Permohonan izin pemakaman dikirim oleh pemohon.' },
+                        { tgl: '15-06-2025 07:15', tipe: 'success', ikon: 'fa-check', judul: 'Berkas Diverifikasi', ket: 'Berkas dinyatakan lengkap oleh petugas.' },
+                        { tgl: '15-06-2025 08:00', tipe: 'success', ikon: 'fa-certificate', judul: 'Izin Terbit', ket: 'Surat izin pemakaman terbit, berlaku sampai 15-06-2028.' },
+                        { tgl: '15-06-2025 10:30', tipe: 'info', ikon: 'fa-map-marker', judul: 'Jenazah Dimakamkan', ket: 'TPU Sompok, Blok A / Sub Blok 1 / Liang 03.' }
+                    ]
+                },
+                5: {
+                    nama: 'Hadi Santoso', lokasi: 'TPU Kedungmundu - Blok D / Sub Blok 2 / Liang 11',
+                    riwayat: [
+                        { tgl: '02-10-2026 20:05', tipe: 'info', ikon: 'fa-paper-plane', judul: 'Permohonan Diajukan', ket: 'Permohonan izin pemakaman dikirim oleh pemohon.' },
+                        { tgl: '03-10-2026 07:40', tipe: 'success', ikon: 'fa-check', judul: 'Berkas Diverifikasi', ket: 'Berkas dinyatakan lengkap oleh petugas.' },
+                        { tgl: '03-10-2026 08:10', tipe: 'success', ikon: 'fa-certificate', judul: 'Izin Terbit', ket: 'Surat izin pemakaman terbit, berlaku sampai 03-10-2029.' },
+                        { tgl: '03-10-2026 10:00', tipe: 'info', ikon: 'fa-map-marker', judul: 'Jenazah Dimakamkan', ket: 'TPU Kedungmundu, Blok D / Sub Blok 2 / Liang 11.' }
+                    ]
+                }
+            };
+
+            function esc(teks) {
+                return $('<div>').text(teks == null ? '' : teks).html();
+            }
+
+            // pakai delegated event supaya tetap jalan setelah DataTables pindah halaman / mencari
+            $('#tabel_jenazah').on('click', '.dp-btn-riwayat', function () {
+                var item = dataRiwayat[$(this).data('id')];
+                var html = '';
+
+                if (!item || !item.riwayat.length) {
+                    $('#rw_info').text('');
+                    html = '<li class="text-center text-muted py-4">Belum ada riwayat perizinan.</li>';
+                } else {
+                    $('#rw_info').html('<strong>' + esc(item.nama) + '</strong> &middot; ' + esc(item.lokasi));
+                    $.each(item.riwayat, function (i, r) {
+                        html += '<li class="rw-item ' + esc(r.tipe) + '">'
+                             +    '<span class="rw-dot"><i class="fa ' + esc(r.ikon) + '" aria-hidden="true"></i></span>'
+                             +    '<div class="rw-box">'
+                             +      '<div class="rw-head"><p class="rw-title">' + esc(r.judul) + '</p><span class="rw-date"><i class="fa fa-clock-o"></i> ' + esc(r.tgl) + '</span></div>'
+                             +      '<p class="rw-desc">' + esc(r.ket) + '</p>'
+                             +    '</div>'
+                             +  '</li>';
+                    });
+                }
+
+                $('#rw_timeline').html(html);
+                $('#modalRiwayat').modal('show');
+            });
+        });
+    </script>
+</body>
+</html>
