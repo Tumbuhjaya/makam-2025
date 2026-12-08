@@ -205,7 +205,8 @@ router.post('/digitasi_liang/edit_shape', cek_login, async function(req, res) {
 function bolehEditTpu(req, master_makam_id) {
   const user = req.user && req.user[0]
   if (!user) return false
-  return user.is_admin != 0 || user.master_makam_id == master_makam_id
+  // superadmin semua TPU, admin TPU hanya TPU-nya; penandatangan (2/3) & akun token tidak boleh ubah liang
+  return user.is_admin == 1 || (user.is_admin == 0 && user.master_makam_id == master_makam_id)
 }
 router.get('/digitasi_liang/edit_massal/:id', cek_login, async function(req, res) {
   const id = Number(req.params.id)

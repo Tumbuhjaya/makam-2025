@@ -1428,7 +1428,8 @@ router.post('/koreksi_tanggal', cek_login, async function (req, res) {
     if (x.inserted == tanggal) return res.status(400).json({ message: `Tanggal baru sama dengan ${k.nama} saat ini` })
     const sebelum = moment(x.inserted, 'YYYY-MM-DD', true).isValid() ? x.inserted : null
     await sql_enak.transaction(async trx => {
-      await trx(k.tabel).where('id', x.id).update({ [k.kolom]: tanggal })
+      // kolom DATETIME: hanya tanggal yang diganti, jam lama dipertahankan
+      await trx(k.tabel).where('id', x.id).update({ [k.kolom]: trx.raw("TIMESTAMP(?, COALESCE(TIME(??), '00:00:00'))", [tanggal, k.kolom]) })
       await trx('koreksi_tanggal_permohonan').insert({
         jenis, permohonan_id: x.permohonan_id || null, perpanjangan_id: jenis == 'perpanjangan' ? x.id : null,
         jenazah_id: jenazah_id, tanggal_sebelum: sebelum, tanggal_sesudah: tanggal, alasan: alasan,
