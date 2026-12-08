@@ -4,12 +4,9 @@ var router = express.Router();
 var sql_enak = require('../database/mysql_enak.js').connection;
 var cek_login = require('./login').cek_login;
 
-function cekAdmin(req, res, next) {
-  if (req.user && req.user[0] && req.user[0].is_admin == 1) return next()
-  res.status(403).send('<h3>Hanya admin yang dapat membuka Log TTE</h3><p><a href="/backoffice">Kembali</a></p>')
-}
+var hanyaSuperadmin = require('./login').hanyaSuperadmin;
 
-router.get('/', cek_login, cekAdmin, async function(req, res) {
+router.get('/', cek_login, hanyaSuperadmin, async function(req, res) {
   const filter = {
     dari: /^\d{4}-\d{2}-\d{2}$/.test(req.query.dari || '') ? req.query.dari : '',
     sampai: /^\d{4}-\d{2}-\d{2}$/.test(req.query.sampai || '') ? req.query.sampai : '',
@@ -38,7 +35,7 @@ router.get('/', cek_login, cekAdmin, async function(req, res) {
 })
 
 // isi respon mentah BSrE (kalau bukan PDF), dibuka dari tombol "Respon"
-router.get('/respon/:id', cek_login, cekAdmin, async function(req, res) {
+router.get('/respon/:id', cek_login, hanyaSuperadmin, async function(req, res) {
   const row = (await sql_enak.raw(`SELECT respon FROM log_tte WHERE id = ?`, [Number(req.params.id)]))[0][0]
   res.type('text/plain; charset=utf-8').send(row && row.respon ? row.respon : '(tidak ada respon)')
 })

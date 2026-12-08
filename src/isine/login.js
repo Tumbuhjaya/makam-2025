@@ -183,6 +183,13 @@ module.exports.cek_login = async function(req, res, next) {
     }
 };
 
+// Menu khusus superadmin (is_admin = 1): User, Log TTE BSrE.
+// is_admin 2 & 3 = penandatangan, 0 = pengelola TPU; keduanya bukan admin.
+module.exports.hanyaSuperadmin = function(req, res, next) {
+    if (req.user && req.user[0] && req.user[0].is_admin == 1) return next()
+    return res.status(403).send(`<script>alert('Menu ini hanya untuk Superadmin.');history.back()</script>`)
+};
+
 module.exports.cek_login_google = function(req, res, next) {
     if (req.isAuthenticated() && req.user[0].google != 0) {
         next();

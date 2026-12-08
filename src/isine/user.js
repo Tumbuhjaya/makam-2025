@@ -58,10 +58,7 @@ var upload = multer({ storage: storage })
 //   Pengelola TPU wajib memilih TPU
 // - edit tanpa mengisi password TIDAK mengubah password (dulu password jadi sha1('') / kosong)
 // - hapus lewat POST + konfirmasi (dulu link GET langsung)
-function hanyaSuperadmin(req, res, next) {
-  if (req.user && req.user[0] && req.user[0].is_admin == 1) return next()
-  return res.status(403).send(`<script>alert('Menu ini hanya untuk Superadmin.');history.back()</script>`)
-}
+const hanyaSuperadmin = require('./login').hanyaSuperadmin
 const q = (sql, val) => new Promise((ok, gagal) => connection.query(sql, val, (err, rows) => err ? gagal(err) : ok(rows)))
 const kembali = (res, pesan) => res.send(`<script>alert(${JSON.stringify(pesan)});history.back()</script>`)
 
