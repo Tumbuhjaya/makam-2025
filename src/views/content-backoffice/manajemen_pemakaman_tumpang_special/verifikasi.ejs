@@ -355,6 +355,7 @@
                   </select>
                 </div>
               </div>
+              <% include ../peta_liang.ejs %>
             </div>
 
             <div role="tabpanel" class="tab-pane fade" id="tab2-4">
@@ -709,4 +710,14 @@
         }
       })
     })
+</script>
+<script type="text/javascript">
+  initPetaLiang({
+    url: '/peta/makam_bergota',
+    lokasi: '#lokasi_makam',
+    blok: '#blok_makam',
+    subblok: '#subblok_makam',
+    pilih: null,
+    makamAsal: '<%= data[0].makam_id%>'
+  })
 </script>

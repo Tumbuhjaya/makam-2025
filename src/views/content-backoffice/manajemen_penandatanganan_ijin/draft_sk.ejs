@@ -1,0 +1,58 @@
+<!-- Pratinjau draft SK sebelum di-TTE. Include setelah footer; dipakai oleh tombol "Lihat Draft SK" & modal TTE (.modalTte). -->
+<div class="modal fade modalDraftSk" tabindex="-1" role="dialog" aria-labelledby="judulDraftSk">
+  <div class="modal-dialog modal-lg" role="document" style="width: 90%; max-width: 1100px;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+        <h4 class="modal-title" id="judulDraftSk">Draft SK</h4>
+      </div>
+      <div class="modal-body">
+        <div class="draft-sk-isi"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-dark btn-embossed" data-dismiss="modal">Tutup</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="text/javascript">
+  // isi elemen $wadah dengan pratinjau file draft SK; hanya PDF & gambar yang dibuka di halaman
+  function isiPratinjauDraftSk($wadah, file, tinggi) {
+    $wadah.empty();
+    if (!file || file == 'null' || file == 'undefined') {
+      $wadah.append($('<div class="alert alert-warning" style="margin-bottom:10px">').text('Draft SK belum diupload.'));
+      return;
+    }
+    var url = '/foto/' + encodeURIComponent(file);
+    var ext = String(file).split('.').pop().toLowerCase();
+    var $link = $('<a target="_blank" rel="noopener">').attr('href', url).html('<i class="fa fa-external-link"></i> Buka di tab baru');
+    if (ext == 'pdf') {
+      $wadah.append($('<iframe style="width:100%;border:1px solid #ddd;border-radius:3px">').css('height', tinggi).attr('src', url));
+      $wadah.append($('<div style="margin:4px 0 10px">').append($link));
+    } else if (['jpg', 'jpeg', 'png'].indexOf(ext) > -1) {
+      $wadah.append($('<div style="max-height:' + tinggi + ';overflow:auto;border:1px solid #ddd;border-radius:3px">').append($('<img style="width:100%">').attr('src', url)));
+      $wadah.append($('<div class="text-warning" style="margin:4px 0 10px">').text('Draft SK berupa gambar, bukan PDF. TTE membutuhkan file PDF.'));
+    } else {
+      // file selain dokumen (mis. .php) tidak dibuka sama sekali
+      $wadah.append($('<div class="alert alert-danger" style="margin-bottom:10px">').text('File draft SK tidak dikenali (.' + ext + ') dan tidak ditampilkan. Jangan di-TTE, minta pengelola TPU mengupload ulang draft SK dalam format PDF.'));
+    }
+  }
+
+  function lihatDraftSk(file) {
+    isiPratinjauDraftSk($('.modalDraftSk .draft-sk-isi'), file, '75vh');
+    $('.modalDraftSk').modal('show');
+  }
+
+  // modal TTE: tampilkan draft yang akan ditandatangani di atas isian passphrase
+  function pratinjauDraftSkTte(file) {
+    var $modal = $('.modalTte');
+    $modal.find('.modal-dialog').addClass('modal-lg');
+    var $wadah = $modal.find('.draft-sk-tte');
+    if (!$wadah.length) {
+      $wadah = $('<div class="draft-sk-tte">');
+      $modal.find('.modal-body').first().prepend($wadah);
+    }
+    isiPratinjauDraftSk($wadah, file, '60vh');
+  }
+</script>

@@ -55,6 +55,7 @@
                   <center>
                     <ul class="list-inline" style="text-align: center; margin-bottom:5px">
                       <% if(data[i].status_tte == 0){%>
+                        <li><button type="button" class="btn btn-primary btn-embossed btn-sm" onclick="lihatDraftSk('<%=data[i].sk_perpanjangan%>')" style="margin-right:0;">Lihat Draft SK</button></li>
                         <li><button class="btn btn-success btn-embossed btn-sm" role="button"  onclick="ubah_status('<%=data[i].perpanjangan_id%>',2,'<%=data[i].sk_perpanjangan%>')"  data-toggle="modal" data-target=".modalTte" style="margin-right:0;">Disetujui</button></li>
                         <li><button class="btn btn-danger btn-embossed btn-sm" role="button"  onclick="ubah_status('<%=data[i].perpanjangan_id%>',1)"  style="margin-right:0;">Dibatalkan</button></li>
                         <%}%>
@@ -170,6 +171,7 @@
 </div>
 
 <% include ../../template-backoffice/footer.ejs %>
+<% include draft_sk.ejs %>
 
 <script type="text/javascript">
   let nomor_sk_id = ''
@@ -384,7 +386,7 @@ console.log('cetak_sk');
     //                       </ul>
     //                     </div></li>`
 
-    let a = hsl2.data[i].cek=='true' && hsl2.user.is_admin!=0?`<li><button class="btn btn-success btn-embossed btn-sm" role="button"  onclick="ubah_status('${hsl2.data[i].perpanjangan_id}',2,'${hsl2.data[i].sk_perpanjangan}')"  data-toggle="modal" data-target=".modalTte" style="margin-right:0;">Disetujui</button></li>`:''
+    let a = hsl2.data[i].cek=='true' && hsl2.user.is_admin!=0?`<li><button type="button" class="btn btn-primary btn-embossed btn-sm" onclick="lihatDraftSk('${hsl2.data[i].sk_perpanjangan}')" style="margin-right:0;">Lihat Draft SK</button></li><li><button class="btn btn-success btn-embossed btn-sm" role="button"  onclick="ubah_status('${hsl2.data[i].perpanjangan_id}',2,'${hsl2.data[i].sk_perpanjangan}')"  data-toggle="modal" data-target=".modalTte" style="margin-right:0;">Disetujui</button></li>`:''
     let b = hsl2.data[i].cek=='true' && hsl2.user.is_admin!=0?`<li><button class="btn btn-danger btn-embossed btn-sm" role="button"  onclick="ubah_status('${hsl2.data[i].perpanjangan_id}',1)"  style="margin-right:0;">Dibatalkan</button></li>`:''
     let c = hsl2.data[i].cek=='true' && hsl2.user.is_admin!=0?`<li><button class="btn btn-info btn-embossed btn-sm" role="button" onclick="ubah_id('${hsl2.data[i].perpanjangan_id}')"  data-toggle="modal" data-target=".modalInfo" style="margin-right:0;">Info</button></li>`:''
     let d = hsl2.data[i].cek=='true' && hsl2.user.is_admin!=0?`<li><a class="btn btn-dark btn-embossed btn-sm" target="_blank"  onclick="cetak('${hsl2.data[i].sk_perpanjangan}')"  role="button" style="margin-right:0;">Download SK</a></li>`:''
@@ -518,6 +520,7 @@ data_table2.on('draw.dt', function () {
 
     }
         async function ubah_status(id,status,f) {
+      if (status == 2) pratinjauDraftSkTte(f)
       nomor_sk_id = id
       if (f) {
         file = f

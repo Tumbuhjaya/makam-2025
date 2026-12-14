@@ -1,0 +1,169 @@
+<!-- Peta posisi makam untuk form edit jenazah. Panggil initPetaLiang({...}) setelah include. -->
+<div class="form-group">
+  <label for="" class="col-sm-3 control-label">Peta Posisi Makam</label>
+  <div class="col-sm-9">
+    <div style="position: relative;">
+      <div id="peta_liang" style="width: 100%; height: 420px; border: 1px solid #ddd; border-radius: 3px;"></div>
+      <div id="peta_liang_pesan" style="display: none; position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 1000; max-width: 80%; padding: 6px 12px; border-radius: 3px; background: rgba(255,255,255,0.92); color: #333; font-size: 12px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.3);"></div>
+    </div>
+    <div style="margin-top: 6px; font-size: 12px;">
+      <span style="display:inline-block;width:12px;height:12px;background:#ffeb3b;border:2px solid #ff9800;vertical-align:middle;"></span> Pilihan saat ini &nbsp;
+      <span style="display:inline-block;width:12px;height:12px;border:2px dashed #2196f3;vertical-align:middle;"></span> Posisi sebelumnya &nbsp;
+      <span style="display:inline-block;width:12px;height:12px;background:#4caf50;vertical-align:middle;"></span> Kosong &nbsp;
+      <span style="display:inline-block;width:12px;height:12px;background:#f44336;vertical-align:middle;"></span> Terisi
+      <span id="peta_liang_info" class="text-muted" style="margin-left: 10px;"></span>
+    </div>
+  </div>
+</div>
+
+<script type="text/javascript">
+  // opsi: url, lokasi, blok, subblok (boleh null), pilih (select berisi id makam, boleh null), makamAsal
+  function initPetaLiang(opsi) {
+    // canvas: satu TPU bisa berisi ribuan liang
+    var map = L.map('peta_liang', { center: [-7.0135366261313825, 110.39355397224428], zoom: 13, maxZoom: 24, preferCanvas: true });
+    var google_hybrid = L.gridLayer.googleMutant({ type: 'hybrid', maxZoom: 24 });
+    var osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxNativeZoom: 19, maxZoom: 24 });
+    google_hybrid.addTo(map);
+    L.control.layers({ 'Google Hybrid': google_hybrid, 'Open Street Map': osm }).addTo(map);
+
+    var makamAsal = String(opsi.makamAsal || '');
+    var popup = L.popup();
+    var urutan = 0;
+    var kunciTerakhir = null;
+    var pesan = '';
+    var layerMakam = L.geoJSON(null, {
+      filter: function (f) { return !!f.geometry; },
+      onEachFeature: function (f, layer) {
+        layer.on('click', function () { bukaPopup(f.properties, layer); });
+      }
+    }).addTo(map);
+
+    function nilai(sel) {
+      return sel ? ($(sel).val() || '') : '';
+    }
+    function idTerpilih() {
+      // tanpa select pilihan, liang yang disorot adalah posisi saat ini
+      return String(opsi.pilih ? nilai(opsi.pilih) : makamAsal);
+    }
+    function esc(s) {
+      return String(s == null ? '-' : s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+    function terisi(p) {
+      return p.jenazahId !== undefined ? !!p.jenazahId : p.status_makam != 0;
+    }
+
+    function gaya(p) {
+      var id = String(p.id);
+      if (id === idTerpilih()) return { color: '#ff9800', weight: 4, opacity: 1, fillColor: '#ffeb3b', fillOpacity: 0.85, dashArray: null };
+      var warna = terisi(p) ? '#f44336' : '#4caf50';
+      if (id === makamAsal) return { color: '#2196f3', weight: 3, opacity: 1, fillColor: warna, fillOpacity: 0.5, dashArray: '6,4' };
+      return { color: warna, weight: 1.5, opacity: 1, fillColor: warna, fillOpacity: 0.5, dashArray: null };
+    }
+
+    function bukaPopup(p, layer) {
+      var html = '<table class="table table-condensed" style="margin:0">';
+      html += '<tr><td>Blok</td><td>:</td><td>' + esc(p.blok) + '</td></tr>';
+      html += '<tr><td>Sub Blok</td><td>:</td><td>' + esc(p.sub_blok) + '</td></tr>';
+      html += '<tr><td>No. Liang</td><td>:</td><td>' + esc(p.no_liang) + '</td></tr>';
+      html += '<tr><td>Keterangan</td><td>:</td><td>' + esc(p.keterangan) + '</td></tr>';
+      if (p.nama_jenazah) {
+        html += '<tr><td>Nama Jenazah</td><td>:</td><td>' + esc(p.nama_jenazah) + '</td></tr>';
+        html += '<tr><td>Tgl Meninggal</td><td>:</td><td>' + esc(p.tanggal_meninggal) + '</td></tr>';
+      }
+      html += '</table>';
+      // liang hanya bisa dipilih dari peta kalau memang ada di daftar pilihan
+      var $pilih = $(opsi.pilih);
+      if (!$pilih.prop('disabled') && String(p.id) !== idTerpilih() && $pilih.find('option[value="' + p.id + '"]').length) {
+        html += '<button type="button" class="btn btn-primary btn-sm btn-block peta-liang-pilih" data-id="' + esc(p.id) + '" style="margin-top:6px">Pilih liang ini</button>';
+      }
+      popup.setLatLng(layer.getBounds().getCenter()).setContent(html).openOn(map);
+    }
+
+    $(document).on('click', '.peta-liang-pilih', function () {
+      $(opsi.pilih).val(String($(this).data('id'))).trigger('change');
+      map.closePopup();
+    });
+
+    function tampilPesan(teks) {
+      $('#peta_liang_pesan').text(teks).toggle(!!teks);
+    }
+
+    function fokus() {
+      var target = null;
+      layerMakam.eachLayer(function (l) {
+        l.setStyle(gaya(l.feature.properties));
+        if (String(l.feature.properties.id) === idTerpilih()) target = l;
+      });
+      tampilPesan(pesan);
+      // selagi tab tersembunyi ukuran peta 0, zoom dihitung ulang saat tab dibuka
+      var tampak = map.getSize().x > 0;
+      if (target) {
+        target.bringToFront();
+        if (tampak) map.fitBounds(target.getBounds(), { maxZoom: 21, padding: [40, 40] });
+        var p = target.feature.properties;
+        $('#peta_liang_info').text('Blok ' + p.blok + ' / ' + p.sub_blok + ' / No. ' + p.no_liang);
+      } else if (layerMakam.getLayers().length) {
+        if (tampak) map.fitBounds(layerMakam.getBounds(), { maxZoom: 21 });
+        $('#peta_liang_info').text(idTerpilih() ? 'Liang terpilih tidak ada di peta' : 'Liang belum dipilih');
+      } else {
+        $('#peta_liang_info').text('');
+      }
+    }
+
+    function muat() {
+      var lokasi = nilai(opsi.lokasi);
+      var blok = nilai(opsi.blok);
+      var sub = nilai(opsi.subblok);
+      var id = idTerpilih() || makamAsal;
+      // dari cakupan paling sempit, mundur ke yang lebih luas kalau shape-nya tidak ada
+      // (data lama: sub blok/liang sudah didigitasi ulang dengan nama lain)
+      var coba = [];
+      if (lokasi && blok && sub) coba.push({ q: { master_makam_id: lokasi, blok: blok, sub_blok: sub } });
+      if (lokasi && blok) coba.push({ q: { master_makam_id: lokasi, blok: blok }, ket: sub ? 'Sub blok ' + sub + ' tidak ada di peta, ditampilkan seluruh blok ' + blok : '' });
+      if (id) coba.push({ q: { makam_id: id } });
+      if (lokasi) coba.push({ q: { master_makam_id: lokasi }, ket: blok ? 'Blok ' + blok + ' tidak ada di peta, ditampilkan seluruh TPU' : 'Blok belum dipilih, ditampilkan seluruh TPU' });
+
+      var kunci = JSON.stringify(coba);
+      if (kunci === kunciTerakhir) return fokus();
+      kunciTerakhir = kunci;
+      var no = ++urutan;
+
+      if (!coba.length) {
+        layerMakam.clearLayers();
+        pesan = 'Lokasi makam (TPU / blok / liang) belum diisi pada data ini';
+        return fokus();
+      }
+      $('#peta_liang_info').text('Memuat peta...');
+      (function ambil(i) {
+        if (i >= coba.length) {
+          layerMakam.clearLayers();
+          pesan = 'Shape makam untuk lokasi ini belum ada di peta';
+          return fokus();
+        }
+        $.getJSON(opsi.url + '?' + $.param(coba[i].q)).done(function (data) {
+          if (no !== urutan) return;
+          var ada = $.grep((data && data.features) || [], function (f) { return !!f.geometry; }).length;
+          if (!ada) return ambil(i + 1);
+          layerMakam.clearLayers();
+          layerMakam.addData(data);
+          pesan = coba[i].ket || '';
+          fokus();
+        }).fail(function () {
+          if (no === urutan) $('#peta_liang_info').text('Gagal memuat peta');
+        });
+      })(0);
+    }
+
+    $(document).on('change', [opsi.lokasi, opsi.blok, opsi.subblok, opsi.pilih].filter(Boolean).join(','), function () {
+      setTimeout(muat, 50);
+    });
+    // peta di dalam tab tersembunyi: hitung ulang ukuran saat tab dibuka
+    $(document).on('shown.bs.tab click', 'a[data-toggle="tab"]', function () {
+      setTimeout(function () { map.invalidateSize(); fokus(); }, 300);
+    });
+    muat();
+    return map;
+  }
+</script>

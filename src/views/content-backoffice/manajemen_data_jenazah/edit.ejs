@@ -374,6 +374,7 @@
 
                 </div>
               </div>
+              <% include ../peta_liang.ejs %>
             </div>
 
             <div role="tabpanel" class="tab-pane fade" id="tab2-4">
@@ -794,6 +795,14 @@ if (('<%= data[0].jml_jenazah %>' > 1&&'<%=tujuan %>' == 1)||'<%=tujuan %>' == 2
 if ('<%= data[0].jml_jenazah %>' > 1&&'<%=tujuan %>' == 1) {
     $('#agama_makam, #blok_makam, #subblok_makam, #nomor_liang_makam').prop('disabled', true);
 }
+    initPetaLiang({
+      url: '/peta/makam',
+      lokasi: '#lokasi_makam',
+      blok: '#blok_makam',
+      subblok: '#subblok_makam',
+      pilih: '#nomor_liang_makam',
+      makamAsal: '<%= data[0].makam_id%>'
+    })
     // let nomor_liang_makam_lama = `<%= data[0].makam_id%>`
     // $('#nomor_liang_makam').change(function () {
       

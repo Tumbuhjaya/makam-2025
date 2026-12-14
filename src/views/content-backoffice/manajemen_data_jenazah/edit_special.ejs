@@ -343,6 +343,7 @@
                   </select>
                 </div>
               </div>
+              <% include ../peta_liang.ejs %>
             </div>
 
             <div role="tabpanel" class="tab-pane fade" id="tab2-4">
@@ -755,6 +756,15 @@
      get_makam($(this).val(),$('#lokasi_makam').val(),$('#blok_makam').val())
     })
     get_makam($('#subblok_makam').val(),'<%=data[0].tpu%>','<%=data[0].blok%>')
+    // pada makam khusus, value sub blok adalah id makam (liang)
+    initPetaLiang({
+      url: '/peta/makam_bergota',
+      lokasi: '#lokasi_makam',
+      blok: '#blok_makam',
+      subblok: null,
+      pilih: '#subblok_makam',
+      makamAsal: $('#subblok_makam').val()
+    })
     // let nomor_liang_makam_lama = `<%= data[0].makam_id%>`
     // $('#nomor_liang_makam').change(function () {
       
