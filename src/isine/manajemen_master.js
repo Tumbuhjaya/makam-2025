@@ -14,6 +14,8 @@ moment.locale('id')
   var sql_enak = require('../database/mysql_enak.js').connection;
   var cek_login = require('./login').cek_login;
   var cek_login_google = require('./login').cek_login_google;
+  var { catatRiwayat } = require('../helpper/riwayat.js');
+  var { catatLogLiang, riwayatLiang } = require('../helpper/log_liang.js');
   var dbgeo = require("dbgeo");
   var multer = require("multer");
   var st = require('knex-postgis')(sql_enak);
@@ -134,14 +136,75 @@ router.get('/digitasi_liang/hapus/:id/:tpu', cek_login,async function(req, res) 
   await sql_enak('makam').where('id', '=', req.params.id).update({
     deleted: 1
   });
+  await catatLogLiang(req, req.params.id, 'Liang dihapus')
   res.redirect(`/manajemen_master/digitasi_liang/edit/`+req.params.tpu)
 });
 router.post('/digitasi_liang/keterangan', cek_login,async function(req, res) {
   let post = req.body
   console.log(post,'post');
   
+  const lama = (await sql_enak.raw(`SELECT keterangan_pengelola FROM makam WHERE id = ?`, [post.id]))[0][0]
   await sql_enak('makam').where('id', '=', post.id).update(post);
+  if (lama && (lama.keterangan_pengelola || '') != (post.keterangan_pengelola || '')) {
+    await catatLogLiang(req, post.id, `Keterangan liang diubah: ${lama.keterangan_pengelola || '-'} -> ${post.keterangan_pengelola || '-'}`)
+  }
   res.redirect(`/manajemen_master/digitasi_liang/edit/`+post.master_makam_id)
+});
+
+// reset liang: liang terisi jadi kosong & jenazah di dalamnya dihapus, keterangan wajib diisi dan dicatat ke log
+router.post('/digitasi_liang/reset_liang', cek_login, async function(req, res) {
+  const id = Number(req.body.id)
+  const keterangan = String(req.body.keterangan || '').trim()
+  if (!keterangan) return res.status(400).json({ message: 'Keterangan reset liang wajib diisi' })
+  const liang = (await sql_enak.raw(`SELECT id, master_makam_id, blok, sub_blok, no_liang FROM makam WHERE id = ? AND deleted = 0`, [id]))[0][0]
+  if (!liang || !bolehEditTpu(req, liang.master_makam_id)) return res.status(403).json({ message: 'Liang tidak ditemukan atau tidak berhak mereset liang ini' })
+  try {
+    const jenazah = (await sql_enak.raw(`SELECT id, nama_jenazah FROM jenazah WHERE makam_id = ? AND deleted = 0`, [id]))[0]
+    // sama seperti /api/reset_makam
+    await sql_enak.transaction(async trx => {
+      await trx('jenazah').where('makam_id', '=', id).update({ deleted: 1 })
+      await trx('makam').where('id', '=', id).update({
+        status_tumpang: 0,
+        jns_makam: 0,
+        jumlah_jenazah: 0,
+        status_ijin: 0,
+        status_makam: 0
+      })
+    })
+    const user_id = req.user[0].id_user
+    await catatLogLiang(req, id, `Reset liang: ${keterangan}`)
+    const lokasi = `Blok ${liang.blok || '-'} / Sub Blok ${liang.sub_blok || '-'} / No. Liang ${liang.no_liang || '-'}`
+    for (const j of jenazah) {
+      await catatRiwayat(j.id, `Data jenazah dihapus karena reset liang (${lokasi}). Keterangan: ${keterangan}`, user_id)
+    }
+    res.json({ message: 'Liang berhasil direset' })
+  } catch (e) {
+    console.log(e, 'reset liang')
+    res.status(500).json({ message: 'Gagal mereset liang' })
+  }
+});
+// blok + sub blok yang sudah ada di satu TPU (modal referensi saat menambah liang)
+router.get('/digitasi_liang/daftar_blok/:id', cek_login, async function(req, res) {
+  const master_makam_id = Number(req.params.id)
+  if (req.user[0].is_admin == 0 && master_makam_id != req.user[0].master_makam_id) {
+    return res.status(404).json({ message: 'Data TPU tidak ditemukan' })
+  }
+  const data = (await sql_enak.raw(`SELECT agama, blok, sub_blok, COUNT(*) AS jml_liang FROM makam
+    WHERE deleted = 0 AND master_makam_id = ? AND blok IS NOT NULL AND blok <> ''
+    GROUP BY agama, blok, sub_blok`, [master_makam_id]))[0]
+  res.json({ data })
+});
+router.get('/digitasi_liang/riwayat/:id', cek_login, async function(req, res) {
+  const liang = (await sql_enak.raw(`SELECT id, master_makam_id FROM makam WHERE id = ?`, [req.params.id]))[0][0]
+  if (!liang || (req.user[0].is_admin == 0 && liang.master_makam_id != req.user[0].master_makam_id)) {
+    return res.status(404).json({ message: 'Data liang tidak ditemukan' })
+  }
+  try {
+    res.json({ data: await riwayatLiang(liang.id) })
+  } catch (e) {
+    console.log(e, 'riwayat liang')
+    res.status(500).json({ message: 'Gagal memuat riwayat liang (tabel log_liang sudah dibuat?)' })
+  }
 });
 
 // edit shape (polygon) satu liang; hal & cari dibawa supaya kembali ke halaman list yang sama
@@ -198,6 +261,7 @@ router.post('/digitasi_liang/edit_shape', cek_login, async function(req, res) {
   await sql_enak('makam').where('id', '=', liang.id).update({
     SHAPE: sql_enak.raw("ST_GeomFromText(?, 4326, 'axis-order=long-lat')", [SHAPE])
   })
+  await catatLogLiang(req, liang.id, 'Shape liang diubah')
   res.redirect(urlKembaliDigitasi(liang.master_makam_id, req.body, 'shape_tersimpan'))
 });
 
@@ -287,6 +351,7 @@ router.post('/digitasi_liang/simpan_massal', cek_login, express.text({ type: 'te
       }
     })
     console.log('edit massal liang', master_makam_id, ids.length, 'liang oleh', req.user[0].username)
+    await catatLogLiang(req, ids, 'Posisi liang diubah (edit massal)')
     res.json({ message: `${ids.length} liang berhasil disimpan` })
   } catch (e) {
     if (e.status) return res.status(e.status).json(e.isi)
@@ -364,8 +429,11 @@ router.post(`/submit_insert_makam`,cek_login,async function (req,res) {
   delete post.nama_jenazah
   let tanggal_meninggal = post.tanggal_meninggal
   delete post.tanggal_meninggal
-  
-  
+  // blok & sub blok sekarang input teks (bisa blok baru), buang spasi di ujung
+  if (typeof post.blok == 'string') post.blok = post.blok.trim()
+  if (typeof post.sub_blok == 'string') post.sub_blok = post.sub_blok.trim()
+
+
   if(req.body.SHAPE){
 
     post['SHAPE']= sql_enak.raw("ST_GeomFromText(?, 4326, 'axis-order=long-lat')", [req.body.SHAPE]);

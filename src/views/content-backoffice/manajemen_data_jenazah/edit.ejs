@@ -543,23 +543,7 @@
     await  $.get(`/permohonan_ijin/noliangBySubblok?jns_permohonan=<%=data[0].jns_pemakaman%>&subblok=<%=data[0].subblok_makam%>&nama_tpu=<%=data[0].master_makam_id%>&blok=<%=data[0].blok_makam%>`,function (data) {
 
       console.log(data);
-        if (data.length>0) {
-                              $('#nomor_liang_makam').empty()
-
-            $(`#nomor_liang_makam`).append(`<option value="">-- Pilih --</option>`)
-if (('<%= data[0].jml_jenazah %>' > 1&&'<%=tujuan %>' == 1)||'<%=tujuan %>' == 2) {
-            $(`#nomor_liang_makam`).append(`<option value="<%= data[0].makam_id%>" selected><%= data[0].no_liang%></option>`)
-
-           }
-            for (let i = 0; i < data.length; i++) {
-              console.log(data[i].id,'<%= data[0].makam_id%>',data[i].id=='<%= data[0].makam_id%>');
-              
-                $(`#nomor_liang_makam`).append(`<option value="${data[i].id}" ${data[i].id=='<%= data[0].makam_id%>'?'selected':''}>${data[i].no_liang}</option>`)
-            }
-             $(`#nomor_liang_makam`).val('<%= data[0].makam_id%>').select2()
-       } else {
-            $(`#nomor_liang_makam`).append(`<option value="<%= data[0].makam_id%>" selected><%= data[0].no_liang%></option>`)
-        }
+        isiNoLiang(data, true)
       })
             await  $.get(`/permohonan_ijin/kelurahanByKec/${kecPemohon||0}`,function (data) {
                 $(`#kelurahan_pemohon`).empty()
@@ -777,18 +761,40 @@ if (('<%= data[0].jml_jenazah %>' > 1&&'<%=tujuan %>' == 1)||'<%=tujuan %>' == 2
       })
     })
   
+    // noliangBySubblok hanya mengembalikan liang kosong; liang yang sedang ditempati jenazah ini
+    // ditambahkan sendiri (kalau sub blok yang dipilih = sub blok liangnya) supaya tetap muncul & terpilih
+    const liangSendiri = {
+      id: <%- JSON.stringify(String(data[0].makam_id || '')) %>,
+      no_liang: <%- JSON.stringify(String(data[0].nomor_liang_makam || '')) %>,
+      lokasi: <%- JSON.stringify(String(data[0].master_makam_id || '')) %>,
+      blok: <%- JSON.stringify(String(data[0].blok_makam || '')) %>,
+      subblok: <%- JSON.stringify(String(data[0].subblok_makam || '')) %>
+    }
+    function isiNoLiang(data, awal) {
+      const $liang = $('#nomor_liang_makam')
+      $liang.empty()
+      const diSubblokSendiri = liangSendiri.id && (awal || (
+        String($('#lokasi_makam').val()) == liangSendiri.lokasi && String($('#blok_makam').val()) == liangSendiri.blok && String($('#subblok_makam').val()) == liangSendiri.subblok))
+      const daftar = data.slice()
+      if (diSubblokSendiri && !daftar.some(d => String(d.id) == liangSendiri.id)) {
+        daftar.push({ id: liangSendiri.id, no_liang: liangSendiri.no_liang })
+        daftar.sort((a, b) => (parseInt(a.no_liang) || 0) - (parseInt(b.no_liang) || 0) || String(a.no_liang).localeCompare(String(b.no_liang)))
+      }
+      if (!daftar.length) {
+        $liang.append(`<option value="">Nomor liang tidak tersedia silahkan pilih blok lain</option>`)
+        return
+      }
+      $liang.append(`<option value="">-- Pilih --</option>`)
+      daftar.forEach(d => $liang.append($('<option>').val(d.id).text(d.no_liang)))
+      if (diSubblokSendiri) $liang.val(liangSendiri.id)
+      if (awal) $liang.select2()
+    }
+
     $('#subblok_makam').change(function () {
       $('#nomor_liang_makam').empty()
       $.get(`/permohonan_ijin/noliangBySubblok?jns_permohonan=<%=data[0].jns_pemakaman%>&subblok=${$(this).val()}&agama=${$().val('#agama_makam').val()}&nama_tpu=${$('#lokasi_makam').val()}&blok=${$('#blok_makam').val()}`,function (data) {
         console.log(data);
-        if (data.length>0) {
-            $(`#nomor_liang_makam`).append(`<option value="">-- Pilih --</option>`)
-            for (let i = 0; i < data.length; i++) {
-                $(`#nomor_liang_makam`).append(`<option value="${data[i].id}">${data[i].no_liang}</option>`)
-            }
-       } else {
-            $(`#nomor_liang_makam`).append(`<option value="">Nomor liang tidak tersedia silahkan pilih blok lain</option>`)
-        }
+        isiNoLiang(data, false)
       })
     })
     

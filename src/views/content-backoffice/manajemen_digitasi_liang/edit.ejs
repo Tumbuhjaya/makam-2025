@@ -76,10 +76,9 @@
                   <label>Blok</label>
                   <div class="row">
                     <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
-                      <select name="blok" id="blok" class="form-control" required>
-                        <option value="">-- Pilih --</option>
-                       
-                      </select>
+                      <input type="text" name="blok" id="blok" class="form-control" placeholder="Ketik blok baru atau pilih dari daftar" autocomplete="off" required>
+                      <button type="button" class="btn btn-default btn-embossed btn-sm" style="margin: 5px 0 0 0;" data-toggle="modal" data-target="#modalDaftarBlok" onclick="tampil_daftar_blok()">Lihat Blok yang Ada</button>
+                      <small class="text-muted" id="info_blok"></small>
                     </div>
                   </div>
                 </div>
@@ -88,10 +87,9 @@
                   <label>Subblok</label>
                   <div class="row">
                     <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
-                        <select name="sub_blok" id="subblok" class="form-control" required>
-                            <option value="">-- Pilih --</option>
-
-                          </select>
+                      <input type="text" name="sub_blok" id="subblok" class="form-control" placeholder="Ketik sub blok baru atau pilih dari daftar" autocomplete="off" required>
+                      <button type="button" class="btn btn-default btn-embossed btn-sm" style="margin: 5px 0 0 0;" data-toggle="modal" data-target="#modalDaftarSubblok" onclick="tampil_daftar_subblok()">Lihat Sub Blok yang Ada</button>
+                      <small class="text-muted" id="info_subblok"></small>
                     </div>
                   </div>
                 </div>
@@ -109,11 +107,13 @@
                     </div>
                   </div>
                 </div>
+                <!-- input jenazah dulu untuk sinkronisasi data, sekarang tidak dipakai: disembunyikan & disabled supaya tidak ikut terkirim -->
+                <div id="input_jenazah_lama" style="display: none;">
                 <div class="form-group">
                   <label>Jenazah</label>
                   <div class="row">
                     <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
-                        <select name="jenazah_id" id="jenazah_id" class="form-control" data-search="true">
+                        <select name="jenazah_id" id="jenazah_id" class="form-control" data-search="true" disabled>
                             <option value="">-- Pilih --</option>
                           </select>
                     </div>
@@ -123,7 +123,7 @@
                   <label>Jenazah</label>
                   <div class="row">
                     <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
-                        <input type="text"  name="nama_jenazah" id="nama_jenazah" class="form-control">
+                        <input type="text"  name="nama_jenazah" id="nama_jenazah" class="form-control" disabled>
                     </div>
                   </div>
                 </div>
@@ -131,9 +131,10 @@
                   <label>Tanggal Meninggal</label>
                   <div class="row">
                     <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
-                        <input type="date"  name="tanggal_meninggal" id="tanggal_meninggal" class="form-control">
+                        <input type="date"  name="tanggal_meninggal" id="tanggal_meninggal" class="form-control" disabled>
                     </div>
                   </div>
+                </div>
                 </div>
                 <button type="submit" class="btn btn-primary btn-embossed">Simpan</button>
               </div>
@@ -245,12 +246,106 @@
                 <input type="hidden" id="reset_liang_id">
                 <div class="form-group">
                     <label for="reset_liang_keterangan">Keterangan</label>
-                    <textarea class="form-control" id="reset_liang_keterangan" rows="4" placeholder="Masukkan keterangan reset liang"></textarea>
+                    <textarea class="form-control" id="reset_liang_keterangan" rows="4" placeholder="Masukkan keterangan reset liang (wajib)" required></textarea>
                 </div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-default btn-embossed" data-dismiss="modal">Batal</button>
-                <button type="button" class="btn btn-danger btn-embossed" onclick="konfirmasi_reset_liang()">Reset Sekarang</button>
+                <button type="button" class="btn btn-danger btn-embossed" id="btn_reset_liang" onclick="konfirmasi_reset_liang()">Simpan &amp; Reset</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Daftar Blok -->
+<div class="modal fade" id="modalDaftarBlok" tabindex="-1" role="dialog" aria-labelledby="modalDaftarBlokLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                <h4 class="modal-title" id="modalDaftarBlokLabel">Blok yang Sudah Ada</h4>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted ket_cluster_blok"></p>
+                <input type="text" class="form-control" id="cari_daftar_blok" placeholder="Cari blok ..." style="margin-bottom: 10px;">
+                <div style="max-height: 400px; overflow-y: auto;">
+                    <table class="table table-bordered table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>Cluster</th>
+                                <th>Blok</th>
+                                <th>Jml Sub Blok</th>
+                                <th>Jml Liang</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="list_daftar_blok"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default btn-embossed" data-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Daftar Sub Blok -->
+<div class="modal fade" id="modalDaftarSubblok" tabindex="-1" role="dialog" aria-labelledby="modalDaftarSubblokLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                <h4 class="modal-title" id="modalDaftarSubblokLabel">Sub Blok yang Sudah Ada</h4>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted ket_cluster_blok"></p>
+                <input type="text" class="form-control" id="cari_daftar_subblok" placeholder="Cari blok / sub blok ..." style="margin-bottom: 10px;">
+                <div style="max-height: 400px; overflow-y: auto;">
+                    <table class="table table-bordered table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>Cluster</th>
+                                <th>Blok</th>
+                                <th>Sub Blok</th>
+                                <th>Jml Liang</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="list_daftar_subblok"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default btn-embossed" data-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Riwayat Liang -->
+<div class="modal fade" id="modalRiwayatLiang" tabindex="-1" role="dialog" aria-labelledby="modalRiwayatLiangLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                <h4 class="modal-title" id="modalRiwayatLiangLabel">Riwayat Liang</h4>
+            </div>
+            <div class="modal-body">
+                <table class="table table-bordered table-striped">
+                    <thead>
+                        <tr>
+                            <th>No.</th>
+                            <th>Waktu</th>
+                            <th>User</th>
+                            <th>Keterangan</th>
+                        </tr>
+                    </thead>
+                    <tbody id="list_riwayat_liang"></tbody>
+                </table>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default btn-embossed" data-dismiss="modal">Tutup</button>
             </div>
         </div>
     </div>
@@ -258,7 +353,7 @@
 
 <% include ../../template-backoffice/footer.ejs %>
 <script type="text/javascript">
-    // ===== Reset Liang (tampilan saja, belum terhubung ke backend) =====
+    // ===== Reset Liang =====
     // Modal dibuka lewat data-toggle="modal" (ditangani Bootstrap 3),
     // karena $.fn.modal di halaman ini tertimpa Bootstrap 5 dari footer.
     function buka_modal_reset_liang(id) {
@@ -266,11 +361,46 @@
         $('#reset_liang_keterangan').val('');
     }
 
-    function konfirmasi_reset_liang() {
+    // liang baru direset setelah keterangan diisi & disimpan; keterangan + user dicatat di riwayat liang
+    async function konfirmasi_reset_liang() {
+        var keterangan = $('#reset_liang_keterangan').val().trim();
+        if (!keterangan) {
+            alert('Keterangan reset liang wajib diisi');
+            $('#reset_liang_keterangan').focus();
+            return;
+        }
         var yakin = confirm('Anda yakin akan mereset liang tersebut? Reset liang akan mengubah liang terisi menjadi liang kosong, dan akan menghapus data jenazah yang ada di liang tersebut');
-        if (yakin) {
-            // TODO: panggil endpoint reset liang di sini
-            $('#modalResetLiang [data-dismiss="modal"]').first().trigger('click');
+        if (!yakin) return;
+        $('#btn_reset_liang').prop('disabled', true);
+        try {
+            var hasil = await $.post('/manajemen_master/digitasi_liang/reset_liang', { id: $('#reset_liang_id').val(), keterangan: keterangan });
+            alert(hasil.message);
+            location.reload();
+        } catch (error) {
+            alert((error.responseJSON && error.responseJSON.message) || 'Gagal mereset liang');
+            $('#btn_reset_liang').prop('disabled', false);
+        }
+    }
+
+    // ===== Riwayat Liang (log edit / reset) =====
+    async function buka_riwayat_liang(id) {
+        $('#list_riwayat_liang').html('<tr><td colspan="4" class="text-center">Memuat...</td></tr>');
+        try {
+            var hasil = await $.get('/manajemen_master/digitasi_liang/riwayat/' + id);
+            if (!hasil.data.length) {
+                $('#list_riwayat_liang').html('<tr><td colspan="4" class="text-center">Belum ada riwayat</td></tr>');
+                return;
+            }
+            $('#list_riwayat_liang').empty();
+            hasil.data.forEach(function (r, i) {
+                $('#list_riwayat_liang').append($('<tr>')
+                    .append($('<td>').text(i + 1))
+                    .append($('<td>').text(r.waktu))
+                    .append($('<td>').text(r.user))
+                    .append($('<td>').text(r.keterangan)));
+            });
+        } catch (error) {
+            $('#list_riwayat_liang').html('<tr><td colspan="4" class="text-center">Gagal memuat riwayat</td></tr>');
         }
     }
 
@@ -376,6 +506,7 @@
                     <center>
                       <ul class="list-inline" style="text-align: center;">
                         <li><button class="btn btn-info btn-embossed btn-sm" role="button" style="margin-right: 0;" onclick="ganti_id(${ hsl2.data[i].id})"   data-toggle="modal"  data-target="#exampleModal">Keterangan Liang</button></li>
+                        <li><button class="btn btn-default btn-embossed btn-sm" role="button" style="margin-right: 0;" onclick="buka_riwayat_liang(${ hsl2.data[i].id})" data-toggle="modal" data-target="#modalRiwayatLiang">Riwayat</button></li>
                         <li><a class="btn btn-primary btn-embossed btn-sm" style="margin-right: 0;" href="/manajemen_master/digitasi_liang/edit_shape/${hsl2.data[i].id}?hal=${hal}&cari=${encodeURIComponent($('#cari').val() || '')}" role="button">Edit Shape</a></li>
                         ${hsl2.data[i].jml_jenazah==0?`<li><a class="btn btn-danger btn-embossed btn-sm" href="/manajemen_master/digitasi_liang/hapus/${hsl2.data[i].id}/<%= nama_makam%>" role="button" onclick="return confirm('Apakah anda yakin untuk menghapus data ini ?');"><i class="fa fa-trash-o" aria-hidden="true"></i></a></li>`:''}
                       </ul>
@@ -1482,8 +1613,8 @@ var drawControl = new L.Control.Draw(options);
                      popupContentt += '<tr><td>No. Liang</td><td>:</td><td>'+layer.feature.properties.no_liang+'</td></tr>';
                      popupContentt += '<tr><td>Keterangan</td><td>:</td><td>'+layer.feature.properties.keterangan+'</td></tr>';
                      popupContentt += '<tr><td>Sub Blok</td><td>:</td><td>'+layer.feature.properties.sub_blok+'</td></tr>';
-                    popupContentt += '<tr><td>reset</td><td>:</td><td><span class="btn-primary" onclick="reset_makam('+layer.feature.properties.id+')">Reset</span></td></tr>';
                     popupContentt += '<tr><td>Reset Liang</td><td>:</td><td><button type="button" class="btn-dark btn-sm btn-embossed" data-toggle="modal" data-target="#modalResetLiang" onclick="buka_modal_reset_liang(\''+layer.feature.properties.id+'\')">Reset</button></td></tr>';
+                    popupContentt += '<tr><td>Riwayat</td><td>:</td><td><button type="button" class="btn-default btn-sm btn-embossed" data-toggle="modal" data-target="#modalRiwayatLiang" onclick="buka_riwayat_liang(\''+layer.feature.properties.id+'\')">Lihat</button></td></tr>';
                      popupContentt += '</table>';
                     // popupContentt+='</br> Alamat:'+layer.feature.properties.alamat;
                     // popupContentt+='</br> No telp:'+layer.feature.properties.no_tlpn;
@@ -2002,31 +2133,107 @@ var drawControl = new L.Control.Draw(options);
 
 
         });
-  $('#agama').change(function () {
-    
-      $('#blok').empty()
-      $.get(`/permohonan_ijin/getBlokByAgama?non_id=1&agama=${$(this).val()}&nama_tpu=<%= nama_makam%>`, function (data) {   
-        console.log(data);
-        data.sort((a,b)=>a.blok.substring(1,a.blok.length)-b.blok.substring(1,b.blok.length))
-        $(`#blok`).append(`<option value="">-- Pilih --</option>`)
-        for (let i = 0; i < data.length; i++) {
-            $(`#blok`).append(`<option value="${data[i].blok}">${data[i].blok}</option>`)
-        }
-      })
+  // ===== Blok & Sub Blok (input teks supaya bisa membuat blok / sub blok baru) =====
+  // daftar blok + sub blok yang sudah ada di TPU ini, dimuat sekali lalu difilter di browser
+  let daftarBlokSubblok = null
+  async function ambil_daftar_blok_subblok() {
+    if (!daftarBlokSubblok) {
+      try {
+        daftarBlokSubblok = (await $.get('/manajemen_master/digitasi_liang/daftar_blok/<%= nama_makam%>')).data
+      } catch (error) {
+        alert('Gagal memuat daftar blok / sub blok')
+        return []
+      }
+    }
+    // kalau cluster sudah dipilih, tampilkan blok di cluster itu saja
+    const cluster = $('#agama').val()
+    $('.ket_cluster_blok').text(cluster ? `Cluster: ${cluster}` : 'Semua cluster (pilih Cluster dulu untuk menyaring)')
+    return daftarBlokSubblok.filter(d => !cluster || d.agama == cluster)
+  }
+  const urutAlami = (a, b) => String(a || '').localeCompare(String(b || ''), 'id', { numeric: true })
+  function tutup_modal(id) {
+    $(`#${id} [data-dismiss="modal"]`).first().trigger('click')
+  }
+
+  async function tampil_daftar_blok() {
+    $('#cari_daftar_blok').val('')
+    $('#list_daftar_blok').html('<tr><td colspan="5" class="text-center">Memuat...</td></tr>')
+    const data = await ambil_daftar_blok_subblok()
+    const perBlok = {}
+    data.forEach(d => {
+      const k = d.agama + '|' + d.blok
+      if (!perBlok[k]) perBlok[k] = { agama: d.agama, blok: d.blok, subblok: 0, liang: 0 }
+      perBlok[k].subblok++
+      perBlok[k].liang += Number(d.jml_liang)
     })
-   
-    $('#blok').change(function () {
-    
-      $('#subblok').empty()
-      $.get(`/permohonan_ijin/subblokByBlok?non_id=1&blok=${$(this).val()}&nama_tpu=<%= nama_makam%>`, function (data) {   
-        console.log(data);
-        data.data.sort((a,b)=>a.subblok.substring(1,a.subblok.length)-b.subblok.substring(1,b.subblok.length))
-        $(`#subblok`).append(`<option value="">-- Pilih --</option>`)
-        for (let i = 0; i < data.data.length; i++) {
-            $(`#subblok`).append(`<option value="${data.data[i].subblok}">${data.data[i].subblok}</option>`)
-        }
-      })
+    const baris = Object.values(perBlok).sort((a, b) => urutAlami(a.agama, b.agama) || urutAlami(a.blok, b.blok))
+    $('#list_daftar_blok').empty()
+    if (!baris.length) return $('#list_daftar_blok').html('<tr><td colspan="5" class="text-center">Belum ada blok</td></tr>')
+    baris.forEach(b => {
+      $('#list_daftar_blok').append($('<tr>').attr('data-cari', String(b.blok).toLowerCase())
+        .append($('<td>').text(b.agama || '-'))
+        .append($('<td>').text(b.blok))
+        .append($('<td>').text(b.subblok))
+        .append($('<td>').text(b.liang))
+        .append($('<td>').append($('<button type="button" class="btn btn-primary btn-sm btn-embossed">Pilih</button>').on('click', function () {
+          $('#blok').val(b.blok).trigger('input')
+          tutup_modal('modalDaftarBlok')
+        }))))
     })
+  }
+
+  async function tampil_daftar_subblok() {
+    // kalau blok sudah diisi, langsung isi pencarian dengan blok itu
+    $('#cari_daftar_subblok').val($('#blok').val().trim())
+    $('#list_daftar_subblok').html('<tr><td colspan="5" class="text-center">Memuat...</td></tr>')
+    const data = (await ambil_daftar_blok_subblok()).slice()
+      .sort((a, b) => urutAlami(a.agama, b.agama) || urutAlami(a.blok, b.blok) || urutAlami(a.sub_blok, b.sub_blok))
+    $('#list_daftar_subblok').empty()
+    if (!data.length) return $('#list_daftar_subblok').html('<tr><td colspan="5" class="text-center">Belum ada sub blok</td></tr>')
+    data.forEach(d => {
+      $('#list_daftar_subblok').append($('<tr>').attr('data-cari', `${d.blok} ${d.sub_blok}`.toLowerCase())
+        .append($('<td>').text(d.agama || '-'))
+        .append($('<td>').text(d.blok))
+        .append($('<td>').text(d.sub_blok))
+        .append($('<td>').text(d.jml_liang))
+        .append($('<td>').append($('<button type="button" class="btn btn-primary btn-sm btn-embossed">Pilih</button>').on('click', function () {
+          $('#blok').val(d.blok).trigger('input')
+          $('#subblok').val(d.sub_blok).trigger('input')
+          tutup_modal('modalDaftarSubblok')
+        }))))
+    })
+    $('#cari_daftar_subblok').trigger('input')
+  }
+
+  $('#cari_daftar_blok, #cari_daftar_subblok').on('input', function () {
+    const kata = $(this).val().trim().toLowerCase()
+    const tbody = this.id == 'cari_daftar_blok' ? '#list_daftar_blok' : '#list_daftar_subblok'
+    $(`${tbody} tr[data-cari]`).each(function () {
+      $(this).toggle(!kata || $(this).attr('data-cari').includes(kata))
+    })
+  })
+
+  // beri tanda kalau yang diketik belum ada (= akan menjadi blok / sub blok baru)
+  async function cek_blok_baru() {
+    const data = await ambil_daftar_blok_subblok()
+    const blok = $('#blok').val().trim(), subblok = $('#subblok').val().trim()
+    const sama = (a, b) => String(a || '').toLowerCase() == b.toLowerCase()
+    const adaBlok = data.some(d => sama(d.blok, blok))
+    $('#info_blok').text(blok ? (adaBlok ? 'Blok sudah ada' : 'Blok baru akan dibuat') : '')
+    $('#info_subblok').text(subblok ? (adaBlok && data.some(d => sama(d.blok, blok) && sama(d.sub_blok, subblok)) ? 'Sub blok sudah ada' : 'Sub blok baru akan dibuat') : '')
+  }
+  $('#blok, #subblok').on('input', cek_blok_baru)
+  $('#agama').change(cek_blok_baru)
+  // selesai mengetik: samakan penulisan dengan yang sudah ada (a1 -> A1) supaya tidak jadi blok dobel
+  $('#blok, #subblok').on('change', async function () {
+    const data = await ambil_daftar_blok_subblok()
+    const blok = $('#blok').val().trim(), subblok = $('#subblok').val().trim()
+    const b = data.find(d => String(d.blok || '').toLowerCase() == blok.toLowerCase())
+    $('#blok').val(b ? b.blok : blok)
+    const s = b && data.find(d => d.blok == b.blok && String(d.sub_blok || '').toLowerCase() == subblok.toLowerCase())
+    $('#subblok').val(s ? s.sub_blok : subblok)
+    cek_blok_baru()
+  })
     window.onload = async function (params) {
     $('#kecamatan').empty().append('<option value="">Loading items...</option>'); 
       $('#jenazah_id').empty().append('<option value="">Loading items...</option>'); 
@@ -2046,6 +2253,8 @@ var drawControl = new L.Control.Draw(options);
             $('#kecamatan').append('<option value="">No items found.</option>');
         }
 
+        // input jenazah disembunyikan (lihat #input_jenazah_lama), daftar jenazah tidak perlu dimuat
+        if ($('#input_jenazah_lama').is(':hidden')) return
         let b = await $.post('/jenazah/list_jenazah_survey_makam_kosong')
 console.log(b.data , 'b.data');
 
@@ -2063,18 +2272,4 @@ console.log(b.data , 'b.data');
         $('#jenazah_id').select2({
         minimumInputLength: 3 // Set to 3 characters or whatever you prefer
     });
-    async function reset_makam(params) {
-        console.log(params);
-        
-        if (confirm('Apakah Anda Yakin Akan Mereset makam Ini ?')) {
-            try {
-                           await $.post('/api/reset_makam',{makam_id:params})
-            alert('sukses')
-            location.reload()
-            } catch (error) {
-                alert(error)
-            }
- 
-        }
-    }
 </script>
