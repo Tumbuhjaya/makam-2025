@@ -146,7 +146,7 @@ router.get('/pemakaman', cek_login,async function(req, res) {
   when p2.status  = 3  then 'Dibatalkan'
   when p2.status  = 4  then 'Telah di revisi user'
   END as status_permohonan
-  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id 
+  ,DATE_FORMAT(p.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id 
   from  jenazah j  
   left join permohonan p on j.id = p.jenazah_id   and p.deleted = 0
   LEFT JOIN dokument d on d.jenazah_id = j.id  and d.deleted = 0
@@ -230,7 +230,7 @@ router.get('/pemakaman_tumpang', cek_login,async function(req, res) {
   when p2.status  = 3  then 'Dibatalkan'
   when p2.status  = 4  then 'Telah di revisi user'
   END as status_permohonan
-  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id 
+  ,DATE_FORMAT(p.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id 
   from  jenazah j  
   left join permohonan p on j.id = p.jenazah_id    AND p.deleted = 0
   LEFT JOIN dokument d on d.jenazah_id = j.id   AND d.deleted = 0
@@ -284,10 +284,11 @@ router.post('/pemakaman/submit_verifikasi',upload.fields([{name:'foto_ktp_pemoho
   console.log(req.body,'req.body');
     console.log(req.files,'req.files');
         let {subblok_makam,nik_jenazah,alamat_jenazah,kelurahan_jenazah,kecamatan_jenazah,tanggal_dimakamkan,agama,domisili_jenazah,tanggal_meninggal,jenis_kelamin,nama_jenazah,email,hp,kelurahan_pemohon,kecamatan_pemohon,alamat_pemohon,domisili_pemohon,nik,pekerjaan,nama_ahli_waris,dokument_id,keterangan,jns_pemakaman,verifikasi,makam_id,permohonan_id,nomor_surat,catatan_revisi,jenazah_id,perpanjangan_id} = req.body
-  // keterangan hasil verifikasi, wajib untuk revisi (1) / dibatalkan (3) supaya pemohon tahu alasannya
-  let keterangan_verifikasi = (req.body.keterangan_verifikasi || '').trim()
-  if ((verifikasi=='1' || verifikasi=='3') && !keterangan_verifikasi) {
-    return res.send(`<script>alert('Keterangan hasil verifikasi wajib diisi bila permohonan direvisi / dibatalkan.');history.back();</script>`)
+  // keterangan_verifikasi hanya untuk ditolak / dibatalkan (3), wajib supaya pemohon tahu alasannya;
+  // revisi (1) memakai catatan_revisi
+  let keterangan_verifikasi = verifikasi=='3' ? (req.body.keterangan_verifikasi || '').trim() : ''
+  if (verifikasi=='3' && !keterangan_verifikasi) {
+    return res.send(`<script>alert('Keterangan wajib diisi bila permohonan ditolak / dibatalkan.');history.back();</script>`)
   }
   const permohonan = {}
   const jenazah ={}
@@ -673,7 +674,7 @@ let makam_sebelum = {}
     when p2.status_pembayaran = 0  then 'Belum Dibayar'
     when p2.status_pembayaran = 1  then 'Sudah Dibayar'
     END as status_pembayaran,DATE_FORMAT(p2.tanggal_surat , '%d-%m-%Y') as tanggal_surat,DATE_FORMAT(p2.tanggal_berlaku_surat , '%d-%m-%Y') as tanggal_berlaku_surat
-    ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,k.kecamatan , p2.id as perpanjangan_id `
+    ,DATE_FORMAT(p.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,k.kecamatan , p2.id as perpanjangan_id `
   //   const data = await sql_enak.raw(`SELECT *,(SELECT CASE when  p.tanggal_surat = '00-00-0000'  or ISNULL(p.tanggal_surat)   then 'false' ELSE 'true' END as x FROM perpanjangan p WHERE p.id  = p2.id) as cek,NOW()>p2.tanggal_berlaku_surat  as kadaluarsa,CASE 
   //   when p2.status_pembayaran = 0  then 'Belum Dibayar'
   //   when p2.status_pembayaran = 1  then 'Sudah Dibayar'
@@ -686,7 +687,7 @@ let makam_sebelum = {}
   let {limit,offset,cari,mulai,akhir,count} = req.body   
   
   if (cari) {
-    o += ` and ( p.pin like ? or d.periode  like ? or d.sk  like ? or  p2.status   like ? or  nama_ahli_waris   like ? or nama_jenazah  like ? or k.kecamatan   like ? or nama_tpu   like ? or blok   like ? or sub_blok  like ? or no_liang  like ? or p2.kode_billing  like ?  or  j.inserted   like ? or j.tanggal_meninggal like ? or j.tanggal_dimakamkan like ? ) `
+    o += ` and ( p.pin like ? or d.periode  like ? or d.sk  like ? or  p2.status   like ? or  nama_ahli_waris   like ? or nama_jenazah  like ? or k.kecamatan   like ? or nama_tpu   like ? or blok   like ? or sub_blok  like ? or no_liang  like ? or p2.kode_billing  like ?  or  p.inserted   like ? or j.tanggal_meninggal like ? or j.tanggal_dimakamkan like ? ) `
   
     
 value.push(`%${cari}%`)
@@ -754,7 +755,7 @@ router.get('/perpanjangan_pemakaman', cek_login,async function(req, res) {
   when p2.status  = 3  then 'Dibatalkan'
   when p2.status  = 4  then 'Telah di revisi user'
   END as status_permohonan
-  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted   ,DATE_FORMAT(j.tanggal_daftar_perpanjangan , '%d-%m-%Y') as tanggal_daftar_perpanjangan,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id 
+  ,DATE_FORMAT(p.inserted , '%d-%m-%Y') as inserted   ,DATE_FORMAT(j.tanggal_daftar_perpanjangan , '%d-%m-%Y') as tanggal_daftar_perpanjangan,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id 
   from  jenazah j  
   left join permohonan p on j.id = p.jenazah_id   and p.deleted = 0
   LEFT JOIN dokument d on d.jenazah_id = j.id  and d.deleted = 0
@@ -854,7 +855,7 @@ router.get('/perpanjangan_pemakaman_tumpang', cek_login,async function(req, res)
         WHEN p2.status = 3 THEN 'Dibatalkan'
         WHEN p2.status = 4 THEN 'Telah di revisi user'
     END AS status_permohonan,
-    DATE_FORMAT(j.inserted, '%d-%m-%Y') AS inserted,
+    DATE_FORMAT(p.inserted, '%d-%m-%Y') AS inserted,
     DATE_FORMAT(j.tanggal_meninggal, '%d-%m-%Y') AS tanggal_meninggal,
     DATE_FORMAT(j.tanggal_dimakamkan, '%d-%m-%Y') AS tanggal_dimakamkan,
     p.id AS permohonan_id,
@@ -941,10 +942,11 @@ WHERE p.jns_pemakaman =  4 and j.deleted = 0 and p.deleted = 0 and j.kategori_tp
 });
 router.post(`/verifikasi_perpanjangan`,upload.fields([{name:'foto_ktp_pemohon',maxCount:1},{name:'foto_ktp_jenazah',maxCount:1},{name:'surat_pemeriksaan',maxCount:1},{name:'surat_rumah_sakit',maxCount:1},{name:'surat_lurah',maxCount:1},{name:'surat_kematian',maxCount:1},{name:'sk_lama',maxCount:1}]),async function (req,res) {
   // console.log(req.body,'body');
-  // keterangan hasil verifikasi, wajib untuk revisi (1) / ditolak (3) supaya pemohon tahu alasannya
-  let keterangan_verifikasi = (req.body.keterangan_verifikasi || '').trim()
-  if ((req.body.verifikasi=='1' || req.body.verifikasi=='3') && !keterangan_verifikasi) {
-    return res.send(`<script>alert('Keterangan hasil verifikasi wajib diisi bila permohonan direvisi / ditolak.');history.back();</script>`)
+  // keterangan_verifikasi hanya untuk ditolak / dibatalkan (3), wajib supaya pemohon tahu alasannya;
+  // revisi (1) memakai catatan_revisi
+  let keterangan_verifikasi = req.body.verifikasi=='3' ? (req.body.keterangan_verifikasi || '').trim() : ''
+  if (req.body.verifikasi=='3' && !keterangan_verifikasi) {
+    return res.send(`<script>alert('Keterangan wajib diisi bila permohonan ditolak / dibatalkan.');history.back();</script>`)
   }
   let data_dokument = await sql_enak.raw(`SELECT * FROM dokument d WHERE d.id =${req.body.dokument_id}`)
   const permohonan = {}
@@ -1061,7 +1063,7 @@ router.post(`/verifikasi_perpanjangan`,upload.fields([{name:'foto_ktp_pemohon',m
 
   }else   if (req.body.verifikasi=='1') {
     subject_email = 'Permohonan perpanjangan ijin dikembalikan untuk direvisi'
-    text_email = `Permohonan perpanjangan ijin anda dikembalikan oleh pengelola TPU dengan keterangan: ${keterangan_verifikasi}. Silahkan perbaiki persyaratan permohonan anda melalui link berikut ini : "https://makam.semarangkota.go.id/revisi_dokumen/${req.body.dokument_id}"`
+    text_email = `Permohonan perpanjangan ijin anda dikembalikan oleh pengelola TPU dengan catatan: ${(req.body.catatan_revisi || '').trim() || '-'}. Silahkan perbaiki persyaratan permohonan anda melalui link berikut ini : "https://makam.semarangkota.go.id/revisi_dokumen/${req.body.dokument_id}"`
   }else   if (req.body.verifikasi=='3') { 
     subject_email = 'permohonan ijin dibatalkan' 
     text_email = `permohonan ijin anda ditolak / dibatalkan dengan alasan: ${keterangan_verifikasi}`
@@ -1164,14 +1166,14 @@ router.get('/ijin/perpanjangan/pemakaman', cek_login,async function(req, res) {
   when p2.status_pembayaran = 0  then 'Belum Dibayar'
   when p2.status_pembayaran = 1  then 'Sudah Dibayar'
   END as status_pembayaran,DATE_FORMAT(p2.tanggal_surat , '%d-%m-%Y') as tanggal_surat,DATE_FORMAT(p2.tanggal_berlaku_surat , '%d-%m-%Y') as tanggal_berlaku_surat
-  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,k.kecamatan , p2.id as perpanjangan_id`
+  ,DATE_FORMAT(p.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,k.kecamatan , p2.id as perpanjangan_id`
     let str = ''
   if (req.user[0].master_makam_id) {
     a = ` and (m.master_makam_id = ${req.user[0].master_makam_id} or j.tpu = '${req.user[0].master_makam_id}')`
   }
   
   if (cari) {
-    o += ` and ( p.pin like ? or d.periode  like ? or d.sk  like ? or  p2.status   like ? or  nama_ahli_waris   like ? or nama_jenazah  like ? or k.kecamatan   like ? or nama_tpu   like ? or blok   like ? or sub_blok  like ? or no_liang  like ? or p2.kode_billing  like ?  or  j.inserted   like ? or j.tanggal_meninggal like ? or j.tanggal_dimakamkan like ? ) `
+    o += ` and ( p.pin like ? or d.periode  like ? or d.sk  like ? or  p2.status   like ? or  nama_ahli_waris   like ? or nama_jenazah  like ? or k.kecamatan   like ? or nama_tpu   like ? or blok   like ? or sub_blok  like ? or no_liang  like ? or p2.kode_billing  like ?  or  p.inserted   like ? or j.tanggal_meninggal like ? or j.tanggal_dimakamkan like ? ) `
   
     
 value.push(`%${cari}%`)
@@ -1233,7 +1235,7 @@ router.post('/list_pemakaman',cek_login,async function(req, res) {
   }
   
   if (cari) {
-    o += ` and ( p.pin like ? or d.periode  like ? or d.sk  like ? or  p2.status   like ? or  nama_ahli_waris   like ? or nama_jenazah  like ? or k.kecamatan   like ? or m.nama_tpu   like ? or m.blok   like ? or m.sub_blok  like ? or m.no_liang  like ? or p2.kode_billing  like ?  or  j.inserted   like ? or j.tanggal_meninggal like ? or j.tanggal_dimakamkan like ? ) `
+    o += ` and ( p.pin like ? or d.periode  like ? or d.sk  like ? or  p2.status   like ? or  nama_ahli_waris   like ? or nama_jenazah  like ? or k.kecamatan   like ? or m.nama_tpu   like ? or m.blok   like ? or m.sub_blok  like ? or m.no_liang  like ? or p2.kode_billing  like ?  or  p.inserted   like ? or j.tanggal_meninggal like ? or j.tanggal_dimakamkan like ? ) `
   
     
 value.push(`%${cari}%`)
@@ -1253,14 +1255,14 @@ value.push(`%${cari}%`)
 value.push(`%${cari}%`)
   }
   if (mulai) {
-    o += ` and j.inserted >=?`
+    o += ` and p.inserted >=?`
     value.push(mulai)
   }
   if (akhir) {
-    o += ` and j.inserted <=?`
+    o += ` and p.inserted <=?`
     value.push(akhir)
   }
-  let sql = ` j.juuid AS juuid, d.status_tte AS status_tte, p.pin,d.periode,d.sk, p2.status,foto_ktp_pemohon,foto_ktp_jenazah,surat_kematian,surat_lurah, nama_ahli_waris ,nama_jenazah,k.kecamatan, m.kecamatan as kecamatan_tpu,nama_tpu ,m.blok ,m.sub_blok,m.no_liang,p2.kode_billing,(SELECT CASE when isnull(p.tanggal_surat) or isnull(p.tanggal_berlaku_surat)   then 'false' ELSE 'true' END as x FROM perpanjangan p WHERE p.id  = p2.id) as cek,NOW()>p2.tanggal_berlaku_surat  as kadaluarsa,CASE when p2.status_pembayaran = 0  then 'Belum Dibayar' when p2.status_pembayaran = 1  then 'Sudah Dibayar' END as status_pembayaran,DATE_FORMAT(p2.tanggal_surat , '%d-%m-%Y') as tanggal_surat,DATE_FORMAT(p2.tanggal_berlaku_surat , '%d-%m-%Y') as tanggal_berlaku_surat  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,k.kecamatan , p2.id as perpanjangan_id`
+  let sql = ` j.juuid AS juuid, d.status_tte AS status_tte, p.pin,d.periode,d.sk, p2.status,foto_ktp_pemohon,foto_ktp_jenazah,surat_kematian,surat_lurah, nama_ahli_waris ,nama_jenazah,k.kecamatan, m.kecamatan as kecamatan_tpu,nama_tpu ,m.blok ,m.sub_blok,m.no_liang,p2.kode_billing,(SELECT CASE when isnull(p.tanggal_surat) or isnull(p.tanggal_berlaku_surat)   then 'false' ELSE 'true' END as x FROM perpanjangan p WHERE p.id  = p2.id) as cek,NOW()>p2.tanggal_berlaku_surat  as kadaluarsa,CASE when p2.status_pembayaran = 0  then 'Belum Dibayar' when p2.status_pembayaran = 1  then 'Sudah Dibayar' END as status_pembayaran,DATE_FORMAT(p2.tanggal_surat , '%d-%m-%Y') as tanggal_surat,DATE_FORMAT(p2.tanggal_berlaku_surat , '%d-%m-%Y') as tanggal_berlaku_surat  ,DATE_FORMAT(p.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,k.kecamatan , p2.id as perpanjangan_id`
   if (count) {
     sql = ' count(*) as jml'
   }

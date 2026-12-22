@@ -486,7 +486,7 @@
               <div class="form-group">
                 <label for="keterangan_verifikasi" class="col-sm-3 control-label">Keterangan</label>
                 <div class="col-sm-9">
-                  <textarea name="keterangan_verifikasi" id="keterangan_verifikasi" class="form-control" rows="5" placeholder="Keterangan hasil verifikasi / alasan pengembalian atau penolakan. Wajib diisi bila Revisi atau Dibatalkan, dan dikirimkan ke pemohon."><%= data[0].keterangan_verifikasi||''%></textarea>
+                  <textarea name="keterangan_verifikasi" id="keterangan_verifikasi" class="form-control" rows="5" placeholder="Alasan penolakan. Wajib diisi bila Ditolak / Dibatalkan, dan dikirimkan ke pemohon."><%= data[0].keterangan_verifikasi||''%></textarea>
                 </div>
               </div>
 
@@ -522,10 +522,10 @@
 
 <% include ../../template-backoffice/footer.ejs %>
 <script type="text/javascript">
-      // keterangan hasil verifikasi wajib diisi bila Revisi (1) / Dibatalkan (3)
+      // keterangan hasil verifikasi hanya untuk Dibatalkan (3) & wajib diisi; Revisi (1) memakai catatan revisi
       function wajibKeteranganVerifikasi() {
         let v = $('#verifikasi').val()
-        $('#keterangan_verifikasi').prop('required', v == '1' || v == '3')
+        $('#keterangan_verifikasi').prop('required', v == '3').closest('.form-group').toggle(v == '3')
       }
       $('#verifikasi').change(wajibKeteranganVerifikasi)
       wajibKeteranganVerifikasi()

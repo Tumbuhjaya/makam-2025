@@ -85,9 +85,8 @@ async function riwayatJenazah(jenazah_id) {
   if (p0) {
     tambah(p0.inserted, `Permohonan ${JENIS_PEMAKAMAN[p0.jns_pemakaman] || ''} didaftarkan`, p0.nama_ahli_waris ? `Pemohon/ahli waris: ${p0.nama_ahli_waris}` : '', 'pendaftaran')
   }
-  tambah(jenazah.tanggal_meninggal, 'Jenazah meninggal dunia', '', 'jenazah')
+  // tanggal meninggal & dimakamkan tidak dimasukkan ke timeline, sudah tampil di ringkasan data jenazah
   const lokasi = [jenazah.nama_tpu, jenazah.blok && `Blok ${jenazah.blok}`, jenazah.sub_blok && `Sub Blok ${jenazah.sub_blok}`, jenazah.no_liang && `No. Liang ${jenazah.no_liang}`].filter(Boolean).join(', ')
-  tambah(jenazah.tanggal_dimakamkan, 'Jenazah dimakamkan', lokasi, 'jenazah')
 
   // baris perpanjangan pertama = ijin awal, berikutnya = pengajuan perpanjangan
   perpanjangan.forEach((p, i) => {

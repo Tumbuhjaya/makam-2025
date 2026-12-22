@@ -83,7 +83,7 @@ router.get('/umum/ppj', cek_login,async function(req, res) {
   when p2.status_pembayaran = 0  then 'Belum Dibayar'
   when p2.status_pembayaran = 1  then 'Sudah Dibayar'
   END as status_pembayaran,DATE_FORMAT(p2.tanggal_surat , '%d-%m-%Y') as tanggal_surat,DATE_FORMAT(p2.tanggal_berlaku_surat , '%d-%m-%Y') as tanggal_berlaku_surat
-  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted,DATE_FORMAT(j.tanggal_daftar_perpanjangan , '%d-%m-%Y') as tanggal_daftar_perpanjangan  ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id 
+  ,DATE_FORMAT(p.inserted , '%d-%m-%Y') as inserted,DATE_FORMAT(j.tanggal_daftar_perpanjangan , '%d-%m-%Y') as tanggal_daftar_perpanjangan  ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id 
   from  jenazah j  
   left join permohonan p on j.id = p.jenazah_id   
   LEFT JOIN dokument d on d.jenazah_id = j.id 
@@ -105,7 +105,7 @@ router.get('/umum/ppt', cek_login,async function(req, res) {
   when p2.status_pembayaran = 0  then 'Belum Dibayar'
   when p2.status_pembayaran = 1  then 'Sudah Dibayar'
   END as status_pembayaran,DATE_FORMAT(p2.tanggal_surat , '%d-%m-%Y') as tanggal_surat,DATE_FORMAT(p2.tanggal_berlaku_surat , '%d-%m-%Y') as tanggal_berlaku_surat
-  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted,DATE_FORMAT(j.tanggal_daftar_perpanjangan , '%d-%m-%Y') as tanggal_daftar_perpanjangan  ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id from  jenazah j  left join permohonan p on j.id = p.jenazah_id   LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id LEFT JOIN  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) 
+  ,DATE_FORMAT(p.inserted , '%d-%m-%Y') as inserted,DATE_FORMAT(j.tanggal_daftar_perpanjangan , '%d-%m-%Y') as tanggal_daftar_perpanjangan  ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id from  jenazah j  left join permohonan p on j.id = p.jenazah_id   LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id LEFT JOIN  perpanjangan p2 on p2.dokument_id = d.id and p2.deleted = 0 and p2.id = (SELECT MAX(x.id) FROM perpanjangan x WHERE x.dokument_id = d.id AND x.deleted = 0) 
        left join kecamatan k on k.id_kecamatan = p.kec_id 
 left join kecamatan k2 on k2.id_kecamatan = j.kec_id 
 left join kelurahan k3 on k3.id_kelurahan = p.kel_id 
@@ -152,7 +152,7 @@ router.get('/khusus/pj',  cek_login, async function(req, res) {
   when p2.status  = 3  then 'Dibatalkan'
   when p2.status  = 4  then 'Telah di revisi user'
   END as status_permohonan
-  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id
+  ,DATE_FORMAT(p.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id
   from  jenazah j
   left join permohonan p on j.id = p.jenazah_id   and p.deleted = 0
   LEFT JOIN dokument d on d.jenazah_id = j.id  and d.deleted = 0
@@ -205,7 +205,7 @@ router.get('/khusus/pt',  cek_login, async function(req, res) {
   when p2.status  = 3  then 'Dibatalkan'
   when p2.status  = 4  then 'Telah di revisi user'
   END as status_permohonan
-  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id 
+  ,DATE_FORMAT(p.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id 
   from  jenazah j  
   left join permohonan p on j.id = p.jenazah_id    AND p.deleted = 0
   LEFT JOIN dokument d on d.jenazah_id = j.id   AND d.deleted = 0
@@ -264,7 +264,7 @@ router.get('/khusus/ppt',  cek_login, async function(req, res) {
         WHEN p2.status = 3 THEN 'Dibatalkan'
         WHEN p2.status = 4 THEN 'Telah di revisi user'
     END AS status_permohonan,
-    DATE_FORMAT(j.inserted, '%d-%m-%Y') AS inserted,
+    DATE_FORMAT(p.inserted, '%d-%m-%Y') AS inserted,
     DATE_FORMAT(j.tanggal_meninggal, '%d-%m-%Y') AS tanggal_meninggal,
     DATE_FORMAT(j.tanggal_dimakamkan, '%d-%m-%Y') AS tanggal_dimakamkan,
     p.id AS permohonan_id,
@@ -337,7 +337,7 @@ router.get('/khusus/ppj',  cek_login, async function(req, res) {
   when p2.status  = 3  then 'Dibatalkan'
   when p2.status  = 4  then 'Telah di revisi user'
   END as status_permohonan
-  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted   ,DATE_FORMAT(j.tanggal_daftar_perpanjangan , '%d-%m-%Y') as tanggal_daftar_perpanjangan,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id 
+  ,DATE_FORMAT(p.inserted , '%d-%m-%Y') as inserted   ,DATE_FORMAT(j.tanggal_daftar_perpanjangan , '%d-%m-%Y') as tanggal_daftar_perpanjangan,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id , j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id 
   from  jenazah j  
   left join permohonan p on j.id = p.jenazah_id   and p.deleted = 0
   LEFT JOIN dokument d on d.jenazah_id = j.id  and d.deleted = 0
@@ -368,7 +368,7 @@ router.post(`/umum/pt/list`,async function (req,res) {
     o+=` and  m.master_makam_id = ${req.user[0].master_makam_id}`
   }
     if (cari) {
-    o += ` and ( p.pin like ? or d.periode  like ? or d.sk  like ? or  p2.status   like ? or  p.nama_ahli_waris   like ? or j.nama_jenazah  like ? or k.kecamatan   like ? or m.nama_tpu   like ? or m.blok   like ? or m.sub_blok  like ? or m.no_liang  like ? or p2.kode_billing  like ?  or  j.inserted   like ? or j.tanggal_meninggal like ? or j.tanggal_dimakamkan like ? ) `
+    o += ` and ( p.pin like ? or d.periode  like ? or d.sk  like ? or  p2.status   like ? or  p.nama_ahli_waris   like ? or j.nama_jenazah  like ? or k.kecamatan   like ? or m.nama_tpu   like ? or m.blok   like ? or m.sub_blok  like ? or m.no_liang  like ? or p2.kode_billing  like ?  or  p.inserted   like ? or j.tanggal_meninggal like ? or j.tanggal_dimakamkan like ? ) `
   
     
 value.push(`%${cari}%`)
@@ -391,11 +391,11 @@ value.push(`%${cari}%`)
      o += ` and d.sk is not null and d.sk !='' `
   }
   if (mulai) {
-    o += ` and j.inserted >=?`
+    o += ` and p.inserted >=?`
     value.push(mulai)
   }
   if (akhir) {
-    o += ` and j.inserted <=?`
+    o += ` and p.inserted <=?`
     value.push(akhir)
   }
   if (limit) {

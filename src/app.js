@@ -576,6 +576,35 @@ async function getStatusLiang() {
   cacheStatusLiang = { waktu: Date.now(), data }
   return data
 }
+// Liang terisi / belum terisi di sidebar mengikuti warna liang di peta (/peta/makam + loadGeoJsonMakam):
+// merah = ada jenazah dengan ijin disetujui (perpanjangan status 2), hijau = belum ada & keterangan liang biasa.
+// Liang berketerangan lain (jalan, lahan terjual, dst) tidak berwarna hijau/merah, jadi tidak dihitung.
+// TPU khusus (kategori_tpu 1) diwarnai per sub blok; liang terisinya tetap dari makam_tambahan (lihat /getJumlahLiang).
+const KETERANGAN_LIANG_HIJAU = ['Makam Tumpang', 'Tanggal Meninggal Tidak Jelas', 'Liang Kosong', 'Liang', 'Liang Terisi', 'Liang Tersedia']
+async function hitungLiangPeta(filter) {
+  const w = [], v = [KETERANGAN_LIANG_HIJAU]
+  const ada = k => filter[k] && filter[k] != 'null'
+  if (ada('master_makam_id')) { w.push('m.master_makam_id = ?'); v.push(filter.master_makam_id) }
+  if (ada('blok')) { w.push('m.blok = ?'); v.push(filter.blok) }
+  if (ada('sub_blok')) { w.push('m.sub_blok = ?'); v.push(filter.sub_blok) }
+  if (ada('no_liang')) { w.push('m.no_liang = ?'); v.push(filter.no_liang) }
+  // jenazah ber-ijin diringkas per liang dulu (derived table), lebih stabil daripada EXISTS per liang
+  const row = (await sql_enak.raw(`SELECT COALESCE(SUM(t.makam_id IS NOT NULL), 0) AS isi,
+      COALESCE(SUM(t.makam_id IS NULL AND (m.keterangan IS NULL OR m.keterangan = '' OR m.keterangan IN (?))), 0) AS kosong
+    FROM makam m
+    JOIN master_makam mm ON mm.id = m.master_makam_id
+    LEFT JOIN (SELECT j.makam_id FROM jenazah j
+        JOIN dokument d ON d.jenazah_id = j.id AND d.deleted = 0
+        JOIN perpanjangan p ON p.dokument_id = d.id AND p.deleted = 0 AND p.status = 2
+        WHERE j.deleted = 0 GROUP BY j.makam_id) t ON t.makam_id = m.id
+    WHERE m.deleted = 0 AND mm.kategori_tpu = 0 ${w.map(s => 'AND ' + s).join(' ')}`, v))[0][0]
+  // TPU khusus: sama seperti hitungan lama di /getJumlahLiang
+  const tambahan = (await sql_enak.raw(`SELECT COUNT(*) AS total FROM makam_tambahan mt
+    LEFT JOIN jenazah j ON j.makam_id = mt.id AND j.deleted = 0
+    LEFT JOIN makam m ON m.id = mt.makam_id
+    WHERE mt.jumlah_jenazah > 0 AND j.id IS NOT NULL AND mt.deleted = 0 ${w.map(s => 'AND ' + s).join(' ')}`, v.slice(1)))[0][0]
+  return { isi: Number(row.isi) + Number(tambahan.total), kosong: Number(row.kosong) }
+}
 app.get('/',async function (req, res) {
   // query dijalankan berurutan lewat satu pool (knex) supaya tidak menghabiskan koneksi,
   // dan error ditangkap supaya request tidak menggantung
@@ -583,8 +612,10 @@ app.get('/',async function (req, res) {
     const luas = (await sql_enak.raw("SELECT sum(luas) as luas from master_makam"))[0]
     const kec = (await sql_enak.raw("SELECT id_kecamatan, kecamatan from kecamatan"))[0]
     const makam = (await sql_enak.raw(`SELECT  nama_tpu,id, (select ST_X(ST_Centroid(ST_SRID(SHAPE, 0))) from makam where master_makam_id =mm.id limit 1 ) as x, (select ST_Y(ST_Centroid(ST_SRID(SHAPE, 0))) from makam where master_makam_id=mm.id limit 1 ) as y FROM master_makam mm  where mm.deleted = 0  GROUP by nama_tpu`))[0]
-    const liang_kosong = (await sql_enak.raw(`SELECT COUNT(*) as total  FROM makam m WHERE  m.jumlah_jenazah  =0  and m.deleted = 0`))[0]
-    const liang_isi = (await sql_enak.raw(`SELECT COUNT(*) as total  FROM makam m WHERE  m.jumlah_jenazah  >0   and m.deleted = 0`))[0]
+    // sama dengan /getJumlahLiang tanpa filter (bentuk [{ total }] dipakai di view)
+    const jumlahLiang = await hitungLiangPeta({})
+    const liang_kosong = [{ total: jumlahLiang.kosong }]
+    const liang_isi = [{ total: jumlahLiang.isi }]
     const statusLiang = await getStatusLiang()
     const liang_berlaku = statusLiang.berlaku
     const liang_kadaluarsa = statusLiang.kadaluarsa
@@ -617,11 +648,10 @@ app.get('/getJumlahLiang',async function (req,res) {
 
   let luas = await sql_enak.raw(`select sum(m.luas) luas from master_makam m `+l)
   let date = moment().format('YYYY-MM-DD')
-  let sql_isi = `SELECT
-  (SELECT COUNT(*) FROM makam m left join master_makam mm on mm.id = m.master_makam_id WHERE mm.kategori_tpu =0 and  m.jumlah_jenazah  >0   and m.deleted = 0 ${x})+  (SELECT COUNT(*) FROM makam_tambahan mt left join jenazah j on j.makam_id = mt.id and j.deleted = 0 left JOIN makam m on m.id = mt.makam_id  WHERE mt.jumlah_jenazah > 0 and j.id is not null AND mt.deleted = 0 ${x}) AS total;`
-  console.log(sql_isi);
-  connection.query(`SELECT COUNT(*) as total  FROM makam m left join master_makam mm on mm.id = m.master_makam_id WHERE mm.kategori_tpu =0 and  m.jumlah_jenazah  =0  and m.deleted = 0 ${x}`,async function (err, liang_kosong, fields) {
-    connection.query(sql_isi,async function (err, liang_isi, fields) {
+  // terisi / belum terisi mengikuti warna liang di peta, lihat hitungLiangPeta()
+  const jumlahLiang = await hitungLiangPeta(req.query)
+  const liang_kosong = [{ total: jumlahLiang.kosong }]
+  const liang_isi = [{ total: jumlahLiang.isi }]
       connection.query(`SELECT (SELECT COUNT(*)
       FROM permohonan p
       LEFT JOIN jenazah j ON j.permohonan_id = p.id
@@ -657,8 +687,6 @@ left join dokument d on d.jenazah_id = j.id and d.deleted = 0
               })
             })
           })
-        })
-      })
 })
 app.get('/api/permohonan', cek_login, async function (req, res) {
     let o = '';
@@ -1074,10 +1102,11 @@ ijin_perpanjangan_pemakaman_tumpang_khusus:ijin_perpanjangan_pemakaman_tumpang_k
 })
 
 app.use(`/update_status_permohonan`,cek_login,async function (req,res) {
-  // keterangan hasil verifikasi, wajib untuk revisi (1) / dibatalkan (3) supaya pemohon tahu alasannya
-  let keterangan_verifikasi = (req.body.keterangan_verifikasi || '').trim()
-  if ((req.body.status=='1' || req.body.status=='3') && !keterangan_verifikasi) {
-    return res.status(400).send(`<script>alert('Keterangan wajib diisi bila permohonan direvisi / dibatalkan.');history.back();</script>`)
+  // keterangan_verifikasi hanya untuk ditolak / dibatalkan (3), wajib supaya pemohon tahu alasannya;
+  // revisi (1) memakai catatan_revisi
+  let keterangan_verifikasi = req.body.status=='3' ? (req.body.keterangan_verifikasi || '').trim() : ''
+  if (req.body.status=='3' && !keterangan_verifikasi) {
+    return res.status(400).send(`<script>alert('Keterangan wajib diisi bila permohonan ditolak / dibatalkan.');history.back();</script>`)
   }
   let perpanjangan ={status:req.body.status, catatan_revisi:req.body.catatan_revisi, keterangan_verifikasi}
   let {jenazah_id ,perpanjangan_id,email_pemohon,dokument_id,makam_id ,tpu,pilihan_blok,pilihan_sub_blok} = req.body
@@ -1177,10 +1206,11 @@ app.use(`/update_status_permohonan`,cek_login,async function (req,res) {
   }
 })
 app.use(`/update_status`,cek_login,async function (req,res) {
-  // keterangan hasil verifikasi, wajib untuk revisi (1) / dibatalkan (3) supaya pemohon tahu alasannya
-  let keterangan_verifikasi = (req.body.keterangan_verifikasi || '').trim()
-  if ((req.body.status=='1' || req.body.status=='3') && !keterangan_verifikasi) {
-    return res.status(400).send(`<script>alert('Keterangan wajib diisi bila permohonan direvisi / dibatalkan.');history.back();</script>`)
+  // keterangan_verifikasi hanya untuk ditolak / dibatalkan (3), wajib supaya pemohon tahu alasannya;
+  // revisi (1) memakai catatan_revisi
+  let keterangan_verifikasi = req.body.status=='3' ? (req.body.keterangan_verifikasi || '').trim() : ''
+  if (req.body.status=='3' && !keterangan_verifikasi) {
+    return res.status(400).send(`<script>alert('Keterangan wajib diisi bila permohonan ditolak / dibatalkan.');history.back();</script>`)
   }
   let perpanjangan =req.body
   perpanjangan.keterangan_verifikasi = keterangan_verifikasi
@@ -1255,10 +1285,11 @@ app.use(`/update_status_khusus`,cek_login,async function (req,res) {
   let {perpanjangan_id,email_pemohon,hp,jns_pemakaman,status,dokument_id,tpu,pilihan_blok,pilihan_sub_blok,makam_id,perpanjangan_ke} =req.body
   console.log(req.body);
   
-  // keterangan hasil verifikasi, wajib untuk revisi (1) / dibatalkan (3) supaya pemohon tahu alasannya
-  let keterangan_verifikasi = (req.body.keterangan_verifikasi || '').trim()
-  if ((req.body.status=='1' || req.body.status=='3') && !keterangan_verifikasi) {
-    return res.status(400).send(`<script>alert('Keterangan wajib diisi bila permohonan direvisi / dibatalkan.');history.back();</script>`)
+  // keterangan_verifikasi hanya untuk ditolak / dibatalkan (3), wajib supaya pemohon tahu alasannya;
+  // revisi (1) memakai catatan_revisi
+  let keterangan_verifikasi = req.body.status=='3' ? (req.body.keterangan_verifikasi || '').trim() : ''
+  if (req.body.status=='3' && !keterangan_verifikasi) {
+    return res.status(400).send(`<script>alert('Keterangan wajib diisi bila permohonan ditolak / dibatalkan.');history.back();</script>`)
   }
   let perpanjangan = {status,perpanjangan_ke,keterangan_verifikasi}
   let id = await sql_enak.raw(` SELECT j.id  from jenazah j left join  permohonan p  on j.id = p.jenazah_id  LEFT JOIN dokument d on d.jenazah_id = j.id LEFT join makam m on m.id = j.makam_id LEFT JOIN perpanjangan p2 on p2.dokument_id = d.id and  p2.id = (SELECT p3.id  FROM perpanjangan p3 where p3.dokument_id = d.id ORDER by p3.id DESC  LIMIT 1)   WHERE p2.id = ${perpanjangan_id}   `)
@@ -1515,7 +1546,7 @@ app.get(`/getPermohonanBaru`,async function (req,res) {
     when p2.status  = 3  then 'Dibatalkan'
     when p2.status  = 4  then 'Telah di revisi user'
     END as status_permohonan
-    ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted   ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id ,m.id as makam_id, j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id`
+    ,DATE_FORMAT(p.inserted , '%d-%m-%Y') as inserted   ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id ,m.id as makam_id, j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id`
   }
   if (req.query.count) {
     a = ' count(*) as permohonan_baru'
@@ -1590,7 +1621,7 @@ app.get(`/getPermohonanLama`,async function (req,res) {
     when p2.status  = 3  then 'Dibatalkan'
     when p2.status  = 4  then 'Telah di revisi user'
     END as status_permohonan
-    ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted, DATE_FORMAT(p2.tanggal_berlaku_surat ,'%d-%m-%Y') as tanggal_berlaku_surat  ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id ,m.id as makam_id, j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id`
+    ,DATE_FORMAT(p.inserted , '%d-%m-%Y') as inserted, DATE_FORMAT(p2.tanggal_berlaku_surat ,'%d-%m-%Y') as tanggal_berlaku_surat  ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id ,m.id as makam_id, j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id`
   }
   if (req.query.count) {
     a = ' count(*) as permohonan_baru'

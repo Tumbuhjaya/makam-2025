@@ -254,7 +254,7 @@ router.get('/pemakaman_khusus', cek_login, async function (req, res) {
                 WHEN p2.status = 3 THEN 'Dibatalkan'
                 WHEN p2.status = 4 THEN 'Telah di revisi user'
             END as status_permohonan,
-            DATE_FORMAT(j.inserted, '%d-%m-%Y') as inserted,
+            DATE_FORMAT(p.inserted, '%d-%m-%Y') as inserted,
             DATE_FORMAT(j.tanggal_meninggal, '%d-%m-%Y') as tanggal_meninggal,
             DATE_FORMAT(j.tanggal_dimakamkan, '%d-%m-%Y') as tanggal_dimakamkan,
             p.id as permohonan_id,

@@ -78,14 +78,17 @@
   function escKeterangan(v) {
     return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   }
-  // form verifikasi di kartu dashboard: keterangan wajib bila Revisi (1) / Dibatalkan (3)
+  // form verifikasi di kartu dashboard: keterangan hanya untuk Dibatalkan (3) & wajib diisi
   $(document).on('submit', 'form', function (e) {
     let ket = $(this).find('[name=keterangan_verifikasi]')
     let status = $(this).find('select[name=status]').val()
-    if (ket.length && (status == '1' || status == '3') && !$.trim(ket.val())) {
+    if (ket.length && status == '3' && !$.trim(ket.val())) {
       e.preventDefault()
-      alert('Keterangan wajib diisi bila permohonan direvisi / dibatalkan.')
+      alert('Keterangan wajib diisi bila permohonan dibatalkan.')
     }
+  })
+  $(document).on('change', 'form select[name=status]', function () {
+    $(this).closest('form').find('.konten-keterangan-verifikasi').toggle($(this).val() == '3')
   })
     $(".konten-revisi").hide();
 
@@ -250,9 +253,9 @@
                                                     <label for="">Catatan Revisi</label>
                                                     <textarea name="catatan_revisi" id="" cols="30" rows="10" class="form-control" placeholder=" ">${item.catatan_revisi}</textarea>
                                                 </div>
-                                                <div class="form-group">
+                                                <div class="form-group konten-keterangan-verifikasi" style="${item.status == 3 ? '' : 'display: none;'}">
                                                     <label for="">Keterangan</label>
-                                                    <textarea name="keterangan_verifikasi" rows="3" class="form-control" placeholder="Wajib diisi bila Revisi atau Dibatalkan">${escKeterangan(item.keterangan_verifikasi)}</textarea>
+                                                    <textarea name="keterangan_verifikasi" rows="3" class="form-control" placeholder="Wajib diisi bila Dibatalkan">${escKeterangan(item.keterangan_verifikasi)}</textarea>
                                                 </div>
                                                 <div class="form-group">
                                                     <button type="submit" class="btn btn-primary btn-block">Simpan</button>
@@ -368,7 +371,7 @@
                                                         
                                                     </select>
                                                 </div>
-                                                <div class="form-group">
+                                                <div class="form-group konten-keterangan-verifikasi" style="${item.status == 3 ? '' : 'display: none;'}">
                                                     <label for="">Keterangan</label>
                                                     <textarea name="keterangan_verifikasi" rows="3" class="form-control" placeholder="Keterangan hasil verifikasi">${escKeterangan(item.keterangan_verifikasi)}</textarea>
                                                 </div>

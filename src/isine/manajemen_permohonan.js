@@ -134,7 +134,7 @@ router.get('/pemakaman', cek_login,async function(req, res) {
   when p2.status  = 3  then 'Dibatalkan'
   when p2.status  = 4  then 'Telah di revisi user'
   END as status_permohonan
-  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id ,m.id as makam_id, j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id 
+  ,DATE_FORMAT(p.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id ,m.id as makam_id, j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id 
   from  jenazah j  
   left join permohonan p on j.id = p.jenazah_id   and p.deleted = 0
   LEFT JOIN dokument d on d.jenazah_id = j.id  and d.deleted = 0
@@ -175,7 +175,7 @@ router.get('/pemakaman_special', cek_login,async function(req, res) {
   when p2.status  = 3  then 'Dibatalkan'
   when p2.status  = 4  then 'Telah di revisi user'
   END as status_permohonan
-  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id ,m.id as makam_id, j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id 
+  ,DATE_FORMAT(p.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id ,m.id as makam_id, j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id 
   from  jenazah j  
   left join permohonan p on j.id = p.jenazah_id   and p.deleted = 0
   LEFT JOIN dokument d on d.jenazah_id = j.id  and d.deleted = 0
@@ -310,7 +310,7 @@ router.get('/makam_tumpang', cek_login,async function(req, res) {
   when p2.status  = 3  then 'Dibatalkan'
   when p2.status  = 4  then 'Telah di revisi user'
   END as status_permohonan
-  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id ,m.id as makam_id, j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id 
+  ,DATE_FORMAT(p.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id ,m.id as makam_id, j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id 
   from  jenazah j  
   left join permohonan p on j.id = p.jenazah_id  
 
@@ -349,10 +349,11 @@ router.post(`/submit_verifikasi`,upload.fields([{name:'foto_ktp_pemohon',maxCoun
   const perpanjangan = {}
   const log={}
   const makam = {}
-  // keterangan hasil verifikasi, wajib untuk revisi (1) / dibatalkan (3) supaya pemohon tahu alasannya
-  let keterangan_verifikasi = (req.body.keterangan_verifikasi || '').trim()
-  if ((req.body.verifikasi=='1' || req.body.verifikasi=='3') && !keterangan_verifikasi) {
-    return res.send(`<script>alert('Keterangan hasil verifikasi wajib diisi bila permohonan direvisi / dibatalkan.');history.back();</script>`)
+  // keterangan_verifikasi hanya untuk ditolak / dibatalkan (3), wajib supaya pemohon tahu alasannya;
+  // revisi (1) memakai catatan_revisi
+  let keterangan_verifikasi = req.body.verifikasi=='3' ? (req.body.keterangan_verifikasi || '').trim() : ''
+  if (req.body.verifikasi=='3' && !keterangan_verifikasi) {
+    return res.send(`<script>alert('Keterangan wajib diisi bila permohonan ditolak / dibatalkan.');history.back();</script>`)
   }
   dokument["id"] = req.body.dokument_id;  
   dokument.keterangan = req.body.keterangan

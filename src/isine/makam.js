@@ -139,7 +139,7 @@ router.get('/list_makam_special',cek_login,async function(req, res) {
   when p2.status  = 3  then 'Dibatalkan'
   when p2.status  = 4  then 'Telah di revisi user'
   END as status_permohonan
-  ,DATE_FORMAT(j.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id ,m.id as makam_id, j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id 
+  ,DATE_FORMAT(p.inserted , '%d-%m-%Y') as inserted ,DATE_FORMAT(j.tanggal_meninggal  , '%d-%m-%Y') as tanggal_meninggal,DATE_FORMAT(j.tanggal_dimakamkan  , '%d-%m-%Y') as tanggal_dimakamkan,p.id as permohonan_id ,m.id as makam_id, j.id as jenazah_id , d.id as dokument_id,p2.id as perpanjangan_id 
   from  jenazah j  
   left join permohonan p on j.id = p.jenazah_id  and p.deleted =0
   LEFT JOIN dokument d on d.jenazah_id = j.id and d.deleted =0
