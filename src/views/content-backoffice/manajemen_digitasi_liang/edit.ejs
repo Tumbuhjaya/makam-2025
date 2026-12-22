@@ -233,8 +233,47 @@
     </div>
   </div>
 
+<!-- Modal Reset Liang -->
+<div class="modal fade" id="modalResetLiang" tabindex="-1" role="dialog" aria-labelledby="modalResetLiangLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                <h4 class="modal-title" id="modalResetLiangLabel">Reset Liang</h4>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="reset_liang_id">
+                <div class="form-group">
+                    <label for="reset_liang_keterangan">Keterangan</label>
+                    <textarea class="form-control" id="reset_liang_keterangan" rows="4" placeholder="Masukkan keterangan reset liang"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default btn-embossed" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-danger btn-embossed" onclick="konfirmasi_reset_liang()">Reset Sekarang</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <% include ../../template-backoffice/footer.ejs %>
 <script type="text/javascript">
+    // ===== Reset Liang (tampilan saja, belum terhubung ke backend) =====
+    // Modal dibuka lewat data-toggle="modal" (ditangani Bootstrap 3),
+    // karena $.fn.modal di halaman ini tertimpa Bootstrap 5 dari footer.
+    function buka_modal_reset_liang(id) {
+        $('#reset_liang_id').val(id);
+        $('#reset_liang_keterangan').val('');
+    }
+
+    function konfirmasi_reset_liang() {
+        var yakin = confirm('Anda yakin akan mereset liang tersebut? Reset liang akan mengubah liang terisi menjadi liang kosong, dan akan menghapus data jenazah yang ada di liang tersebut');
+        if (yakin) {
+            // TODO: panggil endpoint reset liang di sini
+            $('#modalResetLiang [data-dismiss="modal"]').first().trigger('click');
+        }
+    }
+
     $('#jenazah_id').change(async function () {
         if ($('#jenazah_id').val()=='') {
             $('.text_nama_jenazah').show()
@@ -1444,6 +1483,7 @@ var drawControl = new L.Control.Draw(options);
                      popupContentt += '<tr><td>Keterangan</td><td>:</td><td>'+layer.feature.properties.keterangan+'</td></tr>';
                      popupContentt += '<tr><td>Sub Blok</td><td>:</td><td>'+layer.feature.properties.sub_blok+'</td></tr>';
                     popupContentt += '<tr><td>reset</td><td>:</td><td><span class="btn-primary" onclick="reset_makam('+layer.feature.properties.id+')">Reset</span></td></tr>';
+                    popupContentt += '<tr><td>Reset Liang</td><td>:</td><td><button type="button" class="btn-dark btn-sm btn-embossed" data-toggle="modal" data-target="#modalResetLiang" onclick="buka_modal_reset_liang(\''+layer.feature.properties.id+'\')">Reset</button></td></tr>';
                      popupContentt += '</table>';
                     // popupContentt+='</br> Alamat:'+layer.feature.properties.alamat;
                     // popupContentt+='</br> No telp:'+layer.feature.properties.no_tlpn;
