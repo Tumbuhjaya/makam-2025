@@ -13,6 +13,7 @@
 
     <link href="/stylesheets/template/css/bootstrap.min.css" rel="stylesheet">
     <link href="/stylesheets/template/css/style.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="/stylesheets/template/font-awesome/css/font-awesome.min.css" rel="stylesheet" type="text/css">
 
     <!-- Plugin This Page --> 
@@ -170,88 +171,6 @@
 	transform: translate3d(-100%, 0, 0);
   }
 
-  /* Styling Dasar Card */
-    .tpu-card {
-        background: #ffffff;
-        border-radius: 12px;
-        padding: 15px;
-        display: flex;
-        align-items: center;
-        border: 1px solid #eee;
-        cursor: pointer;
-        
-        /* Transisi halus saat mouse masuk & keluar */
-        transition: all 0.3s ease-in-out;
-        
-        /* Bayangan standar (soft shadow) */
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
-    }
-
-    /* --- EFEK HOVER DIMULAI DI SINI --- */
-    .tpu-card:hover {
-        /* 1. Mengangkat card sedikit ke atas */
-        transform: translateY(-8px) scale(1.02);
-        
-        /* 2. Membuat bayangan lebih tegas & dalam */
-        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
-        
-        /* 3. Mengubah warna border agar lebih fokus */
-        border-color: #007bff; 
-    }
-
-    /* Efek opsional: Mengubah warna Judul saat card di-hover */
-    .tpu-card:hover h3 {
-        color: #007bff;
-        transition: color 0.3s ease;
-    }
-
-    /* Efek saat diklik (active state) */
-    .tpu-card:active {
-        transform: translateY(-2px) scale(1.0);
-        box-shadow: 0 5px 10px rgba(0, 0, 0, 0.1);
-    }
-
-    .menu-card {
-        background: #ffffff;
-        border-radius: 12px;
-        /* padding: 20px; */
-        display: flex;
-        align-items: center;
-        border: 1px solid #eee;
-        cursor: pointer;
-        
-        /* Transisi halus saat mouse masuk & keluar */
-        transition: all 0.3s ease-in-out;
-        
-        /* Bayangan standar (soft shadow) */
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
-    }
-
-    /* --- EFEK HOVER MENU DIMULAI DI SINI --- */
-
-    .menu-card:hover {
-        /* 1. Mengangkat card sedikit ke atas */
-        transform: translateY(-8px) scale(1.02);
-        
-        /* 2. Membuat bayangan lebih tegas & dalam */
-        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
-        
-        /* 3. Mengubah warna border agar lebih fokus */
-        border-color: #007bff; 
-    }
-
-    /* Efek opsional: Mengubah warna Judul saat card di-hover */
-    .menu-card:hover h3 {
-        color: #007bff;
-        transition: color 0.3s ease;
-    }
-
-    /* Efek saat diklik (active state) */
-    .menu-card:active {
-        transform: translateY(-2px) scale(1.0);
-        box-shadow: 0 5px 10px rgba(0, 0, 0, 0.1);
-    }
-
     .login-pemohon-card { display: block; position: relative; overflow: hidden; text-decoration: none !important; border-radius: 16px; padding: 18px 22px; background: linear-gradient(135deg, #1e60b8 0%, #3b8beb 60%, #5fb0ff 100%); box-shadow: 0 6px 18px rgba(30, 96, 184, 0.30); font-family: 'Mukta', sans-serif; transition: transform .25s ease, box-shadow .25s ease; }
     .login-pemohon-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(30, 96, 184, 0.40); }
     .login-pemohon-card::before, .login-pemohon-card::after { content: ""; position: absolute; border-radius: 50%; background: rgba(255, 255, 255, 0.10); }
@@ -263,6 +182,216 @@
     .login-pemohon-card .lp-icon i { color: #fff; font-size: 26px; }
     .login-pemohon-card .lp-title { margin: 0; color: #fff; font-size: 19px; font-weight: 800; letter-spacing: .5px; }
     .login-pemohon-card .lp-desc { margin: 2px 0 0; color: rgba(255, 255, 255, 0.88); font-size: 14px; line-height: 1.4; }
+
+    .font-jakarta { font-family: 'Plus Jakarta Sans', 'Mukta', sans-serif; }
+
+    /* ===== Modal Pilih Lokasi TPU ===== */
+    #modalPilihTpu {
+        --tpu-biru: #1E60B8;
+        --tpu-biru-muda: #5FB0FF;
+        --tpu-tinta: #1B2A3A;
+        --tpu-redup: #5B6B7D;
+        --tpu-latar: #F4F7FB;
+        --tpu-garis: #DCE3EC;
+        --tpu-font: 'Plus Jakarta Sans', 'Mukta', sans-serif;
+    }
+    .tpu-pilih-modal { border: none; border-radius: 16px; overflow: hidden; color: var(--tpu-tinta); }
+    .tpu-pilih-header { border-bottom: 1px solid var(--tpu-garis); padding: 22px 24px 18px; align-items: flex-start; }
+    .tpu-pilih-header .modal-title { font-family: var(--tpu-font); font-weight: 700; font-size: 21px; letter-spacing: -0.01em; line-height: 1.25; margin: 0; }
+    .tpu-pilih-subtitle { margin: 4px 0 0; font-size: 15px; color: var(--tpu-redup); }
+    .tpu-pilih-header .close { margin-top: -6px; font-size: 26px; color: var(--tpu-redup); opacity: 1; text-shadow: none; border-radius: 8px; transition: color .2s ease, background-color .2s ease; }
+    .tpu-pilih-header .close:hover, .tpu-pilih-header .close:focus { color: var(--tpu-tinta); background-color: var(--tpu-latar); outline: none; }
+    .tpu-pilih-modal .modal-body { padding: 18px 24px 24px; background: var(--tpu-latar); }
+
+    .tpu-pilih-search { position: relative; margin-bottom: 16px; }
+    .tpu-pilih-search .fa { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--tpu-redup); pointer-events: none; transition: color .2s ease; }
+    .tpu-pilih-search .form-control { height: 46px; padding-left: 42px; border-radius: 12px; border: 1px solid var(--tpu-garis); background: #fff; font-family: var(--tpu-font); font-size: 15px; color: var(--tpu-tinta); transition: border-color .2s ease, box-shadow .2s ease; }
+    .tpu-pilih-search .form-control::placeholder { color: #8A97A6; }
+    .tpu-pilih-search .form-control:focus { border-color: var(--tpu-biru); box-shadow: 0 0 0 4px rgba(30, 96, 184, .14); }
+    .tpu-pilih-search:focus-within .fa { color: var(--tpu-biru); }
+
+    .tpu-pilih-grid { margin-left: -6px; margin-right: -6px; }
+    .tpu-pilih-col { padding: 6px; }
+
+    /* Satu momen masuk saat modal dibuka */
+    #modalPilihTpu.show .tpu-pilih-col { animation: tpuMasuk .38s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 25ms); }
+
+    .tpu-pilih-item {
+        display: flex; align-items: center; gap: 12px; height: 100%;
+        padding: 12px 14px 12px 12px; border-radius: 12px;
+        background: #fff; border: 1px solid var(--tpu-garis);
+        color: var(--tpu-tinta); text-decoration: none;
+        transition: transform .25s cubic-bezier(.2, .8, .2, 1), border-color .25s ease, box-shadow .25s ease, background .25s ease;
+    }
+    .tpu-pilih-huruf {
+        flex: 0 0 40px; width: 40px; height: 40px; border-radius: 9px;
+        display: flex; align-items: center; justify-content: center;
+        font-family: var(--tpu-font); font-size: 19px; font-weight: 800; line-height: 1; color: #fff;
+        background: linear-gradient(135deg, var(--tpu-biru) 0%, #3B8BEB 50%, var(--tpu-biru-muda) 100%);
+        background-size: 180% 180%; background-position: 0% 0%;
+        box-shadow: 0 3px 8px rgba(30, 96, 184, .25);
+        transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), background-position .4s ease, box-shadow .3s ease;
+    }
+    .tpu-pilih-teks { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .tpu-pilih-nama { font-family: var(--tpu-font); font-size: 15px; font-weight: 600; line-height: 1.3; transition: color .25s ease; }
+    .tpu-pilih-alamat { margin-top: 2px; font-size: 13px; line-height: 1.35; color: var(--tpu-redup); }
+    .tpu-pilih-alamat:empty { display: none; }
+    .tpu-pilih-arrow { font-size: 18px; color: var(--tpu-biru); opacity: 0; transform: translateX(-6px); transition: opacity .25s ease, transform .25s ease; }
+
+    .tpu-pilih-item:hover, .tpu-pilih-item:focus {
+        text-decoration: none; color: var(--tpu-tinta);
+        border-color: var(--tpu-biru); transform: translateY(-2px);
+        background: linear-gradient(135deg, #FFFFFF 40%, #EAF3FF 100%);
+        box-shadow: 0 10px 22px rgba(30, 96, 184, .16);
+    }
+    .tpu-pilih-item:hover .tpu-pilih-huruf, .tpu-pilih-item:focus .tpu-pilih-huruf { transform: scale(1.08); background-position: 100% 100%; box-shadow: 0 6px 14px rgba(30, 96, 184, .35); }
+    .tpu-pilih-item:hover .tpu-pilih-nama, .tpu-pilih-item:focus .tpu-pilih-nama { color: var(--tpu-biru); }
+    .tpu-pilih-item:hover .tpu-pilih-arrow, .tpu-pilih-item:focus .tpu-pilih-arrow { opacity: 1; transform: translateX(0); }
+    .tpu-pilih-item:focus { outline: none; }
+    .tpu-pilih-item:focus-visible { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--tpu-biru), 0 10px 22px rgba(30, 96, 184, .16); }
+    .tpu-pilih-item:active { transform: translateY(0) scale(.98); box-shadow: 0 4px 10px rgba(30, 96, 184, .14); }
+
+    .tpu-pilih-kosong { margin: 18px 0 4px; text-align: center; font-size: 15px; color: var(--tpu-redup); }
+
+    @keyframes tpuMasuk { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+    @media (max-width: 575.98px) {
+        .tpu-pilih-header { padding: 18px 18px 14px; }
+        .tpu-pilih-modal .modal-body { padding: 14px 18px 18px; }
+        .tpu-pilih-item { gap: 10px; padding: 10px; }
+        .tpu-pilih-huruf { flex-basis: 34px; width: 34px; height: 34px; font-size: 16px; }
+        .tpu-pilih-nama { font-size: 14px; }
+        .tpu-pilih-alamat { font-size: 12px; }
+        .tpu-pilih-arrow { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        #modalPilihTpu.show .tpu-pilih-col { animation: none; }
+        .tpu-pilih-item, .tpu-pilih-huruf, .tpu-pilih-arrow { transition: none; }
+        .tpu-pilih-item:hover, .tpu-pilih-item:focus, .tpu-pilih-item:hover .tpu-pilih-huruf, .tpu-pilih-item:focus .tpu-pilih-huruf { transform: none; }
+    }
+
+    /* ===== Sidebar: latar gradasi lembut ===== */
+    .sb-panel {
+        background-color: #F5F8FC;
+        background-image:
+            radial-gradient(circle at 100% 0%, rgba(95, 176, 255, .20) 0%, rgba(95, 176, 255, 0) 45%),
+            radial-gradient(circle at 0% 100%, rgba(31, 143, 163, .10) 0%, rgba(31, 143, 163, 0) 50%),
+            linear-gradient(180deg, #EAF2FD 0%, #F5F8FC 45%, #F4F8F8 100%);
+    }
+
+    /* ===== Sidebar: Permohonan & Ringkasan ===== */
+    .sb-section {
+        --sb-biru: #1E60B8;
+        --sb-biru-muda: #CFE0F5;
+        --sb-hijau: #2E8B6E;
+        --sb-oranye: #D08A2E;
+        --sb-tinta: #1B2A3A;
+        --sb-redup: #5B6B7D;
+        --sb-garis: #DCE3EC;
+        --sb-font: 'Plus Jakarta Sans', 'Mukta', sans-serif;
+        color: var(--sb-tinta);
+    }
+    .sb-judul { margin: 0 0 12px; font-family: var(--sb-font); font-size: 17px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; color: var(--sb-tinta); }
+
+    /* Tombol aksi */
+    .sb-aksi-list { display: flex; flex-direction: column; gap: 10px; }
+    .sb-aksi {
+        display: flex; align-items: center; gap: 14px; width: 100%;
+        padding: 12px 16px 12px 12px; border-radius: 14px; text-align: left;
+        background: #fff; border: 1px solid var(--sb-garis); color: var(--sb-tinta); cursor: pointer;
+        box-shadow: 0 1px 2px rgba(27, 42, 58, .05);
+        transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease, background-color .2s ease;
+    }
+    .sb-aksi-img { flex: 0 0 56px; width: 56px; height: 56px; border-radius: 12px; background: #F4F7FB; display: flex; align-items: center; justify-content: center; }
+    .sb-aksi-img img { max-width: 44px; max-height: 44px; }
+    .sb-aksi-teks { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .sb-aksi-nama { font-family: var(--sb-font); font-size: 16px; font-weight: 700; line-height: 1.3; }
+    .sb-aksi-desc { margin-top: 2px; font-size: 14px; line-height: 1.35; color: var(--sb-redup); }
+    .sb-aksi-arrow { font-size: 20px; color: var(--sb-redup); transition: transform .2s ease, color .2s ease; }
+
+    .sb-aksi:hover, .sb-aksi:focus { border-color: var(--sb-biru); transform: translateY(-2px); box-shadow: 0 8px 18px rgba(30, 96, 184, .14); outline: none; }
+    .sb-aksi:hover .sb-aksi-arrow, .sb-aksi:focus .sb-aksi-arrow { color: var(--sb-biru); transform: translateX(3px); }
+    .sb-aksi:focus-visible { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--sb-biru), 0 8px 18px rgba(30, 96, 184, .14); }
+    .sb-aksi:active { transform: translateY(0) scale(.99); }
+
+    .sb-aksi--utama { background: var(--sb-biru); border-color: var(--sb-biru); color: #fff; box-shadow: 0 4px 12px rgba(30, 96, 184, .28); }
+    .sb-aksi--utama .sb-aksi-img { background: #fff; }
+    .sb-aksi--utama .sb-aksi-desc { color: rgba(255, 255, 255, .82); }
+    .sb-aksi--utama .sb-aksi-arrow { color: rgba(255, 255, 255, .8); }
+    .sb-aksi--utama:hover, .sb-aksi--utama:focus { background: #19529E; border-color: #19529E; box-shadow: 0 10px 22px rgba(30, 96, 184, .34); }
+    .sb-aksi--utama:hover .sb-aksi-arrow, .sb-aksi--utama:focus .sb-aksi-arrow { color: #fff; }
+
+    /* Ringkasan informasi */
+    .sb-kartu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .sb-kartu {
+        --aksen: #1E60B8; --aksen-lembut: #E8F0FB;
+        position: relative; overflow: hidden; isolation: isolate;
+        display: flex; flex-direction: column; align-items: flex-start;
+        padding: 14px 14px 16px; border-radius: 16px;
+        background: linear-gradient(160deg, #FFFFFF 55%, var(--aksen-lembut) 100%);
+        border: 1px solid var(--sb-garis);
+        box-shadow: 0 1px 2px rgba(27, 42, 58, .04);
+        transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+    }
+    /* Lingkaran dekoratif di pojok kanan bawah */
+    .sb-kartu::after {
+        content: ""; position: absolute; z-index: -1; right: -34px; bottom: -34px;
+        width: 110px; height: 110px; border-radius: 50%;
+        border: 18px solid var(--aksen); opacity: .07;
+        transition: transform .4s ease, opacity .4s ease;
+    }
+    .sb-kartu--biru   { --aksen: #1E60B8; --aksen-lembut: #E8F0FB; }
+    .sb-kartu--tosca  { --aksen: #1F8FA3; --aksen-lembut: #E3F4F6; }
+    .sb-kartu--hijau  { --aksen: #2E8B6E; --aksen-lembut: #E4F3EE; }
+    .sb-kartu--oranye { --aksen: #C47A1F; --aksen-lembut: #FBF0E2; }
+
+    .sb-kartu-img {
+        flex: 0 0 48px; width: 48px; height: 48px; border-radius: 14px; margin-bottom: 14px;
+        display: flex; align-items: center; justify-content: center;
+        background: #fff; box-shadow: 0 0 0 1px var(--aksen-lembut), 0 4px 10px rgba(27, 42, 58, .08);
+        transition: transform .3s cubic-bezier(.34, 1.56, .64, 1);
+    }
+    .sb-kartu-img img { max-width: 34px; max-height: 34px; }
+    .sb-kartu-angka { font-family: var(--sb-font); font-size: 28px; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; color: var(--sb-tinta); font-variant-numeric: tabular-nums; }
+    .sb-kartu-label { margin-top: 6px; font-size: 14px; line-height: 1.35; color: var(--sb-redup); }
+
+    .sb-kartu:hover { transform: translateY(-3px); border-color: var(--aksen); box-shadow: 0 12px 24px rgba(27, 42, 58, .10); }
+    .sb-kartu:hover .sb-kartu-img { transform: scale(1.08); }
+    .sb-kartu:hover::after { transform: scale(1.15); opacity: .12; }
+
+    /* Luas makam: panel biru selebar penuh */
+    .sb-kartu--luas {
+        grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 14px;
+        padding: 18px; border: none; color: #fff;
+        background: linear-gradient(120deg, #17498C 0%, #1E60B8 45%, #3B8BEB 100%);
+        box-shadow: 0 8px 20px rgba(30, 96, 184, .28);
+    }
+    .sb-kartu--luas::after { border-color: #fff; opacity: .10; width: 150px; height: 150px; right: -40px; bottom: -60px; }
+    .sb-kartu--luas::before {
+        content: ""; position: absolute; z-index: -1; right: 70px; top: -50px;
+        width: 90px; height: 90px; border-radius: 50%; background: #fff; opacity: .06;
+    }
+    .sb-kartu--luas .sb-kartu-img {
+        flex: 0 0 56px; width: 56px; height: 56px; margin-bottom: 0; font-size: 24px; color: #fff;
+        background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28);
+    }
+    .sb-kartu-teks { display: flex; flex-direction: column; }
+    .sb-kartu--luas .sb-kartu-label { order: -1; margin: 0 0 2px; color: rgba(255, 255, 255, .8); }
+    .sb-kartu--luas .sb-kartu-angka { font-size: 30px; color: #fff; }
+    .sb-kartu-satuan { font-size: 15px; font-weight: 600; letter-spacing: 0; opacity: .8; }
+    .sb-kartu--luas:hover { border-color: transparent; box-shadow: 0 14px 28px rgba(30, 96, 184, .36); }
+    .sb-kartu--luas:hover::after { opacity: .14; }
+
+    /* Sorotan singkat saat angka diperbarui */
+    .sb-kartu--baru:not(.sb-kartu--luas) { animation: sbSorot 1.2s ease; }
+    @keyframes sbSorot { 0% { border-color: var(--aksen); box-shadow: 0 0 0 4px var(--aksen-lembut); } 100% { box-shadow: 0 1px 2px rgba(27, 42, 58, .04); } }
+
+    @media (prefers-reduced-motion: reduce) {
+        .sb-aksi, .sb-aksi-arrow, .sb-kartu, .sb-kartu-img, .sb-kartu::after { transition: none; }
+        .sb-aksi:hover, .sb-aksi:focus, .sb-aksi:active, .sb-kartu:hover, .sb-kartu:hover .sb-kartu-img, .sb-kartu:hover::after { transform: none; }
+        .sb-kartu--baru:not(.sb-kartu--luas) { animation: none; }
+    }
     </style>
 </head>
 
@@ -270,15 +399,15 @@
     <section>
         <div class="container-fluid">
             <div class="row">
-                <div class="col-xs-12 col-sm-12 col-md-12 col-lg-4 col-xl-4 pl-0 pr-0 d-none d-sm-none d-md-block d-lg-block d-xl-block">
-                    <div style="width: 100%;height:100vh;background-color: whitesmoke;padding: 15px;overflow-x: scroll;">
+                <div class="col-xs-12 col-sm-12 col-md-12 col-lg-3 col-xl-3 pl-0 pr-0 d-none d-sm-none d-md-block d-lg-block d-xl-block">
+                    <div class="sb-panel" style="width: 100%;height:100vh;padding: 15px;overflow-x: scroll;overflow-y: scroll;">
                         <div class="row">
                             <div class="col-lg-12 col-xl-12">
                                 <div style="width: 100%;display:flex">
                                     <img src="/images/template/logo kota semarang.png" alt="" style="height: 70px;">
                                     <div style="display: flex;justify-content:center;align-items:flex-start;height:70px;background-color: ;flex-direction: column;margin-left: 10px;">
-                                        <h5 class="m-0"><strong>PEMERINTAH KOTA SEMARANG</strong></h5>
-                                        <h6 class="m-0">DINAS PERUMAHAN DAN KAWASAN PERMUKIMAN</h6>
+                                        <h6 class="m-0 font-jakarta" style="font-size:14px;font-weight:bold"><strong>PEMERINTAH KOTA SEMARANG</strong></h6>
+                                        <h6 class="m-0 font-jakarta">DINAS PERUMAHAN DAN KAWASAN PERMUKIMAN</h6>
                                     </div>
                                 </div>
                             </div>
@@ -318,32 +447,25 @@
 
                         <div class="row">
                             <div class="col-lg-12 col-xl-12">
-                                <h5 class="m-0 text-center"><strong>PERMOHONAN & PERPANJANGAN IJIN</strong></h5>
-                            </div>
-                            <div class="col-lg-12 col-xl-12 mt-3">
-                                <div style="width: 100%;display:flex;justify-content:space-around;align-items:center">
-                                    <!-- <a href="/pilihan_permohonan" style="text-decoration: none;color: #333;"> -->
-                                        <span class="menu-card">
-                                            <div data-toggle="modal" data-target="#modalPilihTpu" style="width: 160px;height: 280px;background-color: ;display: flex;justify-content: center;align-items: center;flex-direction: column;border-radius: 10px;padding: 0 10px;" class="shadow ">
-                                                <img src="/images/template/permohonan.png" alt="" style="height:120px">
-                                                
-                                                <h5 class="mt-2 mb-0 text-center" style="font-size: 18px;"><strong>PERMOHONAN</strong></h5>
-                                                <h5 class="mt-0 mb-0 text-center" style="font-size: 18px;"><strong>IJIN</strong></h5>
-                                                <h6 class="mt-1 mb-0 text-center pl-1 pr-1" style="font-size: 14px;">Pemakaman Jenazah / Pemakaman Tumpang </h6>
-                                            </div>
-                                        </span>
-                                    <!-- </a> -->
-                                    
-                                    <span class="menu-card" data-toggle="modal" data-target="#exampleModal" style="cursor: pointer;">
-                                        <div style="width: 160px;height: 280px;background-color: ;display: flex;justify-content: center;align-items: center;flex-direction: column;border-radius:10px;padding: 0 10px;" class="shadow">
-                                            <img src="/images/template/perpanjangan.png" alt="" style="height:120px">
-                                            
-                                            <h5 class="mt-2 mb-0 text-center" style="font-size: 18px;"><strong>PERPANJANGAN IJIN</strong></h5>
-                                            <!-- <h6 class="mt-1 mb-0 text-center pl-2 pr-2" style="font-size: 14px;"> Pemakaman Jenazah / Makam Tumpang / Pesan Tempat Makam </h6> -->
-                                            <h6 class="mt-1 mb-0 text-center pl-2 pr-2" style="font-size: 14px;"> Pemakaman Jenazah / Makam Tumpang </h6>
-
-                                        </div>
-                                    </span>
+                                <section class="sb-section" aria-labelledby="sbJudulPermohonan">
+                                    <h2 class="sb-judul text-center" id="sbJudulPermohonan">Permohonan &amp; perpanjangan ijin</h2>
+                                    <div class="sb-aksi-list">
+                                        <button type="button" class="sb-aksi sb-aksi--utama" data-toggle="modal" data-target="#modalPilihTpu">
+                                            <span class="sb-aksi-img"><img src="/images/template/permohonan.png" alt=""></span>
+                                            <span class="sb-aksi-teks">
+                                                <span class="sb-aksi-nama">Permohonan ijin</span>
+                                                <span class="sb-aksi-desc">Pemakaman jenazah / pemakaman tumpang</span>
+                                            </span>
+                                            <i class="fa fa-angle-right sb-aksi-arrow" aria-hidden="true"></i>
+                                        </button>
+                                        <button type="button" class="sb-aksi" data-toggle="modal" data-target="#exampleModal">
+                                            <span class="sb-aksi-img"><img src="/images/template/perpanjangan.png" alt=""></span>
+                                            <span class="sb-aksi-teks">
+                                                <span class="sb-aksi-nama">Perpanjangan ijin</span>
+                                                <span class="sb-aksi-desc">Pemakaman jenazah / makam tumpang</span>
+                                            </span>
+                                            <i class="fa fa-angle-right sb-aksi-arrow" aria-hidden="true"></i>
+                                        </button>
                                        <!-- <span data-toggle="modal" data-target="#exampleModalKhusus" style="cursor: pointer;">
                                         <div style="width: 160px;height: 280px;background-color: ;display: flex;justify-content: center;align-items: center;flex-direction: column;border-radius:10px;padding: 0 10px;" class="shadow">
                                             <img src="/images/template/perpanjangan.png" alt="" style="height:120px">
@@ -353,7 +475,8 @@
 
                                         </div>
                                     </span> -->
-                                </div>
+                                    </div>
+                                </section>
                             </div>
                         </div>
 
@@ -387,69 +510,100 @@
 
                         <div class="row">
                             <div class="col-lg-12 col-xl-12">
-                                <h5 class="m-0 text-center"><strong>RINGKASAN INFORMASI</strong></h5>
-                            </div>
-                            <div class="col-lg-12 col-xl-12 mt-3">
-                                <div style="width: 100%;display:flex;justify-content:space-around;align-items:center">
-                                    <div style="width: 160px;height: 240px;background-color: ;display: flex;justify-content: center;align-items: center;flex-direction: column;border-radius: 10px;" class="shadow">
-                                        <img src="/images/template/terisi.png" alt="" style="height: 120px;">
-                                        <!-- <h4 class="mt-2 mb-0 text-center">00</h4> -->
-                                        <h4 class="mt-2 mb-0 text-center" id="liang_isi"><%= liang_isi[0].total%></h4>
-                                        <h5 class="mt-0 mb-0 text-center" style="font-size: 18px;font-weight: bold;">JUMLAH LIANG</h5>
-                                        <h5 class="mt-0 mb-0 text-center" style="font-size: 18px;font-weight: bold;">TERISI</h5>
+                                <section class="sb-section" aria-labelledby="sbJudulRingkasan">
+                                    <h2 class="sb-judul text-center" id="sbJudulRingkasan">Ringkasan informasi</h2>
+                                    <div class="sb-kartu-grid">
+                                        <div class="sb-kartu sb-kartu--biru">
+                                            <span class="sb-kartu-img"><img src="/images/template/terisi.png" alt=""></span>
+                                            <span class="sb-kartu-angka" data-tampil="liang_isi"><%= liang_isi[0].total%></span>
+                                            <span class="sb-kartu-label">Liang terisi</span>
+                                            <span class="sb-sumber" id="liang_isi" hidden><%= liang_isi[0].total%></span>
+                                        </div>
+                                        <div class="sb-kartu sb-kartu--tosca">
+                                            <span class="sb-kartu-img"><img src="/images/template/belum_terisi.png" alt=""></span>
+                                            <span class="sb-kartu-angka" data-tampil="liang_kosong"><%= liang_kosong[0].total%></span>
+                                            <span class="sb-kartu-label">Liang belum terisi</span>
+                                            <span class="sb-sumber" id="liang_kosong" hidden><%= liang_kosong[0].total%></span>
+                                        </div>
+                                        <div class="sb-kartu sb-kartu--hijau">
+                                            <span class="sb-kartu-img"><img src="/images/template/masa_ijin_berlaku.png" alt=""></span>
+                                            <span class="sb-kartu-angka" data-tampil="liang_berlaku"><%= liang_berlaku%></span>
+                                            <span class="sb-kartu-label">Liang dengan ijin masih berlaku</span>
+                                            <span class="sb-sumber" id="liang_berlaku" hidden><%= liang_berlaku%></span>
+                                        </div>
+                                        <div class="sb-kartu sb-kartu--oranye">
+                                            <span class="sb-kartu-img"><img src="/images/template/masa_ijin_habis.png" alt=""></span>
+                                            <span class="sb-kartu-angka" data-tampil="liang_kadaluarsa"><%= liang_kadaluarsa%></span>
+                                            <span class="sb-kartu-label">Liang dengan ijin sudah habis</span>
+                                            <span class="sb-sumber" id="liang_kadaluarsa" hidden><%= liang_kadaluarsa%></span>
+                                        </div>
+                                        <div class="sb-kartu sb-kartu--luas">
+                                            <span class="sb-kartu-img"><i class="fa fa-map-o" aria-hidden="true"></i></span>
+                                            <span class="sb-kartu-teks">
+                                                <span class="sb-kartu-label">Luas area TPU</span>
+                                                <span class="sb-kartu-angka"><span data-tampil="luas_makam" data-desimal="2"><%= luas%></span> <span class="sb-kartu-satuan">hektare</span></span>
+                                            </span>
+                                            <span class="sb-sumber" id="luas_makam" hidden><%= luas%></span>
+                                        </div>
                                     </div>
-
-                                    <div style="width: 160px;height: 240px;background-color: ;display: flex;justify-content: center;align-items: center;flex-direction: column;border-radius: 10px;" class="shadow">
-                                        <img src="/images/template/belum_terisi.png" alt="" style="height: 120px;">
-                                        <!-- <h4 class="mt-2 mb-0 text-center">00</h4> -->
-                                        <h4 class="mt-2 mb-0 text-center" id="liang_kosong"><%= liang_kosong[0].total%></h4>
-                                        <h5 class="mt-0 mb-0 text-center" style="font-size: 18px;font-weight: bold;">JUMLAH LIANG</h5>
-                                        <h5 class="mt-0 mb-0 text-center" style="font-size: 18px;font-weight: bold;">BELUM TERISI</h5>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        
-
-                        <div class="row mt-4">
-                            <div class="col-lg-12 col-xl-12 mt-4">
-                                <div style="width: 100%;display:flex;justify-content:space-around;align-items:center">
-                                    <div style="width: 160px;height: 240px;background-color: ;display: flex;justify-content: center;align-items: center;flex-direction: column;border-radius: 10px;" class="shadow pl-2 pr-2">
-                                        <img src="/images/template/masa_ijin_berlaku.png" alt="" style="height: 120px;">
-                                        <!-- <h4 class="mt-2 mb-0 text-center">00</h4> -->
-                                        <h4 class="mt-2 mb-0 text-center" id="liang_berlaku"><%= liang_berlaku%></h4>
-                                        <h5 class="mt-0 mb-0 text-center" style="font-size: 18px;font-weight: bold;">JUMLAH LIANG</h5>
-                                        <h5 class="mt-0 mb-0 text-center" style="font-size: 14px;font-weight: bold;">DENGAN MASA IJIN MASIH BERLAKU</h5>
-                                    </div>
-
-                                    <div style="width: 160px;height: 240px;background-color: ;display: flex;justify-content: center;align-items: center;flex-direction: column;border-radius: 10px;" class="shadow pl-2 pr-2">
-                                        <img src="/images/template/masa_ijin_habis.png" alt="" style="height: 120px;">
-                                        <!-- <h4 class="mt-2 mb-0 text-center">00</h4> -->
-                                        <h4 class="mt-2 mb-0 text-center" id="liang_kadaluarsa"><%= liang_kadaluarsa%></h4>
-                                        <h5 class="mt-0 mb-0 text-center" style="font-size: 18px;font-weight: bold;">JUMLAH LIANG</h5>
-                                        <h5 class="mt-0 mb-0 text-center" style="font-size: 14px;font-weight: bold;">DENGAN MASA IJIN SUDAH HABIS</h5>
-                                    </div>
-                                </div>
+                                </section>
                             </div>
                         </div>
-                          <div class="row mt-4">
-                            <div class="col-lg-12 col-xl-12 mt-4">
-                                <div style="width: 100%;display:flex;justify-content:space-around;align-items:center">
-                                    <div style="width: 160px;height: 240px;background-color: ;display: flex;justify-content: center;align-items: center;flex-direction: column;border-radius: 10px;" class="shadow pl-2 pr-2">
-                                        <img src="/images/template/masa_ijin_berlaku.png" alt="" style="height: 120px;">
-                                        <!-- <h4 class="mt-2 mb-0 text-center">00</h4> -->
-                                        <h4 class="mt-2 mb-0 text-center" id="luas_makam"><%= luas%></h4>
-                                        <h5 class="mt-0 mb-0 text-center" style="font-size: 18px;font-weight: bold;">LUAS MAKAM</h5>
-                                        <h5 class="mt-0 mb-0 text-center" style="font-size: 14px;font-weight: bold;">(Ha)</h5>
-                                    </div>
 
+                        <script>
+                            // Ringkasan informasi: angka hitung naik dan pemisah ribuan.
+                            // Angka asli tetap ditulis ke elemen #id (tersembunyi) oleh kode yang sudah ada;
+                            // skrip ini hanya menampilkan ulang angka tersebut.
+                            (function () {
+                                var hemat = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                                var nilaiTerakhir = {};
 
-                                </div>
-                            </div>
-                        </div>
+                                function baca(id) {
+                                    var el = document.getElementById(id);
+                                    var n = parseFloat(String(el ? el.textContent : '').trim());
+                                    return isNaN(n) ? null : n;
+                                }
+                                function format(n, desimal) {
+                                    return n.toLocaleString('id-ID', { maximumFractionDigits: desimal || 0 });
+                                }
+                                function hitung(el, dari, ke, desimal) {
+                                    if (hemat || dari === ke) { el.textContent = format(ke, desimal); return; }
+                                    var mulai = null, durasi = 900;
+                                    function langkah(t) {
+                                        if (mulai === null) mulai = t;
+                                        var p = Math.min((t - mulai) / durasi, 1);
+                                        var e = 1 - Math.pow(1 - p, 3);
+                                        el.textContent = format(dari + (ke - dari) * e, desimal);
+                                        if (p < 1) requestAnimationFrame(langkah);
+                                    }
+                                    requestAnimationFrame(langkah);
+                                }
+                                function tampilkan(id) {
+                                    var el = document.querySelector('[data-tampil="' + id + '"]');
+                                    if (!el) return;
+                                    var desimal = parseInt(el.getAttribute('data-desimal') || '0', 10);
+                                    var ke = baca(id);
+                                    if (ke === null) { el.textContent = (document.getElementById(id) || {}).textContent || ''; return; }
+                                    var dari = nilaiTerakhir[id] == null ? 0 : nilaiTerakhir[id];
+                                    nilaiTerakhir[id] = ke;
+                                    hitung(el, dari, ke, desimal);
+                                }
+                                document.querySelectorAll('.sb-sumber[id]').forEach(function (sumber) {
+                                    var id = sumber.id;
+                                    var kartu = sumber.closest('.sb-kartu');
+                                    tampilkan(id);
+                                    new MutationObserver(function () {
+                                        tampilkan(id);
+                                        kartu.classList.remove('sb-kartu--baru');
+                                        void kartu.offsetWidth;
+                                        kartu.classList.add('sb-kartu--baru');
+                                    }).observe(sumber, { childList: true, characterData: true, subtree: true });
+                                });
+                            })();
+                        </script>
                     </div>
                 </div>
-                <div class="col-xs-12 col-sm-12 col-md-12 col-lg-8 col-xl-8 pl-0 pr-0">
+                <div class="col-xs-12 col-sm-12 col-md-12 col-lg-9 col-xl-9 pl-0 pr-0">
                     <div style="width: 100%;height:100vh;background-color: #333;position: relative;" id="map">
                         <div style="width:90%;position:absolute;left:55px;top:13px;background-color:trasnparent;border-radius: 10px;z-index: 1000;">
                             <button class="btn btn-primary" type="button" data-toggle="collapse" data-target="#collapseExample" aria-expanded="false" aria-controls="collapseExample" style="font-size: 16px;font-family: 'Mukta', sans-serif;">
@@ -693,83 +847,200 @@
     </div>
     </div>
 
-    <div class="modal fade" id="modalPilihTpu" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
-            <div class="modal-content">
-                <!-- <div class="modal-header">
-                    <h5 class="modal-title" id="exampleModalLabel">TPU Kota Semarang</h5>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
+    <div class="modal fade" id="modalPilihTpu" tabindex="-1" role="dialog" aria-labelledby="modalPilihTpuLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg" role="document">
+            <div class="modal-content tpu-pilih-modal">
+                <div class="modal-header tpu-pilih-header">
+                    <div>
+                        <h5 class="modal-title" id="modalPilihTpuLabel">Pilih lokasi TPU</h5>
+                        <p class="tpu-pilih-subtitle">Formulir permohonan akan menyesuaikan TPU yang anda pilih.</p>
+                    </div>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Tutup">
+                        <span aria-hidden="true">&times;</span>
                     </button>
-                </div> -->
-                <div class="modal-body">
-                    <div class="row">
-                        <div class="col-lg-12">
-                            <h6 class="text-center">Silahkan terlebih dahulu pilih TPU yang akan anda tuju</h6>
-                        </div>
-                    </div>
-                    <div class="row" style="margin-top: 15px;">
-                        <div class="col-lg-6 col-xl-6">
-                            <div style="padding-left: 15px;">
-                                <a href="/permohonan_ijin" style="text-decoration: none;">
-                                    <div class="tpu-card">
-                                        <div style="width: 30%;background-color: ;height: 80px;display: flex;justify-content: center;align-items: center;">
-                                            <img src="/images/template/terisi.png" alt="" style="width:85%">
-                                        </div>
-                                        <div style="width: 70%;background-color: ;height: 80px;display: flex;justify-content: center;align-items: flex-start;flex-direction: column;padding-left: 10px;">
-                                            <h4 style="margin:0 0 5px 0;font-size: 18px;text-align: left;color: #333;"><strong>Tempat Pemakaman Umum</strong></h4>
-                                            <h6 style="font-size:11px;margin:0;color: #333;">TPU Banjardowo, TPU Dadapan, TPU Jatisari, TPU Kedungmundu 1, TPU Kedungmundu 2, TPU Kedungmundu 3, TPU Kembangarum, TPU Ngadirgo, TPU Palir, TPU Pedurungan Lor, TPU Tawangaglik, TPU Trunojoyo</h6>
-                                        </div>
-                                    </div>
-
-    
-                                    <!-- <div style="width: 100%;background-color: ;display: flex; box-shadow: rgba(0, 0, 0, 0.24) 0px 3px 8px;border-radius: 8px;padding: 15px;">
-                                        
-                                    </div> -->
-                                    <!-- <div class="box-menu custom-bgc">
-                                        <div class="d-flex justify-content-center">
-                                            <img src="/images/template/terisi.png" alt="" style="height: 100px;">
-                                        </div>
-                                        <h6 style="font-size: 12px;color: black;text-align: center;" class="mt-2">TPU Khusus</h6>
-                                        <h6 style="font-size: 14px;text-align: center;color: black;" ><strong>(Bergota)</strong></h6>
-                                    </div> -->
-                                </a>
-                            </div>
-                        </div>
-                        <hr>
-                        <div class="col-lg-6 col-xl-6">
-                            <div style="padding-right: 15px;">
-                                <a href="/permohonan_bergota" style="text-decoration: none;">
-                                    <div class="tpu-card">
-                                        <div style="width: 30%;background-color: ;height: 80px;display: flex;justify-content: center;align-items: center;">
-                                            <img src="/images/template/terisi.png" alt="" style="width: 85%;">
-                                        </div>
-                                        <div style="width: 70%;background-color: ;height: 80px;display: flex;justify-content: center;align-items: flex-start;flex-direction: column;padding-left: 10px;">
-                                            <h4 style="margin:0 0 5px 0;font-size: 18px;text-align: left;color: #333;"><strong>Tempat Pemakaman Umum (Khusus)</strong></h4>
-                                            <h6 style="font-size:12px;margin:0;color: #333;">TPU Sompok Kesambi & TPU Bergota</h6>
-                                        </div>
-                                    </div>
-                                    <!-- <a href="/permohonan_ijin" style="text-decoration: none;">
-                                        <div class="box-menu custom-bgc">
-                                            <div class="d-flex justify-content-center">
-                                                <img src="/images/template/terisi.png" alt="" style="height: 100px;">
-                                            </div>
-                                            <h6 style="font-size: 12px;color: black;text-align: center;" class="mt-2">TPU Umum</h6>
-                                            <h6 style="font-size: 10px;text-align: center;color: black;"><strong>(Banjardowo, Dadapan, Jatisari, Kedungmundu 1, Kedungmundu 2, Kedungmundu 3, Kembangarum, Ngadirgo, Palir, Pedurungan Lor, Sompok Kesambi, Tawangaglik, Trunojoyo)</strong></h6>
-                                        </div>
-                                    </a> -->
-                                </a>
-                            </div>
-                        </div>
-                    </div>
                 </div>
-                <!-- <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
-                    <button type="button" class="btn btn-primary">Save changes</button>
-                </div> -->
+                <div class="modal-body">
+                    <div class="tpu-pilih-search">
+                        <i class="fa fa-search" aria-hidden="true"></i>
+                        <input type="search" id="tpuPilihCari" class="form-control" placeholder="Cari nama TPU" aria-label="Cari nama TPU" autocomplete="off">
+                    </div>
+
+                    <div class="row tpu-pilih-grid">
+                        <div class="col-6 col-md-4 tpu-pilih-col" data-nama="tpu banjardowo" style="--i: 0;">
+                            <a href="/permohonan_ijin" class="tpu-pilih-item">
+                                <span class="tpu-pilih-huruf" aria-hidden="true">B</span>
+                                <span class="tpu-pilih-teks">
+                                    <span class="tpu-pilih-nama">TPU Banjardowo</span>
+                                    <span class="tpu-pilih-alamat"></span>
+                                </span>
+                                <i class="fa fa-angle-right tpu-pilih-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="col-6 col-md-4 tpu-pilih-col" data-nama="tpu bergota" style="--i: 1;">
+                            <a href="/permohonan_bergota" class="tpu-pilih-item">
+                                <span class="tpu-pilih-huruf" aria-hidden="true">B</span>
+                                <span class="tpu-pilih-teks">
+                                    <span class="tpu-pilih-nama">TPU Bergota</span>
+                                    <span class="tpu-pilih-alamat"></span>
+                                </span>
+                                <i class="fa fa-angle-right tpu-pilih-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="col-6 col-md-4 tpu-pilih-col" data-nama="tpu dadapan" style="--i: 2;">
+                            <a href="/permohonan_ijin" class="tpu-pilih-item">
+                                <span class="tpu-pilih-huruf" aria-hidden="true">D</span>
+                                <span class="tpu-pilih-teks">
+                                    <span class="tpu-pilih-nama">TPU Dadapan</span>
+                                    <span class="tpu-pilih-alamat"></span>
+                                </span>
+                                <i class="fa fa-angle-right tpu-pilih-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="col-6 col-md-4 tpu-pilih-col" data-nama="tpu jatisari" style="--i: 3;">
+                            <a href="/permohonan_ijin" class="tpu-pilih-item">
+                                <span class="tpu-pilih-huruf" aria-hidden="true">J</span>
+                                <span class="tpu-pilih-teks">
+                                    <span class="tpu-pilih-nama">TPU Jatisari</span>
+                                    <span class="tpu-pilih-alamat"></span>
+                                </span>
+                                <i class="fa fa-angle-right tpu-pilih-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="col-6 col-md-4 tpu-pilih-col" data-nama="tpu kedungmundu 1" style="--i: 4;">
+                            <a href="/permohonan_ijin" class="tpu-pilih-item">
+                                <span class="tpu-pilih-huruf" aria-hidden="true">K</span>
+                                <span class="tpu-pilih-teks">
+                                    <span class="tpu-pilih-nama">TPU Kedungmundu 1</span>
+                                    <span class="tpu-pilih-alamat"></span>
+                                </span>
+                                <i class="fa fa-angle-right tpu-pilih-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="col-6 col-md-4 tpu-pilih-col" data-nama="tpu kedungmundu 2" style="--i: 5;">
+                            <a href="/permohonan_ijin" class="tpu-pilih-item">
+                                <span class="tpu-pilih-huruf" aria-hidden="true">K</span>
+                                <span class="tpu-pilih-teks">
+                                    <span class="tpu-pilih-nama">TPU Kedungmundu 2</span>
+                                    <span class="tpu-pilih-alamat"></span>
+                                </span>
+                                <i class="fa fa-angle-right tpu-pilih-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="col-6 col-md-4 tpu-pilih-col" data-nama="tpu kedungmundu 3" style="--i: 6;">
+                            <a href="/permohonan_ijin" class="tpu-pilih-item">
+                                <span class="tpu-pilih-huruf" aria-hidden="true">K</span>
+                                <span class="tpu-pilih-teks">
+                                    <span class="tpu-pilih-nama">TPU Kedungmundu 3</span>
+                                    <span class="tpu-pilih-alamat"></span>
+                                </span>
+                                <i class="fa fa-angle-right tpu-pilih-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="col-6 col-md-4 tpu-pilih-col" data-nama="tpu kembangarum" style="--i: 7;">
+                            <a href="/permohonan_ijin" class="tpu-pilih-item">
+                                <span class="tpu-pilih-huruf" aria-hidden="true">K</span>
+                                <span class="tpu-pilih-teks">
+                                    <span class="tpu-pilih-nama">TPU Kembangarum</span>
+                                    <span class="tpu-pilih-alamat"></span>
+                                </span>
+                                <i class="fa fa-angle-right tpu-pilih-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="col-6 col-md-4 tpu-pilih-col" data-nama="tpu ngadirgo" style="--i: 8;">
+                            <a href="/permohonan_ijin" class="tpu-pilih-item">
+                                <span class="tpu-pilih-huruf" aria-hidden="true">N</span>
+                                <span class="tpu-pilih-teks">
+                                    <span class="tpu-pilih-nama">TPU Ngadirgo</span>
+                                    <span class="tpu-pilih-alamat"></span>
+                                </span>
+                                <i class="fa fa-angle-right tpu-pilih-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="col-6 col-md-4 tpu-pilih-col" data-nama="tpu palir" style="--i: 9;">
+                            <a href="/permohonan_ijin" class="tpu-pilih-item">
+                                <span class="tpu-pilih-huruf" aria-hidden="true">P</span>
+                                <span class="tpu-pilih-teks">
+                                    <span class="tpu-pilih-nama">TPU Palir</span>
+                                    <span class="tpu-pilih-alamat"></span>
+                                </span>
+                                <i class="fa fa-angle-right tpu-pilih-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="col-6 col-md-4 tpu-pilih-col" data-nama="tpu pancasila" style="--i: 10;">
+                            <a href="/permohonan_ijin" class="tpu-pilih-item">
+                                <span class="tpu-pilih-huruf" aria-hidden="true">P</span>
+                                <span class="tpu-pilih-teks">
+                                    <span class="tpu-pilih-nama">TPU Pancasila</span>
+                                    <span class="tpu-pilih-alamat"></span>
+                                </span>
+                                <i class="fa fa-angle-right tpu-pilih-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="col-6 col-md-4 tpu-pilih-col" data-nama="tpu pedurungan lor" style="--i: 11;">
+                            <a href="/permohonan_ijin" class="tpu-pilih-item">
+                                <span class="tpu-pilih-huruf" aria-hidden="true">P</span>
+                                <span class="tpu-pilih-teks">
+                                    <span class="tpu-pilih-nama">TPU Pedurungan Lor</span>
+                                    <span class="tpu-pilih-alamat"></span>
+                                </span>
+                                <i class="fa fa-angle-right tpu-pilih-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="col-6 col-md-4 tpu-pilih-col" data-nama="tpu sompok kesambi" style="--i: 12;">
+                            <a href="/permohonan_bergota" class="tpu-pilih-item">
+                                <span class="tpu-pilih-huruf" aria-hidden="true">S</span>
+                                <span class="tpu-pilih-teks">
+                                    <span class="tpu-pilih-nama">TPU Sompok Kesambi</span>
+                                    <span class="tpu-pilih-alamat"></span>
+                                </span>
+                                <i class="fa fa-angle-right tpu-pilih-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="col-6 col-md-4 tpu-pilih-col" data-nama="tpu tawangaglik" style="--i: 13;">
+                            <a href="/permohonan_ijin" class="tpu-pilih-item">
+                                <span class="tpu-pilih-huruf" aria-hidden="true">T</span>
+                                <span class="tpu-pilih-teks">
+                                    <span class="tpu-pilih-nama">TPU Tawangaglik</span>
+                                    <span class="tpu-pilih-alamat"></span>
+                                </span>
+                                <i class="fa fa-angle-right tpu-pilih-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="col-6 col-md-4 tpu-pilih-col" data-nama="tpu trunojoyo" style="--i: 14;">
+                            <a href="/permohonan_ijin" class="tpu-pilih-item">
+                                <span class="tpu-pilih-huruf" aria-hidden="true">T</span>
+                                <span class="tpu-pilih-teks">
+                                    <span class="tpu-pilih-nama">TPU Trunojoyo</span>
+                                    <span class="tpu-pilih-alamat"></span>
+                                </span>
+                                <i class="fa fa-angle-right tpu-pilih-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <p class="tpu-pilih-kosong" id="tpuPilihKosong" style="display: none;">Tidak ada TPU dengan nama itu. Coba kata lain, misalnya &ldquo;Kedungmundu&rdquo;.</p>
+                </div>
             </div>
         </div>
     </div>
+
+    <script>
+        // Filter daftar TPU di modal pemilihan lokasi (hanya tampilan, tanpa backend)
+        document.addEventListener('DOMContentLoaded', function () {
+            var input = document.getElementById('tpuPilihCari');
+            if (!input) return;
+            input.addEventListener('input', function () {
+                var kata = this.value.toLowerCase().trim();
+                var adaHasil = false;
+                document.querySelectorAll('#modalPilihTpu .tpu-pilih-col').forEach(function (col) {
+                    var cocok = col.getAttribute('data-nama').indexOf(kata) > -1;
+                    col.style.display = cocok ? '' : 'none';
+                    if (cocok) adaHasil = true;
+                });
+                document.getElementById('tpuPilihKosong').style.display = adaHasil ? 'none' : '';
+            });
+        });
+    </script>
 
     <div class="modal fade" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-centered modal-dialog-scrollable">
