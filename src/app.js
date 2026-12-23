@@ -538,44 +538,6 @@ app.get('/kecamatan',async function (req, res) {
   let kecamatan =  await sql_enak.raw(`SELECT id_kec , kecamatan FROM kecamatan k `)
   res.json({data:kecamatan[0]})
 })
-// Hitung liang berlaku & kadaluarsa dalam SATU query (dulu 2 query EXISTS terpisah).
-// Di MySQL 8 (server Kominfo) EXISTS diubah jadi semi-join dan optimizer bisa memilih
-// perpanjangan sebagai tabel penggerak (DuplicateWeedout) -> lambat (>3 dtk).
-// Di sini perpanjangan diringkas dulu per dokument_id (derived table ber-GROUP BY tidak
-// bisa di-merge, jadi rencana eksekusinya pasti), lalu join ke tabel lain lewat primary key.
-// Hasilnya sama persis dengan query lama: 1 baris per dokument yang punya minimal satu
-// perpanjangan disetujui (status 2) yang masih berlaku / sudah lewat.
-const SQL_STATUS_LIANG = `SELECT
-    COALESCE(SUM(x.berlaku), 0) AS berlaku,
-    COALESCE(SUM(x.kadaluarsa), 0) AS kadaluarsa
-  FROM (
-    SELECT p2.dokument_id,
-      MAX(p2.tanggal_berlaku_surat >= CURRENT_DATE()) AS berlaku,
-      MAX(p2.tanggal_berlaku_surat <  CURRENT_DATE()) AS kadaluarsa
-    FROM perpanjangan p2
-    WHERE p2.deleted = 0 AND p2.status = 2
-    GROUP BY p2.dokument_id
-  ) x
-  INNER JOIN dokument d ON d.id = x.dokument_id
-  INNER JOIN jenazah j ON j.id = d.jenazah_id
-  INNER JOIN permohonan p ON p.id = j.permohonan_id
-  INNER JOIN makam m ON m.id = j.makam_id
-  WHERE m.status_makam = 2
-    AND m.deleted = 0
-    AND p.jns_pemakaman = 0`
-// Angka dashboard tidak perlu real-time; cache singkat supaya tiap buka halaman
-// tidak menghitung ulang ke database.
-const CACHE_STATUS_LIANG_MS = 60 * 1000
-let cacheStatusLiang = null
-async function getStatusLiang() {
-  if (cacheStatusLiang && Date.now() - cacheStatusLiang.waktu < CACHE_STATUS_LIANG_MS) {
-    return cacheStatusLiang.data
-  }
-  const row = (await sql_enak.raw(SQL_STATUS_LIANG))[0][0] || {}
-  const data = { berlaku: Number(row.berlaku) || 0, kadaluarsa: Number(row.kadaluarsa) || 0 }
-  cacheStatusLiang = { waktu: Date.now(), data }
-  return data
-}
 // Liang terisi / belum terisi di sidebar mengikuti warna liang di peta (/peta/makam + loadGeoJsonMakam):
 // merah = ada jenazah dengan ijin disetujui (perpanjangan status 2), hijau = belum ada & keterangan liang biasa.
 // Liang berketerangan lain (jalan, lahan terjual, dst) tidak berwarna hijau/merah, jadi tidak dihitung.
@@ -588,12 +550,16 @@ async function hitungLiangPeta(filter) {
   if (ada('blok')) { w.push('m.blok = ?'); v.push(filter.blok) }
   if (ada('sub_blok')) { w.push('m.sub_blok = ?'); v.push(filter.sub_blok) }
   if (ada('no_liang')) { w.push('m.no_liang = ?'); v.push(filter.no_liang) }
-  // jenazah ber-ijin diringkas per liang dulu (derived table), lebih stabil daripada EXISTS per liang
+  // jenazah ber-ijin diringkas per liang dulu (derived table), lebih stabil daripada EXISTS per liang.
+  // Liang terisi dibagi dua: berlaku = minimal satu ijin disetujui masih berlaku, kadaluarsa = semua ijinnya sudah lewat,
+  // jadi berlaku + kadaluarsa <= liang terisi (selisihnya liang yang tanggal_berlaku_surat ijinnya kosong).
   const row = (await sql_enak.raw(`SELECT COALESCE(SUM(t.makam_id IS NOT NULL), 0) AS isi,
+      COALESCE(SUM(t.berlaku = 1), 0) AS berlaku,
+      COALESCE(SUM(t.berlaku = 0), 0) AS kadaluarsa,
       COALESCE(SUM(t.makam_id IS NULL AND (m.keterangan IS NULL OR m.keterangan = '' OR m.keterangan IN (?))), 0) AS kosong
     FROM makam m
     JOIN master_makam mm ON mm.id = m.master_makam_id
-    LEFT JOIN (SELECT j.makam_id FROM jenazah j
+    LEFT JOIN (SELECT j.makam_id, MAX(p.tanggal_berlaku_surat >= CURRENT_DATE()) AS berlaku FROM jenazah j
         JOIN dokument d ON d.jenazah_id = j.id AND d.deleted = 0
         JOIN perpanjangan p ON p.dokument_id = d.id AND p.deleted = 0 AND p.status = 2
         WHERE j.deleted = 0 GROUP BY j.makam_id) t ON t.makam_id = m.id
@@ -603,7 +569,22 @@ async function hitungLiangPeta(filter) {
     LEFT JOIN jenazah j ON j.makam_id = mt.id AND j.deleted = 0
     LEFT JOIN makam m ON m.id = mt.makam_id
     WHERE mt.jumlah_jenazah > 0 AND j.id IS NOT NULL AND mt.deleted = 0 ${w.map(s => 'AND ' + s).join(' ')}`, v.slice(1)))[0][0]
-  return { isi: Number(row.isi) + Number(tambahan.total), kosong: Number(row.kosong) }
+  // status ijin TPU khusus per makam_tambahan, dengan filter yang sama
+  const tambahanIjin = (await sql_enak.raw(`SELECT COALESCE(SUM(t.berlaku = 1), 0) AS berlaku,
+      COALESCE(SUM(t.berlaku = 0), 0) AS kadaluarsa
+    FROM (SELECT mt.id, MAX(p.tanggal_berlaku_surat >= CURRENT_DATE()) AS berlaku FROM makam_tambahan mt
+        JOIN jenazah j ON j.makam_id = mt.id AND j.deleted = 0
+        JOIN dokument d ON d.jenazah_id = j.id AND d.deleted = 0
+        JOIN perpanjangan p ON p.dokument_id = d.id AND p.deleted = 0 AND p.status = 2
+        LEFT JOIN makam m ON m.id = mt.makam_id
+        WHERE mt.jumlah_jenazah > 0 AND mt.deleted = 0 ${w.map(s => 'AND ' + s).join(' ')}
+        GROUP BY mt.id) t`, v.slice(1)))[0][0]
+  return {
+    isi: Number(row.isi) + Number(tambahan.total),
+    kosong: Number(row.kosong),
+    berlaku: Number(row.berlaku) + Number(tambahanIjin.berlaku),
+    kadaluarsa: Number(row.kadaluarsa) + Number(tambahanIjin.kadaluarsa)
+  }
 }
 app.get('/',async function (req, res) {
   // query dijalankan berurutan lewat satu pool (knex) supaya tidak menghabiskan koneksi,
@@ -616,9 +597,8 @@ app.get('/',async function (req, res) {
     const jumlahLiang = await hitungLiangPeta({})
     const liang_kosong = [{ total: jumlahLiang.kosong }]
     const liang_isi = [{ total: jumlahLiang.isi }]
-    const statusLiang = await getStatusLiang()
-    const liang_berlaku = statusLiang.berlaku
-    const liang_kadaluarsa = statusLiang.kadaluarsa
+    const liang_berlaku = jumlahLiang.berlaku
+    const liang_kadaluarsa = jumlahLiang.kadaluarsa
     res.render('content/index', {kecamatan:kec,makam,user: req.user,liang_kosong,luas:luas[0].luas,liang_isi,liang_berlaku,liang_kadaluarsa,kec})
   } catch (error) {
     console.log(error);
@@ -629,64 +609,24 @@ app.get('/peta_lantai', function (req, res) {
   res.render('content/peta_lantai');
 })
 app.get('/getJumlahLiang',async function (req,res) {
-  let x =''
-  let l = ''
-  if (req.query.master_makam_id&&req.query.master_makam_id != 'null') {
-    x+=` and m.master_makam_id  = '${req.query.master_makam_id}'`
-        l+=` where  m.id  = '${req.query.master_makam_id}'`
-
+  const tpu = req.query.master_makam_id && req.query.master_makam_id != 'null' ? req.query.master_makam_id : null
+  try {
+    let luas = tpu
+      ? await sql_enak.raw(`select sum(m.luas) luas from master_makam m where m.id = ?`, [tpu])
+      : await sql_enak.raw(`select sum(m.luas) luas from master_makam m`)
+    // terisi / belum terisi / berlaku / kadaluarsa dihitung per liang dengan filter yang sama, lihat hitungLiangPeta()
+    const jumlahLiang = await hitungLiangPeta(req.query)
+    res.json({
+      liang_kosong: [{ total: jumlahLiang.kosong }],
+      liang_isi: [{ total: jumlahLiang.isi }],
+      liang_berlaku: [{ total: jumlahLiang.berlaku }],
+      liang_kadaluarsa: [{ total: jumlahLiang.kadaluarsa }],
+      luas: luas[0][0].luas
+    })
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: 'Gagal menghitung jumlah liang' })
   }
-  if (req.query.blok&&req.query.blok != 'null') {
-    x+=` and m.blok  = '${req.query.blok}'`
-  }
-  if (req.query.sub_blok&&req.query.sub_blok != 'null') {
-    x+=` and m.sub_blok  = '${req.query.sub_blok}'`
-  }
-  if (req.query.no_liang&&req.query.no_liang != 'null') {
-    x+=` and m.no_liang  = '${req.query.no_liang}'`
-  }
-
-  let luas = await sql_enak.raw(`select sum(m.luas) luas from master_makam m `+l)
-  let date = moment().format('YYYY-MM-DD')
-  // terisi / belum terisi mengikuti warna liang di peta, lihat hitungLiangPeta()
-  const jumlahLiang = await hitungLiangPeta(req.query)
-  const liang_kosong = [{ total: jumlahLiang.kosong }]
-  const liang_isi = [{ total: jumlahLiang.isi }]
-      connection.query(`SELECT (SELECT COUNT(*)
-      FROM permohonan p
-      LEFT JOIN jenazah j ON j.permohonan_id = p.id
-      LEFT JOIN dokument d ON d.jenazah_id = j.id
-      LEFT JOIN makam m ON m.id = j.makam_id
-      left join master_makam mm on mm.id = m.master_makam_id WHERE mm.kategori_tpu =0 and  m.status_makam = 2
-          AND p.jns_pemakaman = 0
-          AND m.deleted = 0
-          AND EXISTS (SELECT 1 FROM perpanjangan p2 WHERE p2.dokument_id = d.id AND p2.deleted = 0 AND p2.status = 2 AND p2.tanggal_berlaku_surat >= '${date}') ${x})+(SELECT count(*) as total FROM makam_tambahan mt left join makam m on m.id = mt.makam_id  left join jenazah j on j.makam_id = mt.id and j.kategori_tpu = 1
-left join permohonan p on p.jenazah_id = j.id and p.deleted = 0
-left join dokument d on d.jenazah_id = j.id and d.deleted = 0 
-      WHERE  p.jns_pemakaman = 0
-          AND m.deleted = 0
-          AND EXISTS (SELECT 1 FROM perpanjangan p2 WHERE p2.dokument_id = d.id AND p2.deleted = 0 AND p2.status = 2 AND p2.tanggal_berlaku_surat >= '${date}')) AS total`,async function (err, liang_berlaku, fields) {
-        connection.query(`SELECT (SELECT COUNT(*) 
-        FROM permohonan p
-        LEFT JOIN jenazah j ON j.permohonan_id = p.id
-        LEFT JOIN dokument d ON d.jenazah_id = j.id
-        LEFT JOIN makam m ON m.id = j.makam_id
-        left join master_makam mm on mm.id = m.master_makam_id WHERE mm.kategori_tpu =0 and  m.status_makam = 2
-            AND p.jns_pemakaman = 0
-            AND m.deleted = 0
-            AND EXISTS (SELECT 1 FROM perpanjangan p2 WHERE p2.dokument_id = d.id AND p2.deleted = 0 AND p2.status = 2 AND p2.tanggal_berlaku_surat < '${date}') ${x})+(SELECT count(*) as total FROM makam_tambahan mt left join makam m on m.id = mt.makam_id  left join jenazah j on j.makam_id = mt.id and j.kategori_tpu = 1
-left join permohonan p on p.jenazah_id = j.id and p.deleted = 0
-left join dokument d on d.jenazah_id = j.id and d.deleted = 0 
-      WHERE  p.jns_pemakaman = 0
-          AND m.deleted = 0
-          AND EXISTS (SELECT 1 FROM perpanjangan p2 WHERE p2.dokument_id = d.id AND p2.deleted = 0 AND p2.status = 2 AND p2.tanggal_berlaku_surat < CURRENT_DATE())) AS total`,async function (err, liang_kadaluarsa, fields) {         
-              res.json( {
-                liang_kosong,liang_isi,
-                liang_berlaku,
-                liang_kadaluarsa,luas:luas[0][0].luas
-              })
-            })
-          })
 })
 app.get('/api/permohonan', cek_login, async function (req, res) {
     let o = '';
